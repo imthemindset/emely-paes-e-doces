@@ -1,0 +1,430 @@
+/* Emely – módulo Financeiro: Vendas, Despesas, Resultados e Metas
+ * Contrato esperado do app base (opcional; o módulo funciona sozinho com localStorage):
+ *   window.EmelyApp.registerTab({id, titulo, render(container)})
+ *   window.EmelyApp.store.get(chave) / .set(chave, valor)   (síncrono ou Promise)
+ *   window.EmelyApp.getProdutos() -> [{id, nome, custoUnit, preco}]
+ * Chaves usadas: financeiro.vendas, financeiro.despesas, financeiro.config
+ */
+(function () {
+  'use strict';
+
+  // ---------- utilidades ----------
+  const BRL = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+  const fmt = (v) => BRL.format(Number.isFinite(v) ? v : 0);
+  const pct = (v) => (Number.isFinite(v) ? (v * 100).toFixed(0) + '%' : '–');
+  const int = (v) => (Number.isFinite(v) ? Math.ceil(v).toLocaleString('pt-BR') : '–');
+  const num = (s) => {
+    if (typeof s === 'number') return Number.isFinite(s) ? s : 0;
+    let t = String(s ?? '').trim().replace(/[^\d.,-]/g, '');
+    if (t.includes(',')) t = t.replace(/\./g, '').replace(',', '.'); // 1.234,56
+    else if (/\.\d{3}$/.test(t) && t.split('.').length > 1 && !/\.\d{1,2}$/.test(t)) t = t.replace(/\./g, ''); // 1.234
+    const n = parseFloat(t); return Number.isFinite(n) ? n : 0;
+  };
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  const pad = (n) => String(n).padStart(2, '0');
+  const iso = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  const parse = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+  const hoje = () => iso(new Date());
+  const addDias = (s, n) => { const d = parse(s); d.setDate(d.getDate() + n); return iso(d); };
+  const mesDe = (s) => s.slice(0, 7);
+  const fimDoMes = (s) => { const d = parse(s); return iso(new Date(d.getFullYear(), d.getMonth() + 1, 0)); };
+  const DIAS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+  const MESES = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+  const dataBR = (s) => { const [y, m, d] = s.split('-'); return d + '/' + m + '/' + y; };
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const h = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content; };
+
+  // ---------- armazenamento ----------
+  const App = window.EmelyApp || {};
+  const store = App.store || {
+    get: (k) => { try { return JSON.parse(localStorage.getItem('emely:' + k)); } catch (e) { return null; } },
+    set: (k, v) => localStorage.setItem('emely:' + k, JSON.stringify(v)),
+  };
+  const CONFIG_PADRAO = {
+    // SUPOSIÇÕES – a Emely deve confirmar
+    taxas: { 'Pix': 0, 'Dinheiro': 0, 'Cartão débito': 0.02, 'Cartão crédito': 0.04 },
+    diasTrabalho: [1, 2, 3, 4, 5, 6], // seg a sáb
+    meta: { tipo: 'faturamento', valor: 3000 },
+    fixas: [
+      { id: 'f1', nome: 'Gás de cozinha', valor: 130 },
+      { id: 'f2', nome: 'Parte da conta de luz', valor: 80 },
+      { id: 'f3', nome: 'Internet / celular', valor: 60 },
+      { id: 'f4', nome: 'DAS MEI', valor: 82 },
+    ],
+    produtosLocais: [
+      { id: 'pao-caseiro', nome: 'Pão Caseiro', custoUnit: 24.69 / 6 + 0.82, preco: 20.10 },
+      { id: 'cuca-doce-de-leite', nome: 'Cuca doce de leite', custoUnit: 19.88 / 6 + 0.82, preco: 20.10 },
+    ],
+  };
+  const S = { vendas: [], despesas: [], config: null, ok: false };
+  async function carregar() {
+    const [v, d, c] = await Promise.all(['financeiro.vendas', 'financeiro.despesas', 'financeiro.config'].map((k) => Promise.resolve(store.get(k))));
+    S.vendas = Array.isArray(v) ? v : [];
+    S.despesas = Array.isArray(d) ? d : [];
+    S.config = Object.assign({}, CONFIG_PADRAO, c || {});
+    await carregarParametros();
+    S.ok = true;
+  }
+  // despesas fixas: a fonte única é a aba Precificação (precificacao.parametros.fixos), quando existir
+  async function carregarParametros() {
+    let par = null;
+    try { par = await Promise.resolve(store.get('precificacao.parametros')); } catch (e) { par = null; }
+    S.fixasExternas = par && Array.isArray(par.fixos) && par.fixos.length ? par.fixos.map((f, i) => ({ id: 'p' + i, nome: f.nome, valor: num(f.v) })) : null;
+  }
+  const fixasLista = () => S.fixasExternas || S.config.fixas;
+  const salvar = (k) => Promise.resolve(store.set('financeiro.' + k, S[k]));
+  function produtos() {
+    let lista = null;
+    try { lista = typeof App.getProdutos === 'function' ? App.getProdutos() : null; } catch (e) { lista = null; }
+    if (!Array.isArray(lista) || !lista.length) return S.config.produtosLocais.map((p) => Object.assign({ local: true }, p));
+    const locais = S.config.produtosLocais;
+    const norm = (t) => String(t || '').trim().toLowerCase();
+    return lista.map((p) => {
+      const l = locais.find((x) => x.id === p.id || norm(x.nome) === norm(p.nome)) || {};
+      const preco = Number.isFinite(p.preco) && p.preco > 0 ? p.preco : (S.config.precos || {})[p.id] ?? l.preco ?? 0;
+      // custo direto (ingredientes + perdas + embalagem); custoUnit da precificação inclui mão de obra e fixos
+      const custoUnit = Number.isFinite(p.custoDireto) ? p.custoDireto : Number.isFinite(p.custoUnit) ? p.custoUnit : l.custoUnit ?? 0;
+      return { id: p.id, nome: p.nome, preco, custoUnit, semPreco: !(Number.isFinite(p.preco) && p.preco > 0) };
+    });
+  }
+
+  // ---------- cálculos ----------
+  const ehDiaTrabalho = (s) => S.config.diasTrabalho.includes(parse(s).getDay());
+  function diasTrabalhoNoMes(s) {
+    let n = 0, d = mesDe(s) + '-01'; const fim = fimDoMes(s);
+    while (d <= fim) { if (ehDiaTrabalho(d)) n++; d = addDias(d, 1); }
+    return n;
+  }
+  const totalFixasMes = () => fixasLista().reduce((a, f) => a + num(f.valor), 0);
+  const totalVenda = (v) => v.qtd * v.preco - (v.desconto || 0);
+
+  function periodo(tipo, ref) {
+    if (tipo === 'dia') return { ini: ref, fim: ref, nome: dataBR(ref) };
+    if (tipo === 'semana') {
+      const d = parse(ref); const desloc = (d.getDay() + 6) % 7; // semana começa na segunda
+      const ini = addDias(ref, -desloc); const fim = addDias(ini, 6);
+      return { ini, fim, nome: 'semana de ' + dataBR(ini) + ' a ' + dataBR(fim) };
+    }
+    const ini = mesDe(ref) + '-01'; const d = parse(ref);
+    return { ini, fim: fimDoMes(ref), nome: MESES[d.getMonth()] + ' de ' + d.getFullYear() };
+  }
+
+  function resultado(ini, fim) {
+    const vs = S.vendas.filter((v) => v.data >= ini && v.data <= fim);
+    const ds = S.despesas.filter((x) => x.data >= ini && x.data <= fim);
+    const r = { faturamento: 0, custo: 0, taxas: 0, variaveis: 0, fixasAvulsas: 0, fixasRateio: 0, porProduto: {} };
+    for (const v of vs) {
+      const tot = totalVenda(v);
+      r.faturamento += tot; r.custo += v.qtd * v.custoUnit; r.taxas += tot * (v.taxa || 0);
+      const p = r.porProduto[v.nome] || (r.porProduto[v.nome] = { qtd: 0, total: 0, lucro: 0 });
+      p.qtd += v.qtd; p.total += tot; p.lucro += tot - v.qtd * v.custoUnit - tot * (v.taxa || 0);
+    }
+    for (const x of ds) { if (x.tipo === 'Fixa') r.fixasAvulsas += num(x.valor); else r.variaveis += num(x.valor); }
+    // despesas fixas mensais divididas pelos dias de trabalho do mês
+    let d = ini;
+    while (d <= fim) { if (ehDiaTrabalho(d)) r.fixasRateio += totalFixasMes() / diasTrabalhoNoMes(d); d = addDias(d, 1); }
+    r.fixas = r.fixasRateio + r.fixasAvulsas;
+    r.margem = r.faturamento - r.custo - r.taxas - r.variaveis;
+    r.despesas = r.fixas + r.variaveis;
+    r.lucro = r.margem - r.fixas;
+    r.qtd = vs.reduce((a, v) => a + v.qtd, 0);
+    return r;
+  }
+
+  function meta(ref) {
+    const ini = mesDe(ref) + '-01', fim = fimDoMes(ref);
+    const mes = resultado(ini, fim);
+    const t = hoje() > ref ? hoje() : ref; // conta a partir de hoje (ou do mês escolhido, se futuro)
+    const inicioRestante = t < ini ? ini : t;
+    // se já registrou venda hoje, hoje ainda conta como dia restante
+    let restantes = 0, d = inicioRestante;
+    while (d <= fim) { if (ehDiaTrabalho(d)) restantes++; d = addDias(d, 1); }
+    const tipo = S.config.meta.tipo, alvo = num(S.config.meta.valor);
+    const feito = tipo === 'lucro' ? mes.lucro : mes.faturamento;
+    const falta = Math.max(0, alvo - feito);
+    const porDia = restantes ? falta / restantes : falta;
+    const margemPct = mes.faturamento > 0 ? mes.margem / mes.faturamento : null;
+    const fixasMes = totalFixasMes() + mes.fixasAvulsas;
+    // ponto de equilíbrio: usa a margem real do mês; sem vendas, usa a margem média dos produtos
+    const ps = produtos().filter((p) => p.preco > 0);
+    const margemRef = margemPct ?? (ps.length ? ps.reduce((a, p) => a + (p.preco - p.custoUnit) / p.preco, 0) / ps.length : 0);
+    const equilibrio = margemRef > 0 ? fixasMes / margemRef : null;
+    const unidades = ps.map((p) => {
+      const lucroUnit = p.preco - p.custoUnit;
+      const porUnid = tipo === 'lucro' ? lucroUnit : p.preco;
+      return { nome: p.nome, preco: p.preco, lucroUnit, porDia: porUnid > 0 ? porDia / porUnid : null };
+    });
+    return { mes, tipo, alvo, feito, falta, restantes, porDia, equilibrio, fixasMes, unidades, atingido: alvo ? feito / alvo : 0 };
+  }
+
+  // ---------- estilos ----------
+  const CSS = `
+  .fin{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:#3b2417;max-width:980px;margin:0 auto;padding:8px 4px 40px}
+  .fin h2{font-size:1.3rem;margin:4px 0 12px}.fin h3{font-size:1.02rem;margin:18px 0 8px}
+  .fin-card{background:#fff;border:1px solid #ecdccd;border-radius:12px;padding:14px;margin-bottom:12px}
+  .fin-row{display:flex;flex-wrap:wrap;gap:8px;align-items:end}
+  .fin label{display:flex;flex-direction:column;font-size:.82rem;color:#7a5a45;gap:4px}
+  .fin input,.fin select{font:inherit;font-size:1rem;padding:9px 10px;border:1px solid #d8c3b0;border-radius:8px;background:#fffdfa;color:#3b2417;min-width:0}
+  .fin button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid #d8c3b0;background:#fff;padding:9px 14px;color:#3b2417}
+  .fin button.fin-pri{background:#8a4b24;border-color:#8a4b24;color:#fff;font-weight:600}
+  .fin button.fin-x{border:none;background:none;color:#b0412e;padding:4px 8px;font-size:1.1rem}
+  .fin-prod{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px dashed #ecdccd}
+  .fin-prod small{color:#8c6f5c}
+  .fin-qty{display:flex;align-items:center;gap:4px}.fin-qty input{width:64px;text-align:center}
+  .fin-qty button{width:40px;height:40px;padding:0;font-size:1.2rem}
+  .fin table{width:100%;border-collapse:collapse;font-size:.92rem}
+  .fin th{text-align:left;font-weight:600;color:#7a5a45;border-bottom:1px solid #ecdccd;padding:6px 4px}
+  .fin td{padding:6px 4px;border-bottom:1px solid #f4ebe2;vertical-align:middle}
+  .fin td.n,.fin th.n{text-align:right;font-variant-numeric:tabular-nums}
+  .fin-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+  .fin-kpi{background:#fbf5ef;border-radius:10px;padding:10px 12px}
+  .fin-kpi span{display:block;font-size:.78rem;color:#7a5a45}.fin-kpi b{font-size:1.25rem;font-variant-numeric:tabular-nums}
+  .fin-kpi.big{background:#8a4b24;color:#fff}.fin-kpi.big span{color:#f3dcc8}
+  .fin-kpi.neg b{color:#b0412e}.fin-kpi.big.neg{background:#b0412e}.fin-kpi.big.neg b{color:#fff}
+  .fin-seg{display:inline-flex;border:1px solid #d8c3b0;border-radius:8px;overflow:hidden}
+  .fin-seg button{border:none;border-radius:0}.fin-seg button.on{background:#8a4b24;color:#fff}
+  .fin-bar{height:12px;background:#f1e4d7;border-radius:6px;overflow:hidden;margin:6px 0}
+  .fin-bar i{display:block;height:100%;background:#5c8a3a}
+  .fin-note{font-size:.8rem;color:#8c6f5c;margin:6px 0 0}
+  .fin-sup{background:#fff6c7;border-radius:4px;padding:0 4px}
+  .fin-ok{color:#3f7a2a;font-weight:600}.fin-tot{font-weight:700}
+  .fin-empty{color:#8c6f5c;padding:8px 0}
+  @media (max-width:560px){.fin-hide-sm{display:none}}
+  `;
+  function css() { if (!document.getElementById('fin-css')) { const s = document.createElement('style'); s.id = 'fin-css'; s.textContent = CSS; document.head.appendChild(s); } }
+
+  // ---------- aba Vendas ----------
+  const UI = { vendaData: hoje(), periodoTipo: 'dia', periodoRef: hoje(), despMes: mesDe(hoje()) };
+  const refreshers = new Set();
+  // espera o foco chegar no próximo campo antes de decidir se pode redesenhar
+  const atualizar = () => setTimeout(() => refreshers.forEach((f) => f()), 30);
+
+  function renderVendas(root) {
+    root.innerHTML = '';
+    const ps = produtos();
+    let estoque = {};
+    try { const e = typeof App.prontos === 'function' ? App.prontos() : null; if (e && typeof e.then !== 'function') estoque = e; } catch (e) { estoque = {}; }
+    const formas = Object.keys(S.config.taxas);
+    const box = h(`<div class="fin"><h2>Vendas</h2>
+      <div class="fin-card">
+        <div class="fin-row">
+          <label>Data<input type="date" data-k="data" value="${UI.vendaData}"></label>
+          <label>Pagamento<select data-k="pag">${formas.map((f) => `<option>${esc(f)}</option>`).join('')}</select></label>
+          <label>Desconto total (R$)<input data-k="desc" inputmode="decimal" placeholder="0,00" style="width:110px"></label>
+        </div>
+        <h3>Quantas de cada?</h3>
+        <div data-k="prods">${ps.map((p, i) => `<div class="fin-prod"><div><b>${esc(p.nome)}</b><br><small>${p.semPreco ? `preço <input data-pr="${i}" value="${String(p.preco || '').replace('.', ',')}" inputmode="decimal" style="width:80px;padding:4px 6px;font-size:.9rem"> (até a Precificação definir)` : fmt(p.preco)} • custo ${fmt(p.custoUnit)} por unid.${estoque[p.id] ? ` • <b>${estoque[p.id].q} prontos</b>` : ''}</small></div>
+          <div class="fin-qty"><button data-m="-1" data-i="${i}" aria-label="menos">−</button><input data-q="${i}" inputmode="numeric" value="0"><button data-m="1" data-i="${i}" aria-label="mais">+</button></div></div>`).join('')}</div>
+        <div class="fin-row" style="justify-content:space-between;margin-top:12px"><span data-k="prev">Total: ${fmt(0)}</span><button class="fin-pri" data-k="add">Registrar venda</button></div>
+        <p class="fin-note">O preço e o custo são guardados no momento da venda. Ao registrar, as unidades saem do estoque de prontos. Apagar uma venda devolve as unidades ao estoque.</p>
+      </div>
+      <div class="fin-card"><h3 data-k="tit"></h3><div data-k="lista"></div></div></div>`);
+    root.appendChild(box);
+    const $ = (k) => root.querySelector(`[data-k="${k}"]`);
+    const qs = () => [...root.querySelectorAll('[data-q]')].map((el) => Math.max(0, Math.round(num(el.value))));
+    const prev = () => { const t = qs().reduce((a, q, i) => a + q * ps[i].preco, 0) - num($('desc').value); $('prev').textContent = 'Total: ' + fmt(t); };
+    root.querySelectorAll('[data-m]').forEach((b) => b.onclick = () => { const el = root.querySelector(`[data-q="${b.dataset.i}"]`); el.value = Math.max(0, Math.round(num(el.value)) + Number(b.dataset.m)); prev(); });
+    root.querySelectorAll('[data-q]').forEach((el) => { el.oninput = prev; el.onfocus = () => el.select(); });
+    $('desc').oninput = prev;
+    root.querySelectorAll('[data-pr]').forEach((el) => el.onchange = async () => { const p = ps[el.dataset.pr]; p.preco = num(el.value); S.config.precos = Object.assign({}, S.config.precos, { [p.id]: p.preco }); await salvar('config'); prev(); });
+    $('data').onchange = (e) => { UI.vendaData = e.target.value || hoje(); lista(); };
+    $('add').onclick = async () => {
+      const q = qs(); if (!q.some((x) => x > 0)) { alertar($('add'), 'Coloque a quantidade de pelo menos um produto'); return; }
+      if (q.some((x, i) => x > 0 && !(ps[i].preco > 0))) { alertar($('add'), 'Defina o preço do produto'); return; }
+      const pag = $('pag').value, taxa = S.config.taxas[pag] || 0;
+      const bruto = q.reduce((a, x, i) => a + x * ps[i].preco, 0); const desc = Math.min(num($('desc').value), bruto);
+      q.forEach((x, i) => { if (x > 0) { const p = ps[i]; const tot = x * p.preco;
+        S.vendas.push({ id: uid(), data: UI.vendaData, produtoId: p.id, nome: p.nome, qtd: x, preco: p.preco, custoUnit: p.custoUnit, pagamento: pag, taxa, desconto: bruto ? desc * tot / bruto : 0 }); } });
+      await salvar('vendas');
+      if (typeof App.baixaPronto === 'function') {
+        for (let i = 0; i < q.length; i++) if (q[i] > 0 && !ps[i].local) {
+          try { await App.baixaPronto(ps[i].id, q[i]); const v = S.vendas.filter((x) => x.produtoId === ps[i].id).pop(); if (v) v.estoque = true; } catch (e) { /* estoque é opcional */ }
+        }
+        await salvar('vendas');
+      }
+      root.querySelectorAll('[data-q]').forEach((el) => el.value = 0); $('desc').value = ''; prev(); atualizar();
+      alertar($('add'), 'Venda registrada ✓');
+    };
+    function lista() {
+      const vs = S.vendas.filter((v) => v.data === UI.vendaData);
+      const r = resultado(UI.vendaData, UI.vendaData);
+      $('tit').textContent = 'Vendas de ' + dataBR(UI.vendaData);
+      $('lista').innerHTML = vs.length ? `<table><tr><th>Produto</th><th class="n">Qtd</th><th class="n">Total</th><th class="fin-hide-sm">Pagamento</th><th></th></tr>
+        ${vs.map((v) => `<tr><td>${esc(v.nome)}</td><td class="n">${v.qtd}</td><td class="n">${fmt(totalVenda(v))}</td><td class="fin-hide-sm">${esc(v.pagamento)}</td><td class="n"><button class="fin-x" data-del="${v.id}" title="Apagar">✕</button></td></tr>`).join('')}
+        <tr class="fin-tot"><td>Total do dia</td><td class="n">${r.qtd}</td><td class="n">${fmt(r.faturamento)}</td><td colspan="2"></td></tr></table>
+        <p class="fin-note">Lucro do dia: <b>${fmt(r.lucro)}</b> (já descontando custo, taxas, despesas do dia e a parte das despesas fixas que cabe a este dia: ${fmt(r.fixasRateio)}).</p>`
+        : '<p class="fin-empty">Nenhuma venda registrada neste dia.</p>';
+      $('lista').querySelectorAll('[data-del]').forEach((b) => b.onclick = async () => {
+        if (b.dataset.confirm !== '1') { b.dataset.confirm = '1'; b.textContent = 'Apagar?'; setTimeout(() => { b.dataset.confirm = ''; b.textContent = '✕'; }, 3000); return; }
+        const vd = S.vendas.find((v) => v.id === b.dataset.del);
+        if (vd && vd.estoque && typeof App.baixaPronto === 'function') { try { await App.baixaPronto(vd.produtoId, -vd.qtd); } catch (e) { /* ignora */ } }
+        S.vendas = S.vendas.filter((v) => v.id !== b.dataset.del); await salvar('vendas'); atualizar();
+      });
+    }
+    lista();
+    const sig = JSON.stringify(ps.map((p) => [p.id, p.nome, p.preco, p.custoUnit]));
+    return () => { if (JSON.stringify(produtos().map((p) => [p.id, p.nome, p.preco, p.custoUnit])) !== sig) return renderVendas(root); lista(); };
+  }
+
+  function alertar(btn, msg) { const t = btn.textContent; btn.textContent = msg; btn.disabled = true; setTimeout(() => { btn.textContent = t; btn.disabled = false; }, 1600); }
+
+  // ---------- aba Despesas ----------
+  function renderDespesas(root) {
+    root.innerHTML = '';
+    const cats = ['Embalagens', 'Ingredientes extras', 'Transporte/Entrega', 'Divulgação', 'Gás', 'Energia', 'Água', 'Aluguel', 'Equipamentos', 'Impostos (MEI)', 'Outros'];
+    root.appendChild(h(`<div class="fin"><h2>Despesas</h2>
+      <div class="fin-card"><h3 style="margin-top:0">Despesas fixas (repetem todo mês)</h3>
+        <p class="fin-note" style="margin-top:0">Contas que você paga mesmo sem vender. São divididas pelos dias de trabalho para calcular o lucro do dia e da semana. <span data-k="fsup"><span class="fin-sup">Valores iniciais</span>, troque pelos reais.</span></p>
+        <div data-k="fixas"></div>
+        <div class="fin-row" style="margin-top:8px"><label style="flex:1">Nova despesa fixa<input data-k="fn" placeholder="ex.: aluguel"></label><label>Valor/mês (R$)<input data-k="fv" inputmode="decimal" style="width:110px"></label><button data-k="fadd">Adicionar</button></div>
+      </div>
+      <div class="fin-card"><h3 style="margin-top:0">Lançar gasto</h3>
+        <div class="fin-row">
+          <label>Data<input type="date" data-k="data" value="${hoje()}"></label>
+          <label style="flex:1;min-width:160px">Descrição<input data-k="desc" placeholder="ex.: sacolas, gasolina"></label>
+          <label>Categoria<select data-k="cat">${cats.map((c) => `<option>${c}</option>`).join('')}</select></label>
+          <label>Tipo<select data-k="tipo"><option>Variável</option><option>Fixa</option></select></label>
+          <label>Valor (R$)<input data-k="val" inputmode="decimal" style="width:110px"></label>
+          <button class="fin-pri" data-k="add">Lançar</button>
+        </div>
+        <p class="fin-note">Não lance os ingredientes dos produtos vendidos: eles já entram no custo de cada venda. Lance aqui o que não está no custo (entrega, sacolas, divulgação, conserto).</p>
+      </div>
+      <div class="fin-card"><div class="fin-row" style="justify-content:space-between"><h3 style="margin:0">Gastos lançados</h3><label>Mês<input type="month" data-k="mes" value="${UI.despMes}"></label></div><div data-k="lista"></div></div></div>`));
+    const $ = (k) => root.querySelector(`[data-k="${k}"]`);
+    function fixas() {
+      if (S.fixasExternas) {
+        root.querySelector('.fin-card .fin-row').style.display = 'none';
+        $('fsup').style.display = 'none';
+        $('fixas').innerHTML = `<p class="fin-note" style="margin-top:0">Estas vêm da aba <a href="#precificacao">Precificação</a>. Para mudar, edite lá.</p><table>${S.fixasExternas.map((f) => `<tr><td>${esc(f.nome)}</td><td class="n">${fmt(f.valor)}</td></tr>`).join('')}
+          <tr class="fin-tot"><td>Total por mês</td><td class="n">${fmt(totalFixasMes())}</td></tr></table>`;
+        return;
+      }
+      root.querySelector('.fin-card .fin-row').style.display = '';
+      $('fsup').style.display = '';
+      const fx = S.config.fixas;
+      $('fixas').innerHTML = (fx.length ? `<table>${fx.map((f) => `<tr><td>${esc(f.nome)}</td><td class="n"><input data-fv="${f.id}" value="${String(f.valor).replace('.', ',')}" inputmode="decimal" style="width:100px;text-align:right"></td><td class="n"><button class="fin-x" data-fdel="${f.id}">✕</button></td></tr>`).join('')}
+        <tr class="fin-tot"><td>Total por mês</td><td class="n">${fmt(totalFixasMes())}</td><td></td></tr></table>` : '<p class="fin-empty">Nenhuma despesa fixa.</p>');
+      $('fixas').querySelectorAll('[data-fv]').forEach((el) => el.onchange = async () => { S.config.fixas.find((f) => f.id === el.dataset.fv).valor = num(el.value); await salvar('config'); atualizar(); });
+      $('fixas').querySelectorAll('[data-fdel]').forEach((b) => b.onclick = async () => { S.config.fixas = S.config.fixas.filter((f) => f.id !== b.dataset.fdel); await salvar('config'); atualizar(); });
+    }
+    $('fadd').onclick = async () => { const n = $('fn').value.trim(), v = num($('fv').value); if (!n || !v) return alertar($('fadd'), 'Nome e valor'); S.config.fixas.push({ id: uid(), nome: n, valor: v }); $('fn').value = $('fv').value = ''; await salvar('config'); atualizar(); };
+    $('add').onclick = async () => {
+      const v = num($('val').value); if (!v) return alertar($('add'), 'Coloque o valor');
+      S.despesas.push({ id: uid(), data: $('data').value || hoje(), descricao: $('desc').value.trim() || $('cat').value, categoria: $('cat').value, tipo: $('tipo').value, valor: v });
+      $('val').value = $('desc').value = ''; await salvar('despesas'); atualizar(); alertar($('add'), 'Lançado ✓');
+    };
+    $('mes').onchange = (e) => { UI.despMes = e.target.value || mesDe(hoje()); lista(); };
+    function lista() {
+      const ds = S.despesas.filter((x) => mesDe(x.data) === UI.despMes).sort((a, b) => a.data.localeCompare(b.data));
+      const tot = ds.reduce((a, x) => a + num(x.valor), 0);
+      $('lista').innerHTML = ds.length ? `<table><tr><th>Data</th><th>Descrição</th><th class="fin-hide-sm">Tipo</th><th class="n">Valor</th><th></th></tr>
+        ${ds.map((x) => `<tr><td>${dataBR(x.data).slice(0, 5)}</td><td>${esc(x.descricao)}<br><small class="fin-note">${esc(x.categoria)}</small></td><td class="fin-hide-sm">${esc(x.tipo)}</td><td class="n">${fmt(num(x.valor))}</td><td class="n"><button class="fin-x" data-del="${x.id}">✕</button></td></tr>`).join('')}
+        <tr class="fin-tot"><td colspan="3">Total lançado no mês</td><td class="n">${fmt(tot)}</td><td></td></tr></table>
+        <p class="fin-note">Somando as fixas mensais (${fmt(totalFixasMes())}), o mês tem ${fmt(tot + totalFixasMes())} de despesas.</p>`
+        : `<p class="fin-empty">Nenhum gasto lançado neste mês. Despesas fixas do mês: ${fmt(totalFixasMes())}.</p>`;
+      $('lista').querySelectorAll('[data-del]').forEach((b) => b.onclick = async () => {
+        if (b.dataset.confirm !== '1') { b.dataset.confirm = '1'; b.textContent = 'Apagar?'; setTimeout(() => { b.dataset.confirm = ''; b.textContent = '✕'; }, 3000); return; }
+        S.despesas = S.despesas.filter((x) => x.id !== b.dataset.del); await salvar('despesas'); atualizar();
+      });
+    }
+    fixas(); lista();
+    return () => { fixas(); lista(); };
+  }
+
+  // ---------- aba Resultados e Metas ----------
+  function renderResultados(root) {
+    root.innerHTML = '';
+    root.appendChild(h(`<div class="fin"><h2>Resultados e metas</h2>
+      <div class="fin-card"><div class="fin-row">
+        <div class="fin-seg" data-k="seg"><button data-t="dia">Dia</button><button data-t="semana">Semana</button><button data-t="mes">Mês</button></div>
+        <label>Data de referência<input type="date" data-k="ref" value="${UI.periodoRef}"></label>
+      </div></div>
+      <div class="fin-card"><h3 data-k="tit" style="margin-top:0"></h3><div data-k="kpis"></div><div data-k="prods"></div></div>
+      <div class="fin-card"><h3 style="margin-top:0">Meta do mês</h3><p class="fin-note" style="margin-top:0">Escolha o tipo e o valor da meta logo abaixo. <span class="fin-sup">Valor inicial: R$ 3.000</span>.</p><div data-k="meta"></div>
+        <div class="fin-row" style="margin-top:12px">
+          <label>Tipo de meta<select data-k="mtipo"><option value="faturamento">Faturamento (quanto vender)</option><option value="lucro">Lucro (quanto sobrar)</option></select></label>
+          <label>Valor da meta por mês (R$)<input data-k="mval" inputmode="decimal" style="width:130px"></label>
+        </div>
+        <div style="margin-top:10px"><span class="fin-note">Dias de trabalho:</span> <span data-k="dias"></span></div>
+      </div>
+      <div class="fin-card"><h3 style="margin-top:0">Taxas por forma de pagamento</h3><div data-k="taxas"></div>
+        <p class="fin-note"><span class="fin-sup">Valores iniciais</span>: débito 2% e crédito 4%. Coloque as taxas da sua maquininha; vale para as próximas vendas.</p></div></div>`));
+    const $ = (k) => root.querySelector(`[data-k="${k}"]`);
+    $('seg').querySelectorAll('button').forEach((b) => b.onclick = () => { UI.periodoTipo = b.dataset.t; desenhar(); });
+    $('ref').onchange = (e) => { UI.periodoRef = e.target.value || hoje(); desenhar(); };
+    $('mtipo').onchange = async (e) => { S.config.meta.tipo = e.target.value; await salvar('config'); desenhar(); };
+    $('mval').onchange = async (e) => { S.config.meta.valor = num(e.target.value); await salvar('config'); desenhar(); };
+    const kpi = (lab, v, cls = '') => `<div class="fin-kpi ${cls}"><span>${lab}</span><b>${v}</b></div>`;
+    function desenhar() {
+      $('seg').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.t === UI.periodoTipo));
+      const p = periodo(UI.periodoTipo, UI.periodoRef); const r = resultado(p.ini, p.fim);
+      $('tit').textContent = 'Resultado – ' + p.nome;
+      $('kpis').innerHTML = `<div class="fin-kpis">${kpi('Vendeu', fmt(r.faturamento))}${kpi('Unidades vendidas', r.qtd.toLocaleString('pt-BR'))}
+        ${kpi('Custo dos produtos', fmt(r.custo))}${kpi('Despesas (fixas + variáveis)', fmt(r.despesas))}${kpi('Taxas de cartão', fmt(r.taxas))}
+        ${kpi('Lucro final', fmt(r.lucro), 'big' + (r.lucro < 0 ? ' neg' : ''))}</div>
+        <p class="fin-note">Despesas fixas do período: ${fmt(r.fixas)}${UI.periodoTipo !== 'mes' ? ' (parte proporcional aos dias de trabalho)' : ''}. Variáveis: ${fmt(r.variaveis)}.</p>`;
+      const pp = Object.entries(r.porProduto).sort((a, b) => b[1].total - a[1].total);
+      $('prods').innerHTML = pp.length ? `<h3>Por produto</h3><table><tr><th>Produto</th><th class="n">Qtd</th><th class="n">Vendido</th><th class="n">Lucro bruto</th></tr>
+        ${pp.map(([n, x]) => `<tr><td>${esc(n)}</td><td class="n">${x.qtd}</td><td class="n">${fmt(x.total)}</td><td class="n">${fmt(x.lucro)}</td></tr>`).join('')}</table>
+        <p class="fin-note">Lucro bruto = vendido − custo dos ingredientes e embalagem − taxas. As despesas entram só no lucro final.</p>` : '<p class="fin-empty">Sem vendas neste período.</p>';
+      const m = meta(UI.periodoRef); const nomeM = periodo('mes', UI.periodoRef).nome;
+      $('mtipo').value = m.tipo; $('mval').value = String(m.alvo).replace('.', ',');
+      $('meta').innerHTML = `<p style="margin:0">Meta de <b>${m.tipo === 'lucro' ? 'lucro' : 'faturamento'}</b> em ${nomeM}: <b>${fmt(m.alvo)}</b>. Até agora: <b>${fmt(m.feito)}</b> (${pct(m.atingido)}).</p>
+        <div class="fin-bar"><i style="width:${Math.max(0, Math.min(100, m.atingido * 100))}%"></i></div>
+        ${m.falta <= 0 ? '<p class="fin-ok">Meta batida! 🎉</p>' : `<div class="fin-kpis">${kpi('Falta', fmt(m.falta))}${kpi('Dias de trabalho restantes', m.restantes)}${kpi('Precisa ' + (m.tipo === 'lucro' ? 'lucrar' : 'vender') + ' por dia', fmt(m.porDia), 'big')}</div>
+        <h3>Quantos vender por dia (se fosse só um produto)</h3><table><tr><th>Produto</th><th class="n">${m.tipo === 'lucro' ? 'Lucro/unid.' : 'Preço'}</th><th class="n">Unid. por dia</th></tr>
+        ${m.unidades.map((u) => `<tr><td>${esc(u.nome)}</td><td class="n">${fmt(m.tipo === 'lucro' ? u.lucroUnit : u.preco)}</td><td class="n"><b>${int(u.porDia)}</b></td></tr>`).join('')}</table>
+        <p class="fin-note">${m.tipo === 'lucro' ? 'Pelo lucro de cada unidade (preço − custo). As despesas fixas do mês inteiro já estão descontadas do lucro até agora.' : 'Vendendo vários produtos, divida: por exemplo, metade da quantidade de um e metade da do outro.'}</p>`}
+        <p class="fin-note">Ponto de equilíbrio do mês (vender isso para lucro zero): <b>${m.equilibrio ? fmt(m.equilibrio) : '–'}</b>, com despesas fixas de ${fmt(m.fixasMes)}.</p>`;
+      const ativo = document.activeElement;
+      if (!($('dias').contains(ativo) || $('taxas').contains(ativo))) {
+      $('dias').innerHTML = DIAS.map((d, i) => `<label style="display:inline-flex;flex-direction:row;align-items:center;gap:3px;margin-right:8px;color:#3b2417"><input type="checkbox" data-dia="${i}" ${S.config.diasTrabalho.includes(i) ? 'checked' : ''}>${d}</label>`).join('');
+      $('dias').querySelectorAll('[data-dia]').forEach((c) => c.onchange = async () => {
+        const sel = [...$('dias').querySelectorAll('[data-dia]:checked')].map((x) => Number(x.dataset.dia));
+        if (!sel.length) { c.checked = true; return; }
+        S.config.diasTrabalho = sel; await salvar('config'); atualizar();
+      });
+      $('taxas').innerHTML = `<div class="fin-row">${Object.entries(S.config.taxas).map(([f, t]) => `<label>${esc(f)} (%)<input data-tx="${esc(f)}" value="${String(+(t * 100).toFixed(2)).replace('.', ',')}" inputmode="decimal" style="width:90px"></label>`).join('')}</div>`;
+      $('taxas').querySelectorAll('[data-tx]').forEach((el) => el.onchange = async () => { S.config.taxas[el.dataset.tx] = num(el.value) / 100; await salvar('config'); atualizar(); });
+      }
+    }
+    desenhar();
+    return desenhar;
+  }
+
+  // ---------- registro ----------
+  const ABAS = [
+    { id: 'vendas', titulo: 'Vendas', fn: renderVendas },
+    { id: 'despesas', titulo: 'Despesas', fn: renderDespesas },
+    { id: 'resultados', titulo: 'Resultados e metas', fn: renderResultados },
+  ];
+  const pronto = carregar();
+  function montar(aba) {
+    return (container) => {
+      css();
+      const go = () => {
+        let f = aba.fn(container);
+        // não redesenha enquanto a pessoa está digitando: espera o foco sair da aba
+        const seguro = () => {
+          const a = document.activeElement;
+          if (a && container.contains(a) && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)) {
+            if (!container._finPend) { container._finPend = true; container.addEventListener('focusout', () => setTimeout(() => { container._finPend = false; seguro(); }, 0), { once: true }); }
+            return;
+          }
+          const r = f(); if (typeof r === 'function') f = r;
+        };
+        seguro._c = container; refreshers.add(seguro);
+      };
+      // Remove refreshers de containers que saíram da tela
+      refreshers.forEach((f) => { if (f._c && !document.body.contains(f._c)) refreshers.delete(f); });
+      if (S.ok) go(); else pronto.then(go);
+    };
+  }
+  const API = { abas: ABAS.map((a) => ({ id: a.id, titulo: a.titulo, render: montar(a) })), pronto, resultado, meta, estado: S };
+  window.EmelyFinanceiro = API;
+  if (typeof App.registerTab === 'function') API.abas.forEach((a) => App.registerTab(a));
+  window.addEventListener('hashchange', async () => {
+    if (S.ok && ['#despesas', '#resultados', '#vendas'].includes(location.hash)) { await carregarParametros(); atualizar(); }
+  });
+  if (typeof App.onChange === 'function') App.onChange(async () => { if (S.ok) { await carregarParametros(); atualizar(); } });
+})();

@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#a8661f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Emely">
+<title>Emely Pães e Doces</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Figtree:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: caderno de produção de uma confeitaria caseira, prático e caloroso
+   IDEA: a comanda da cozinha: escolhe o que assar, sai a lista de separação
+   PICTURE: o cartão de resultado grande, com o custo total e a lista de ingredientes ao vivo
+   COLOUR and TYPE: branco, cacau, caramelo de doce de leite, goiabada como acento; Young Serif + Figtree
+   LAYOUT: abas no topo, entradas à esquerda, comanda à direita; empilha abaixo de 760px */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1b1310);--ink:light-dark(#2a1a12,#f3e9df);--mute:light-dark(#7a6558,#b9a596);--line:light-dark(#eadfd3,#3a2c24);--card:light-dark(#f7ecdf,#2a1e18);--car:light-dark(#a8661f,#e0a45e);--goi:light-dark(#c2224a,#ff6f8e);--field:light-dark(#fff,#140e0b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Young Serif",Georgia,serif;font-weight:400;line-height:1.1;margin:0;text-wrap:balance}
+h1{font-size:clamp(28px,4vw,40px)}h2{font-size:24px}h3{font-size:19px}
+.band{padding:clamp(20px,3vw,40px) max(5vw,16px);max-width:1240px;margin:0 auto}
+header.band{padding-bottom:0}
+.sub{color:var(--mute);margin:6px 0 0}
+nav{display:flex;gap:6px;flex-wrap:wrap;margin-top:18px;border-bottom:2px solid var(--line)}
+nav a{padding:10px 12px;text-decoration:none;color:var(--mute);font-weight:600;border-bottom:3px solid transparent;margin-bottom:-2px;min-height:44px;display:flex;align-items:center}
+nav a.on{color:var(--ink);border-color:var(--car)}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:28px;align-items:start}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}}
+.row{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.row .nm{flex:1 1 160px}.row small{display:block;color:var(--mute);font-size:13px}
+.tag{font-size:13px;padding:2px 8px;border-radius:99px;background:var(--card);color:var(--car);font-weight:600;margin-left:6px;white-space:nowrap}
+.tag.sup{color:var(--goi)}
+.step{display:flex;align-items:center;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.step button{width:44px;height:44px;border:0;background:var(--card);color:var(--ink);font-size:20px;cursor:pointer}
+.step input{width:72px;height:44px;border:0;text-align:center;font:600 17px Figtree,sans-serif;background:var(--field);color:var(--ink)}
+input,select,textarea{font:16px Figtree,sans-serif;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:8px;padding:9px 10px;min-height:44px;width:100%}
+input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible,textarea:focus-visible{outline:3px solid var(--car);outline-offset:1px}
+.btn{min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--car);background:var(--car);color:#fff;font:600 16px Figtree,sans-serif;cursor:pointer;line-height:1.2;padding-block:8px}
+.btn.ghost{background:transparent;color:var(--car)}.btn.del{background:transparent;border-color:var(--goi);color:var(--goi)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.ticket{background:var(--card);border-radius:18px;padding:clamp(18px,3vw,30px);position:sticky;top:12px}
+@media(max-width:760px){.ticket{position:static}}
+.big{font:400 clamp(40px,7vw,64px)/1 "Young Serif",Georgia,serif;color:var(--goi);margin:8px 0 4px;white-space:nowrap}
+.kpis{display:flex;gap:24px;flex-wrap:wrap;color:var(--mute);font-size:15px;margin-bottom:14px}
+.kpis b{color:var(--ink);font-size:17px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{font-weight:600;color:var(--mute);text-align:left;font-size:13px;padding:6px 8px;border-bottom:2px solid var(--line)}
+td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.empty{color:var(--mute);padding:28px 0;text-align:center}
+.note{font-size:13px;color:var(--mute);margin-top:12px}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:16px}
+.banner{background:var(--card);border-left:4px solid var(--goi);padding:10px 14px;border-radius:8px;margin-top:14px;font-size:15px}
+.recs{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;margin-top:16px}
+.rc{border:1px solid var(--line);border-radius:14px;padding:16px;cursor:pointer;background:transparent;color:inherit;text-align:left;font:inherit}
+.rc:hover{border-color:var(--car)}
+.ed{border:1px solid var(--line);border-radius:16px;padding:clamp(16px,3vw,26px);margin-top:20px}
+.f2{display:grid;grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr));gap:12px}
+@media(max-width:600px){.f2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.f2 .w{grid-column:1/-1}}
+label{font-size:13px;color:var(--mute);font-weight:600;display:block}
+.it{display:grid;grid-template-columns:minmax(0,1fr) 110px 46px 44px;gap:8px;align-items:center;margin-top:8px}
+.x{width:44px;height:44px;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--goi);font-size:20px;cursor:pointer}
+.scroll{overflow-x:auto}
+@media(max-width:600px){.it{grid-template-columns:minmax(0,1fr) auto 44px;row-gap:6px;padding-bottom:10px;border-bottom:1px solid var(--line)}.it select{grid-column:1/-1}}
+.ingt input,.ingt select{min-width:70px}
+[hidden]{display:none!important}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}}
+#login{position:fixed;inset:0;z-index:50;background:var(--bg);display:grid;place-items:center;padding:20px;overflow:auto}
+.login-card{width:min(380px,100%);display:grid;gap:12px}.login-card h1{margin:0}.login-card label{display:grid;gap:4px;font-weight:600}
+.login-card input{font:inherit;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--field);color:var(--ink)}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
+<header class="band">
+<h1>Emely Pães e Doces</h1>
+<p class="sub">Produção, estoque, preços, vendas e despesas num lugar só. Tudo que você muda aqui fica salvo.</p>
+<nav><a href="#producao" data-v="producao">Produção</a><a href="#receitas" data-v="receitas">Receitas</a><a href="#ingredientes" data-v="ingredientes">Ingredientes</a></nav>
+<div id="msg" class="banner" hidden></div>
+</header>
+
+<main>
+<section id="v-producao" class="band">
+<div class="grid">
+<div>
+<h2>O que vamos produzir</h2>
+<p class="sub">Digite as unidades desejadas de cada receita.</p>
+<div id="plan"></div>
+<div class="bar"><button class="btn ghost" id="zerar">Zerar tudo</button></div>
+</div>
+<aside class="ticket" aria-live="polite">
+<h3>Custo dos ingredientes</h3>
+<div class="big" id="tot">R$ 0,00</div>
+<div class="kpis" id="kp"></div>
+<div id="lista"></div>
+<div class="bar"><button class="btn" id="reg" disabled>Registrar produção e dar baixa no estoque</button><button class="btn ghost" id="copiar">Copiar lista</button><span id="cpok" class="note"></span></div>
+<p class="note">Quantidades = receita × (unidades desejadas ÷ rendimento). Embalagens arredondadas para cima. Custos usam os preços da aba Ingredientes.</p>
+</aside>
+</div>
+<div class="grid" style="margin-top:32px">
+<div><h3>Produtos prontos em estoque</h3>
+<p class="sub" style="margin-top:2px">Entra quando você registra a produção; vendas dão baixa. Use − para perdas.</p><div id="prontos"></div></div>
+<div><h3>Últimas produções</h3><div id="hist"></div></div>
+</div>
+</section>
+
+<section id="v-receitas" class="band" hidden>
+<div class="bar" style="margin-top:0;justify-content:space-between"><h2>Receitas</h2><button class="btn" id="nova">Nova receita</button></div>
+<div id="ed" class="ed" hidden></div>
+<div class="recs" id="recs"></div>
+</section>
+
+<section id="v-ingredientes" class="band" hidden>
+<div class="bar" style="margin-top:0;justify-content:space-between"><h2>Ingredientes e preços</h2><button class="btn" id="novoi">Novo ingrediente</button></div>
+<p class="sub">Quantidade da embalagem fechada e quanto você pagou. Pese os líquidos em gramas, como na planilha.</p>
+<div class="scroll"><table class="stack ingt"><thead><tr><th>Ingrediente</th><th>Embalagem</th><th>Unidade</th><th>Preço (R$)</th><th class="num">R$ por kg/L/un</th><th>Estoque</th><th>Mínimo</th><th></th><th></th></tr></thead><tbody id="ings"></tbody></table></div>
+<p class="note">Estoque na mesma unidade da embalagem (g, ml ou un). Em vermelho: abaixo do mínimo. "+1 emb." soma uma embalagem comprada.</p><p class="note" id="isave"></p>
+</section>
+</main>
+<section id="backup" class="band">
+<h3>Conta e cópia de segurança</h3>
+<p class="sub" id="bk-conta"></p>
+<p class="sub">Os dados ficam guardados na nuvem e aparecem iguais em qualquer celular ou computador em que você entrar. Mesmo assim, baixe uma cópia de vez em quando e guarde no Google Drive ou WhatsApp.</p>
+<div class="bar"><button class="btn" id="bk-baixar">Baixar cópia</button><button class="btn ghost" id="bk-rest">Restaurar uma cópia</button><button class="btn ghost" id="bk-sair" hidden>Sair da conta</button><input type="file" id="bk-arq" accept=".json,application/json" hidden></div>
+<p class="note" id="bk-info"></p>
+</section>
+
+<script src="dados-iniciais.js"></script>
+<script src="armazenamento.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const brl=n=>(isFinite(n)?n:0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const nf=(n,d=0)=>n.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const num=v=>{let t=String(v??'').trim();if(t.includes(','))t=t.replace(/\./g,'').replace(',','.');const n=parseFloat(t);return isFinite(n)?n:0};
+const fq=(q,u)=>{if(u==='un')return nf(Math.round(q*10)/10,q%1?1:0)+' un';if(q>=1000)return nf(q/1000,2)+(u==='ml'?' L':' kg');return nf(q,q<10&&q%1?1:0)+' '+(u||'g')};
+const uid=n=>(String(n).normalize('NFD').replace(/[^a-zA-Z0-9]+/g,'-').toLowerCase().replace(/^-|-$/g,'').slice(0,40)||'x')+'-'+Math.random().toString(36).slice(2,6);
+let PROD=null,ING={},REC={},EST={},PRONTO={},HIST=[],PLAN={},db=null,canW=true,editing=null;
+try{PLAN=JSON.parse(localStorage.getItem('plan-emely')||'{}')}catch(e){}
+const savePlan=()=>{try{localStorage.setItem('plan-emely',JSON.stringify(PLAN))}catch(e){}};
+const msg=t=>{const m=$('#msg');m.textContent=t||'';m.hidden=!t};
+const unit=i=>ING[i]?.un||'g';
+const ppu=i=>{const g=ING[i];return g&&g.emb>0?g.preco/g.emb:0};
+const recCost=r=>(r.itens||[]).reduce((s,x)=>s+num(x.q)*ppu(x.i),0);
+const recList=()=>Object.entries(REC).sort((a,b)=>(a[1].cat||'').localeCompare(b[1].cat||'')||a[1].nome.localeCompare(b[1].nome));
+const ingList=()=>Object.entries(ING).sort((a,b)=>a[1].nome.localeCompare(b[1].nome));
+
+function calc(){
+  const tot={};let n=0,cost=0;const usados=[];
+  for(const [id,r] of Object.entries(REC)){const q=num(PLAN[id]);if(q<=0||!(r.rend>0))continue;
+    const f=q/r.rend;n+=q;usados.push([r,q,f,id]);
+    for(const x of r.itens||[]){if(!x.i)continue;tot[x.i]=(tot[x.i]||0)+num(x.q)*f}}
+  const rows=Object.entries(tot).map(([i,q])=>{const g=ING[i]||{nome:'(ingrediente removido)',emb:0,preco:0};const c=q*ppu(i);cost+=c;
+    const st=num(EST[i]?.q),fal=Math.max(0,q-st);
+    return {i,nome:g.nome,q,u:unit(i),st,fal,pk:g.emb>0&&fal>0?Math.ceil(fal/g.emb-1e-9):0,emb:g.emb,c}}).sort((a,b)=>b.c-a.c);
+  return {rows,n,cost,usados,tot};
+}
+function renderPlan(){
+  const L=recList();
+  $('#plan').innerHTML=L.length?L.map(([id,r])=>{const cu=r.rend>0?recCost(r)/r.rend:0;
+    return `<div class="row"><div class="nm"><b>${esc(r.nome)}</b><span class="tag">${esc(r.cat||'')}</span>${r.sup?'<span class="tag sup">suposição</span>':''}<small>Rende ${nf(num(r.rend))} un · custo ${brl(cu)}/un</small></div>
+    <div class="step"><button data-d="-1" data-id="${esc(id)}" aria-label="Menos">−</button><input inputmode="numeric" data-id="${esc(id)}" value="${num(PLAN[id])||''}" placeholder="0" aria-label="Unidades de ${esc(r.nome)}"><button data-d="1" data-id="${esc(id)}" aria-label="Mais">+</button></div></div>`}).join('')
+    :'<p class="empty">Nenhuma receita ainda. Cadastre na aba Receitas.</p>';
+  renderTicket();
+}
+function renderTicket(){
+  const {rows,n,cost,usados}=calc();const falt=rows.filter(x=>x.fal>0);
+  $('#tot').textContent=brl(cost);
+  $('#kp').innerHTML=`<span><b>${nf(n)}</b> unidades</span><span><b>${usados.length}</b> receitas</span><span><b>${n?brl(cost/n):'–'}</b> por unidade (média)</span><span><b style="color:${falt.length?'var(--goi)':'inherit'}">${falt.length}</b> ${falt.length===1?'item falta':'itens faltam'} no estoque</span>`;
+  $('#reg').disabled=!rows.length;$('#reg').dataset.ok='';$('#reg').textContent='Registrar produção e dar baixa no estoque';
+  $('#lista').innerHTML=rows.length?`<p class="note" style="margin-top:0">${usados.map(([r,q,f])=>esc(r.nome)+': '+nf(q)+' un = '+nf(f,2)+'× a receita').join(' · ')}</p>
+  <table class="stack"><thead><tr><th>Ingrediente</th><th class="num">Precisa</th><th class="num">Em estoque</th><th class="num">Comprar</th><th class="num">Custo</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${esc(x.nome)}</td><td class="num">${fq(x.q,x.u)}</td><td class="num">${fq(x.st,x.u)}</td><td class="num"${x.fal>0?' style="color:var(--goi);font-weight:600"':''}>${x.fal>0?fq(x.fal,x.u)+(x.pk?' ('+x.pk+' emb.)':''):'ok'}</td><td class="num">${brl(x.c)}</td></tr>`).join('')}</tbody></table>`
+  :'<p class="empty">Coloque a quantidade de pelo menos uma receita para ver a lista.</p>';
+}
+function copy(){const {rows,usados}=calc();if(!rows.length)return;
+  const f=rows.filter(x=>x.fal>0);
+  const t='Produção\n'+usados.map(([r,q])=>`- ${r.nome}: ${q} un`).join('\n')+'\n\nIngredientes necessários\n'+rows.map(x=>`- ${x.nome}: ${fq(x.q,x.u)}`).join('\n')+(f.length?'\n\nComprar\n'+f.map(x=>`- ${x.nome}: ${fq(x.fal,x.u)}${x.pk?' ('+x.pk+' × '+fq(x.emb,x.u)+')':''}`).join('\n'):'\n\nEstoque cobre tudo.');
+  navigator.clipboard.writeText(t).then(()=>$('#cpok').textContent='Copiado.',()=>$('#cpok').textContent='Não foi possível copiar.')}
+
+function renderRecs(){
+  const L=recList();
+  $('#recs').innerHTML=L.length?L.map(([id,r])=>{const c=recCost(r);return `<button class="rc" data-ed="${esc(id)}"><h3>${esc(r.nome)}</h3><p class="note" style="margin:6px 0 0"><span class="tag" style="margin:0">${esc(r.cat||'')}</span>${r.sup?' <span class="tag sup">suposição</span>':''}</p>
+  <p style="margin:8px 0 0">Rende ${nf(num(r.rend))} un · ${(r.itens||[]).length} ingredientes</p><p class="note" style="margin:2px 0 0">Custo da receita ${brl(c)} · ${brl(r.rend>0?c/r.rend:0)}/un</p></button>`}).join('')
+  :'<p class="empty">Nenhuma receita cadastrada.</p>';
+}
+function openEd(id){
+  const r=id?structuredClone(REC[id]):{nome:'',cat:'Pão',rend:10,emb:0,nota:'',itens:[{i:'',q:''}]};
+  editing={id,r};drawEd();$('#ed').hidden=false;$('#ed').scrollIntoView({behavior:'smooth',block:'start'});
+}
+function drawEd(){
+  const {id,r}=editing;const opts=ingList();
+  const c=(r.itens||[]).reduce((s,x)=>s+num(x.q)*ppu(x.i),0);const rend=num(r.rend);
+  const sug=rend>0?c*1.25*3/rend+num(r.emb):0;
+  $('#ed').innerHTML=`<h3>${id?'Editar receita':'Nova receita'}</h3>
+  <div class="f2" style="margin-top:14px"><div class="w"><label for="e-n">Nome</label><input id="e-n" value="${esc(r.nome)}"></div>
+  <div><label for="e-c">Categoria</label><select id="e-c">${['Pão','Doce','Salgado','Outro'].map(o=>`<option ${o===r.cat?'selected':''}>${o}</option>`).join('')}</select></div>
+  <div><label for="e-r">Rende (unidades)</label><input id="e-r" inputmode="decimal" value="${esc(r.rend)}"></div>
+  <div><label for="e-e">Embalagem/un (R$)</label><input id="e-e" inputmode="decimal" value="${esc(r.emb||'')}"></div></div>
+  <h3 style="margin-top:20px">Ingredientes de uma receita</h3>
+  <div id="e-it">${(r.itens||[]).map((x,k)=>`<div class="it"><select data-k="${k}" class="e-i" aria-label="Ingrediente"><option value="">Escolha…</option>${opts.map(([i,g])=>`<option value="${esc(i)}" ${i===x.i?'selected':''}>${esc(g.nome)}</option>`).join('')}</select>
+  <input data-k="${k}" class="e-q" inputmode="decimal" value="${esc(x.q)}" aria-label="Quantidade"><span class="e-u">${esc(unit(x.i))}</span><button class="x" data-rm="${k}" aria-label="Remover">×</button></div>`).join('')}</div>
+  <div class="bar"><button class="btn ghost" id="e-add">+ Ingrediente</button></div>
+  <label for="e-o" style="margin-top:16px">Observações</label><textarea id="e-o" rows="2">${esc(r.nota||'')}</textarea>
+  <div class="kpis" id="e-k" style="margin-top:14px"><span>Custo da receita <b>${brl(c)}</b></span><span>Custo/un <b>${brl(rend>0?c/rend:0)}</b></span><span>Preço sugerido/un <b>${brl(sug)}</b></span></div>
+  <p class="note" style="margin-top:0">Preço sugerido pelo método da sua planilha: custo + 25% (gás, luz), × 3 (lucro e mão de obra), ÷ rendimento, + embalagem.</p>
+  <div class="bar"><button class="btn" id="e-s">Salvar</button><button class="btn ghost" id="e-x">Cancelar</button>${id?'<button class="btn del" id="e-d">Excluir</button>':''}</div>`;
+}
+function readEd(){const r=editing.r;r.nome=$('#e-n').value.trim();r.cat=$('#e-c').value;r.rend=num($('#e-r').value);r.emb=num($('#e-e').value);r.nota=$('#e-o').value;
+  document.querySelectorAll('.e-i').forEach(s=>r.itens[+s.dataset.k].i=s.value);document.querySelectorAll('.e-q').forEach(s=>r.itens[+s.dataset.k].q=s.value)}
+async function saveRec(){readEd();const r=editing.r;
+  if(!r.nome){msg('Dê um nome para a receita.');return}if(!(r.rend>0)){msg('O rendimento precisa ser maior que zero.');return}
+  r.itens=r.itens.filter(x=>x.i&&num(x.q)>0).map(x=>({i:x.i,q:num(x.q)}));delete r.sup;
+  const id=editing.id||uid(r.nome);REC[id]=r;editing=null;$('#ed').hidden=true;msg('');renderAll();
+  await put('receitas',id,r);}
+async function delRec(b){if(b.dataset.ok!=='1'){b.dataset.ok='1';b.textContent='Confirmar exclusão';return}
+  const id=editing.id;delete REC[id];delete PLAN[id];savePlan();editing=null;$('#ed').hidden=true;renderAll();await del('receitas',id)}
+
+function renderIngs(){
+  const used=new Set(Object.values(REC).flatMap(r=>(r.itens||[]).map(x=>x.i)));
+  $('#ings').innerHTML=ingList().map(([i,g])=>{const p=ppu(i)*(g.un==='un'?1:1000);
+  return `<tr data-i="${esc(i)}"><td><input class="g-n" value="${esc(g.nome)}" aria-label="Nome"></td><td><input class="g-e" inputmode="decimal" value="${esc(g.emb)}" aria-label="Embalagem"></td>
+  <td><select class="g-u" aria-label="Unidade">${['g','ml','un'].map(u=>`<option ${u===g.un?'selected':''}>${u}</option>`).join('')}</select></td>
+  <td><input class="g-p" inputmode="decimal" value="${esc(nf(num(g.preco),2))}" aria-label="Preço"></td><td class="num">${brl(p)}</td>
+  <td><input class="s-q" inputmode="decimal" value="${esc(EST[i]?String(EST[i].q).replace('.',','):'')}" placeholder="0" aria-label="Estoque" ${low(i)?'style="border-color:var(--goi);color:var(--goi)"':''}></td><td><input class="s-m" inputmode="decimal" value="${esc(EST[i]?.min??'')}" placeholder="0" aria-label="Estoque mínimo"></td>
+  <td><button class="btn ghost" data-buy="${esc(i)}" title="Somar uma embalagem ao estoque">+1 emb.</button></td>
+  <td><button class="x" data-gd="${esc(i)}" ${used.has(i)?'disabled title="Usado em receita"':''} aria-label="Excluir">×</button></td></tr>`}).join('')||'<tr><td colspan="9" class="empty">Nenhum ingrediente.</td></tr>';
+}
+const low=i=>EST[i]&&num(EST[i].min)>0&&num(EST[i].q)<num(EST[i].min);
+async function setEst(i,q,min,inTable){const e={q:Math.max(0,Math.round(q*100)/100),min:num(min)};EST[i]=e;if(inTable){pend=true;renderAll(true)}else renderAll();await put('estoque',i,e)}
+async function setPronto(id,q){const v={q:Math.max(0,Math.round(q)),em:Date.now()};PRONTO[id]=v;renderProntos();await put('prontos',id,v)}
+const hoje=()=>{const d=new Date();d.setHours(0,0,0,0);return d.getTime()};
+function renderProntos(){const t0=hoje(),feito={};for(const h of HIST)if(h.em>=t0)for(const x of h.itens||[])if(x.id)feito[x.id]=(feito[x.id]||0)+num(x.q);
+  const L=recList().filter(([id])=>num(PRONTO[id]?.q)>0||feito[id]);
+  $('#prontos').innerHTML=L.length?L.map(([id,r])=>`<div class="row"><div class="nm"><b>${esc(r.nome)}</b><small>${feito[id]?'Feitos hoje: '+nf(feito[id]):'Nada feito hoje'}</small></div>
+  <div class="step"><button data-pd="-1" data-id="${esc(id)}" aria-label="Tirar um">−</button><input readonly value="${nf(num(PRONTO[id]?.q))}" aria-label="Em estoque"><button data-pd="1" data-id="${esc(id)}" aria-label="Somar um">+</button></div></div>`).join('')
+  :'<p class="note">Nenhum produto pronto em estoque.</p>'}
+function renderHist(){renderProntos();$('#hist').innerHTML=HIST.length?HIST.slice(0,6).map(h=>`<div class="row" style="padding:8px 0"><div class="nm"><small>${esc(new Date(h.em).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}))}</small>${(h.itens||[]).map(x=>esc(x.nome)+' × '+esc(x.q)).join(', ')}</div><span class="note" style="margin:0">${brl(num(h.custo))}</span></div>`).join(''):'<p class="note">Nenhuma produção registrada ainda.</p>'}
+async function registrar(b){if(b.dataset.ok!=='1'){b.dataset.ok='1';b.textContent='Confirmar: dar baixa no estoque';return}
+  b.disabled=true;const {usados,tot,cost}=calc();
+  const h={em:Date.now(),custo:Math.round(cost*100)/100,itens:usados.map(([r,q,f,id])=>({id,nome:r.nome,q})),consumo:tot};
+  for(const [i,q] of Object.entries(tot)){await setEst(i,num(EST[i]?.q)-q,EST[i]?.min)}
+  for(const [r,q,f,id] of usados){await setPronto(id,num(PRONTO[id]?.q)+q)}
+  HIST.unshift(h);if(db){try{await db.collection('producoes').add(h)}catch(e){}}
+  PLAN={};savePlan();renderPlan();renderHist();msg('Produção registrada e estoque atualizado.')}
+async function saveIng(tr){const i=tr.dataset.i;const g={nome:tr.querySelector('.g-n').value.trim()||'Sem nome',emb:num(tr.querySelector('.g-e').value),un:tr.querySelector('.g-u').value,preco:num(tr.querySelector('.g-p').value)};
+  ING[i]=g;pend=true;renderAll(true);const pc=tr.querySelector('td.num');if(pc)pc.textContent=brl(ppu(i)*(g.un==='un'?1:1000));await put('ingredientes',i,g);$('#isave').textContent='Salvo.'}
+
+async function put(c,id,v){if(!db){msg('Sem conexão com o banco: as mudanças valem só nesta visita.');return}
+  try{await db.collection(c).doc(id).set(v)}catch(e){msg(e.code==='invalid_argument'?'Você só pode ver esta calculadora; peça acesso de edição.':'Não foi possível salvar agora. Tente de novo.')}}
+async function del(c,id){if(!db)return;try{await db.collection(c).doc(id).delete()}catch(e){msg('Não foi possível excluir agora.')}}
+
+const LIS=[];
+const busy=sel=>{const a=document.activeElement;return !!(a&&a.closest&&a.matches('input,textarea,select')&&a.closest(sel))};
+let pend=false;
+document.addEventListener('focusout',()=>setTimeout(()=>{if(pend&&!busy('#plan,#ings,#ed')){pend=false;renderAll()}},300));
+function updEd(){readEd();const r=editing.r,c=(r.itens||[]).reduce((t,x)=>t+num(x.q)*ppu(x.i),0),rend=num(r.rend),sug=rend>0?c*1.25*3/rend+num(r.emb):0;
+  $('#e-k').innerHTML=`<span>Custo da receita <b>${brl(c)}</b></span><span>Custo/un <b>${brl(rend>0?c/rend:0)}</b></span><span>Preço sugerido/un <b>${brl(sug)}</b></span>`;
+  document.querySelectorAll('.e-i').forEach(x=>{const u=x.parentElement.querySelector('.e-u');if(u)u.textContent=unit(x.value)})}
+function renderAll(skipIngs){renderHist();if(busy('#plan'))pend=true;else renderPlan();renderTicket();renderRecs();if(skipIngs||busy('#ings'))pend=true;else renderIngs();if(editing){if(busy('#ed'))updEd();else{readEd();drawEd()}}for(const f of LIS){try{f()}catch(e){console.error(e)}}}
+let dbReady;const dbP=new Promise(r=>dbReady=r);
+/* API para abas extras (precificacao.js, financas.js...): EMELY.addTab({id,label,mount(el)}) */
+window.EMELY=({
+  addTab({id,label,titulo,mount,render}){label=label||titulo;mount=mount||render;if(VIEWS.includes(id))return;VIEWS.push(id);const a=document.createElement('a');a.href='#'+id;a.dataset.v=id;a.textContent=label;document.querySelector('nav').append(a);
+    const sec=document.createElement('section');sec.id='v-'+id;sec.className='band';sec.hidden=true;document.querySelector('main').append(sec);try{mount(sec)}catch(e){console.error(e)}route()},
+  ingredientes:()=>structuredClone(ING),estoque:()=>structuredClone(EST),
+  prontos:()=>structuredClone(PRONTO),
+  async baixaPronto(id,q){await setPronto(id,num(PRONTO[id]?.q)-num(q))},receitas:()=>structuredClone(REC),
+  onChange(f){LIS.push(f)},db:()=>dbP,
+  custoReceita:id=>REC[id]?recCost(REC[id]):0,precoPorUnidadeBase:ppu,
+  util:{esc,brl,nf,num,fq,uid,msg},
+  store:{async get(k){const d=await dbP;if(!d){try{return JSON.parse(localStorage.getItem('emely.'+k))}catch(e){return null}}const x=await d.doc('store/'+k).get();return x.exists?x.data().v:null},
+    async set(k,v){const d=await dbP;if(!d){try{localStorage.setItem('emely.'+k,JSON.stringify(v))}catch(e){}return}await d.doc('store/'+k).set({v})}},
+  setProdutos(f){PROD=f},getProdutos:()=>PROD?PROD():Object.entries(REC).map(([id,r])=>{const c=r.rend>0?recCost(r)/r.rend+num(r.emb):0;return {id,nome:r.nome,custoUnit:c,preco:null}})
+});
+window.EmelyApp=window.EMELY;
+window.EmelyApp.registerTab=window.EMELY.addTab;
+const VIEWS=['producao','receitas','ingredientes'];
+function route(){const v=(location.hash||'#producao').slice(1);const ok=VIEWS.includes(v)?v:'producao';
+  for(const s of VIEWS)$('#v-'+s).hidden=s!==ok;document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===ok))}
+addEventListener('hashchange',route);route();
+
+$('#plan').addEventListener('click',e=>{const b=e.target.closest('button[data-d]');if(!b)return;const id=b.dataset.id;PLAN[id]=Math.max(0,num(PLAN[id])+ +b.dataset.d);savePlan();const inp=b.parentElement.querySelector('input');inp.value=PLAN[id]||'';renderTicket()});
+$('#plan').addEventListener('input',e=>{const id=e.target.dataset.id;if(!id)return;PLAN[id]=Math.max(0,num(e.target.value));savePlan();renderTicket()});
+$('#zerar').onclick=()=>{PLAN={};savePlan();renderPlan()};
+$('#copiar').onclick=copy;$('#prontos').addEventListener('click',e=>{const b=e.target.closest('[data-pd]');if(b)setPronto(b.dataset.id,num(PRONTO[b.dataset.id]?.q)+ +b.dataset.pd)});$('#reg').onclick=e=>registrar(e.currentTarget);
+$('#nova').onclick=()=>openEd(null);
+$('#recs').addEventListener('click',e=>{const b=e.target.closest('[data-ed]');if(b)openEd(b.dataset.ed)});
+$('#ed').addEventListener('click',e=>{const t=e.target;
+  if(t.id==='e-add'){readEd();editing.r.itens.push({i:'',q:''});drawEd()}
+  else if(t.dataset.rm){readEd();editing.r.itens.splice(+t.dataset.rm,1);drawEd()}
+  else if(t.id==='e-s')saveRec();else if(t.id==='e-x'){editing=null;$('#ed').hidden=true}else if(t.id==='e-d')delRec(t)});
+$('#ed').addEventListener('input',e=>{if(e.target.matches('select,.e-q,#e-r,#e-e'))updEd()});$('#ed').addEventListener('change',e=>{if(e.target.matches('select'))updEd()});
+$('#ings').addEventListener('change',e=>{const tr=e.target.closest('tr[data-i]');if(!tr)return;
+  if(e.target.matches('.s-q,.s-m')){setEst(tr.dataset.i,num(tr.querySelector('.s-q').value),tr.querySelector('.s-m').value,true).then(()=>$('#isave').textContent='Estoque salvo.')}else saveIng(tr)});
+$('#ings').addEventListener('click',e=>{const k=e.target.closest('[data-buy]');if(k){const i=k.dataset.buy;setEst(i,num(EST[i]?.q)+num(ING[i]?.emb),EST[i]?.min);return}
+  const b=e.target.closest('[data-gd]');if(!b||b.disabled)return;if(b.dataset.ok!=='1'){b.dataset.ok='1';b.textContent='?';return}const i=b.dataset.gd;delete ING[i];renderAll();del('ingredientes',i)});
+$('#novoi').onclick=()=>{const i=uid('ingrediente');ING[i]={nome:'Novo ingrediente',emb:1000,un:'g',preco:0};renderIngs();const tr=document.querySelector(`tr[data-i="${i}"] .g-n`);tr&&tr.select();put('ingredientes',i,ING[i])};
+
+renderAll();
+const timer=setTimeout(()=>msg('Carregando os dados… a conexão está lenta.'),10000);
+(async()=>{try{db=await claude.use('db')}catch(e){db=null}dbReady(db);
+  if(!db){clearTimeout(timer);msg('Sem conexão com o banco de dados: entre na sua conta para ver e salvar receitas.');return}
+  const sub=(c,set)=>db.collection(c).onSnapshot(s=>{const o={};s.docs.forEach(d=>{o[d.id]=d.data()});set(o);if(!s.metadata.fromCache){clearTimeout(timer);if($('#msg').textContent.startsWith('Carregando'))msg('')}renderAll()},e=>{clearTimeout(timer);msg('Os dados não puderam ser carregados agora.')});
+  sub('ingredientes',o=>ING=o);sub('receitas',o=>REC=o);sub('estoque',o=>EST=o);sub('prontos',o=>PRONTO=o);
+  db.collection('producoes').orderBy('em','desc').limit(20).onSnapshot(s=>{HIST=s.docs.map(d=>d.data());renderHist()},()=>{});
+})();
+}
+</script>
+<script src="precificacao.js" onerror="this.remove()"></script>
+<script src="financeiro.js" onerror="this.remove()"></script>
+<script>
+(()=>{const B=window.EMELY_BACKUP,$=s=>document.querySelector(s);if(!B){$('#backup').hidden=true;return}
+const info=()=>{const u=localStorage.getItem('emely-ultimo-backup');$('#bk-info').textContent=u?'Última cópia baixada: '+new Date(u).toLocaleDateString('pt-BR'):'Você ainda não baixou nenhuma cópia.'};info();
+$('#bk-baixar').onclick=async()=>{try{await B.baixar();info()}catch(e){$('#bk-info').textContent='Não consegui baixar a cópia agora. Tente de novo.'}};
+const C=window.EMELY_CONTA;if(C)C.pronto.then(db=>{const em=C.email();$('#bk-conta').textContent=db.modo==='nuvem'&&em?'Conectado como '+em+'.':'Modo sem internet: os dados ficam só neste aparelho.';$('#bk-sair').hidden=!em}).catch(()=>{});
+$('#bk-sair').onclick=()=>{if(confirm('Sair da conta neste aparelho?'))C.sair()};
+$('#bk-rest').onclick=()=>{if(confirm('Restaurar uma cópia substitui todos os dados deste aparelho pelos da cópia. Continuar?'))$('#bk-arq').click()};
+$('#bk-arq').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{await B.restaurar(f)}catch(err){$('#bk-info').textContent='Não consegui ler esse arquivo. Escolha um arquivo emely-backup-….json.'}};})();
+</script>
+</body></html>
