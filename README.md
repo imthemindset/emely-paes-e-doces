@@ -9,7 +9,7 @@ Igual ao Plann-C: cada pessoa entra com e-mail e senha, e os dados ficam no Fire
 (mesmo projeto do Plann-C, numa área separada: `emely/negocio/...`).
 A Emely e o Neto veem os mesmos dados, em qualquer celular ou computador.
 
-Só entra quem estiver liberado nas regras do Firestore (veja abaixo).
+O app não tem cadastro: as contas são criadas no console do Firebase (Authentication > Users > Add user), e só entra quem estiver liberado nas regras do Firestore (veja abaixo).
 O botão **Baixar cópia** (no fim da página) gera um arquivo com tudo, para guardar como segurança.
 
 Dica: no celular, abra o site e use "Adicionar à tela inicial" para ele virar um ícone como um app.

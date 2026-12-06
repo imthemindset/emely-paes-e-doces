@@ -134,23 +134,19 @@
         <p class="sub" id="lg-sub">Entre com seu e-mail e senha.</p>
         <label>E-mail<input type="email" id="lg-email" autocomplete="username" required></label>
         <label>Senha<input type="password" id="lg-pass" autocomplete="current-password" required minlength="6"></label>
-        <label id="lg-p2w" hidden>Repita a senha<input type="password" id="lg-pass2" autocomplete="new-password" minlength="6"></label>
         <button class="btn" id="lg-ok" type="submit">Entrar</button>
         <p class="note" id="lg-msg" aria-live="polite"></p>
-        <div class="bar"><button type="button" class="btn ghost" id="lg-mode">Criar conta</button><button type="button" class="btn ghost" id="lg-reset">Esqueci a senha</button></div>
+        <div class="bar"><button type="button" class="btn ghost" id="lg-reset">Esqueci a senha</button></div>
       </form>`;
       document.body.append(box);
-      let criando = false;
       const msgL = t => $('#lg-msg').textContent = t;
-      const erro = e => ({ 'auth/invalid-credential': 'E-mail ou senha incorretos.', 'auth/wrong-password': 'E-mail ou senha incorretos.', 'auth/user-not-found': 'E-mail ou senha incorretos.', 'auth/invalid-email': 'E-mail inválido.', 'auth/email-already-in-use': 'Já existe uma conta com esse e-mail. Use Entrar.', 'auth/weak-password': 'A senha precisa ter pelo menos 6 caracteres.', 'auth/too-many-requests': 'Muitas tentativas. Espere alguns minutos.', 'auth/network-request-failed': 'Sem internet. Tente de novo.' }[e.code] || 'Não foi possível entrar agora. Tente de novo.');
-      $('#lg-mode').onclick = () => { criando = !criando; $('#lg-p2w').hidden = !criando; $('#lg-ok').textContent = criando ? 'Criar conta' : 'Entrar'; $('#lg-mode').textContent = criando ? 'Já tenho conta' : 'Criar conta'; $('#lg-sub').textContent = criando ? 'Crie sua conta. Depois o Neto libera o acesso aos dados.' : 'Entre com seu e-mail e senha.'; msgL(''); };
+      const erro = e => ({ 'auth/invalid-credential': 'E-mail ou senha incorretos.', 'auth/wrong-password': 'E-mail ou senha incorretos.', 'auth/user-not-found': 'E-mail ou senha incorretos.', 'auth/invalid-email': 'E-mail inválido.', 'auth/too-many-requests': 'Muitas tentativas. Espere alguns minutos.', 'auth/network-request-failed': 'Sem internet. Tente de novo.' }[e.code] || 'Não foi possível entrar agora. Tente de novo.');
       $('#lg-reset').onclick = async () => { const em = $('#lg-email').value.trim(); if (!em) { msgL('Digite seu e-mail acima e toque de novo em "Esqueci a senha".'); return; } try { await A.sendPasswordResetEmail(auth, em); msgL('Enviamos um e-mail para trocar a senha. Confira também o spam.'); } catch (e) { msgL(erro(e)); } };
       box.querySelector('form').onsubmit = async ev => {
         ev.preventDefault();
         const em = $('#lg-email').value.trim(), pw = $('#lg-pass').value;
-        if (criando && pw !== $('#lg-pass2').value) { msgL('As senhas não são iguais.'); return; }
-        msgL(criando ? 'Criando sua conta…' : 'Entrando…');
-        try { criando ? await A.createUserWithEmailAndPassword(auth, em, pw) : await A.signInWithEmailAndPassword(auth, em, pw); }
+        msgL('Entrando…');
+        try { await A.signInWithEmailAndPassword(auth, em, pw); }
         catch (e) { msgL(erro(e)); }
       };
       const off = A.onAuthStateChanged(auth, u => { if (u) { off(); box.remove(); resolve(u); } });
