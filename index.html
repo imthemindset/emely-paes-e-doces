@@ -210,7 +210,7 @@ function drawEd(){
   <p class="sub" style="margin-top:2px">Quantidade da receita dividida pelo rendimento.</p>
   <div id="e-pu">${porUn(r)}</div>
   <p class="note">Preço sugerido pelo método da sua planilha: custo + 25% (gás, luz), × 3 (lucro e mão de obra), ÷ rendimento, + embalagem.</p>
-  <div class="bar"><button class="btn" id="e-s">Salvar</button><button class="btn ghost" id="e-x">Cancelar</button>${id?'<button class="btn del" id="e-d">Excluir</button>':''}</div>`;
+  <div class="bar"><button class="btn" id="e-s">Salvar</button><button class="btn ghost" id="e-x">Cancelar</button>${id?'<button class="btn ghost" id="e-dup">Duplicar receita</button><button class="btn del" id="e-d">Excluir</button>':''}</div>`;
 }
 function readEd(){const r=editing.r;r.nome=$('#e-n').value.trim();r.cat=$('#e-c').value;r.rend=num($('#e-r').value);r.emb=num($('#e-e').value);r.nota=$('#e-o').value;
   document.querySelectorAll('.e-i').forEach(s=>r.itens[+s.dataset.k].i=s.value);document.querySelectorAll('.e-q').forEach(s=>r.itens[+s.dataset.k].q=s.value)}
@@ -219,6 +219,8 @@ async function saveRec(){readEd();const r=editing.r;
   r.itens=r.itens.filter(x=>x.i&&num(x.q)>0).map(x=>({i:x.i,q:num(x.q)}));delete r.sup;
   const id=editing.id||uid(r.nome);REC[id]=r;editing=null;$('#ed').hidden=true;msg('');renderAll();
   await put('receitas',id,r);}
+async function dupRec(){const o=REC[editing.id];if(!o)return;const r=structuredClone(o);delete r.sup;r.nome=(o.nome||'Receita')+' (cópia)';
+  const id=uid(r.nome);REC[id]=r;renderAll();await put('receitas',id,r);openEd(id);msg('Cópia criada: "'+r.nome+'". Altere o que quiser; a receita original não muda.')}
 async function delRec(b){if(b.dataset.ok!=='1'){b.dataset.ok='1';b.textContent='Confirmar exclusão';return}
   const id=editing.id;delete REC[id];delete PLAN[id];savePlan();editing=null;$('#ed').hidden=true;renderAll();await del('receitas',id)}
 
@@ -295,7 +297,7 @@ $('#recs').addEventListener('click',e=>{const b=e.target.closest('[data-ed]');if
 $('#ed').addEventListener('click',e=>{const t=e.target;
   if(t.id==='e-add'){readEd();editing.r.itens.push({i:'',q:''});drawEd()}
   else if(t.dataset.rm){readEd();editing.r.itens.splice(+t.dataset.rm,1);drawEd()}
-  else if(t.id==='e-s')saveRec();else if(t.id==='e-x'){editing=null;$('#ed').hidden=true}else if(t.id==='e-d')delRec(t)});
+  else if(t.id==='e-s')saveRec();else if(t.id==='e-x'){editing=null;$('#ed').hidden=true}else if(t.id==='e-d')delRec(t);else if(t.id==='e-dup')dupRec()});
 $('#ed').addEventListener('input',e=>{if(e.target.matches('select,.e-q,#e-r,#e-e'))updEd()});$('#ed').addEventListener('change',e=>{if(e.target.matches('select'))updEd()});
 $('#ings').addEventListener('change',e=>{const tr=e.target.closest('tr[data-i]');if(!tr)return;
   if(e.target.matches('.s-q,.s-m')){setEst(tr.dataset.i,num(tr.querySelector('.s-q').value),tr.querySelector('.s-m').value,true).then(()=>$('#isave').textContent='Estoque salvo.')}else saveIng(tr)});
