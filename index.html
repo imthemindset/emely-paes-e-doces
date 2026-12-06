@@ -188,6 +188,9 @@ function openEd(id){
   const r=id?structuredClone(REC[id]):{nome:'',cat:'Pão',rend:10,emb:0,nota:'',itens:[{i:'',q:''}]};
   editing={id,r};drawEd();$('#ed').hidden=false;$('#ed').scrollIntoView({behavior:'smooth',block:'start'});
 }
+function porUn(r){const rend=num(r.rend);const it=(r.itens||[]).filter(x=>x.i&&ING[x.i]&&num(x.q)>0);
+  if(!(rend>0)||!it.length)return '<p class="note">Preencha os ingredientes e quanto a receita rende para ver quanto vai em cada unidade.</p>';
+  return `<div class="scroll"><table class="stack"><thead><tr><th>Ingrediente</th><th class="num">Na receita</th><th class="num">Em cada unidade</th><th class="num">Custo por unidade</th></tr></thead><tbody>${it.map(x=>{const q=num(x.q),u=unit(x.i);return `<tr><td>${esc(ING[x.i].nome)}</td><td class="num">${fq(q,u)}</td><td class="num"><b>${fq(q/rend,u)}</b></td><td class="num">${brl(q*ppu(x.i)/rend)}</td></tr>`}).join('')}</tbody></table></div>`}
 function drawEd(){
   const {id,r}=editing;const opts=ingList();
   const c=(r.itens||[]).reduce((s,x)=>s+num(x.q)*ppu(x.i),0);const rend=num(r.rend);
@@ -203,7 +206,10 @@ function drawEd(){
   <div class="bar"><button class="btn ghost" id="e-add">+ Ingrediente</button></div>
   <label for="e-o" style="margin-top:16px">Observações</label><textarea id="e-o" rows="2">${esc(r.nota||'')}</textarea>
   <div class="kpis" id="e-k" style="margin-top:14px"><span>Custo da receita <b>${brl(c)}</b></span><span>Custo/un <b>${brl(rend>0?c/rend:0)}</b></span><span>Preço sugerido/un <b>${brl(sug)}</b></span></div>
-  <p class="note" style="margin-top:0">Preço sugerido pelo método da sua planilha: custo + 25% (gás, luz), × 3 (lucro e mão de obra), ÷ rendimento, + embalagem.</p>
+  <h3 style="margin-top:20px">Quanto vai em cada unidade</h3>
+  <p class="sub" style="margin-top:2px">Quantidade da receita dividida pelo rendimento.</p>
+  <div id="e-pu">${porUn(r)}</div>
+  <p class="note">Preço sugerido pelo método da sua planilha: custo + 25% (gás, luz), × 3 (lucro e mão de obra), ÷ rendimento, + embalagem.</p>
   <div class="bar"><button class="btn" id="e-s">Salvar</button><button class="btn ghost" id="e-x">Cancelar</button>${id?'<button class="btn del" id="e-d">Excluir</button>':''}</div>`;
 }
 function readEd(){const r=editing.r;r.nome=$('#e-n').value.trim();r.cat=$('#e-c').value;r.rend=num($('#e-r').value);r.emb=num($('#e-e').value);r.nota=$('#e-o').value;
@@ -256,7 +262,7 @@ let pend=false;
 document.addEventListener('focusout',()=>setTimeout(()=>{if(pend&&!busy('#plan,#ings,#ed')){pend=false;renderAll()}},300));
 function updEd(){readEd();const r=editing.r,c=(r.itens||[]).reduce((t,x)=>t+num(x.q)*ppu(x.i),0),rend=num(r.rend),sug=rend>0?c*1.25*3/rend+num(r.emb):0;
   $('#e-k').innerHTML=`<span>Custo da receita <b>${brl(c)}</b></span><span>Custo/un <b>${brl(rend>0?c/rend:0)}</b></span><span>Preço sugerido/un <b>${brl(sug)}</b></span>`;
-  document.querySelectorAll('.e-i').forEach(x=>{const u=x.parentElement.querySelector('.e-u');if(u)u.textContent=unit(x.value)})}
+  document.querySelectorAll('.e-i').forEach(x=>{const u=x.parentElement.querySelector('.e-u');if(u)u.textContent=unit(x.value)});const pu=$('#e-pu');if(pu)pu.innerHTML=porUn(r)}
 function renderAll(skipIngs){renderHist();if(busy('#plan'))pend=true;else renderPlan();renderTicket();renderRecs();if(skipIngs||busy('#ings'))pend=true;else renderIngs();if(editing){if(busy('#ed'))updEd();else{readEd();drawEd()}}for(const f of LIS){try{f()}catch(e){console.error(e)}}}
 let dbReady;const dbP=new Promise(r=>dbReady=r);
 /* API para abas extras (precificacao.js, financas.js...): EMELY.addTab({id,label,mount(el)}) */
