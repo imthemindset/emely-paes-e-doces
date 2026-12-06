@@ -11,7 +11,7 @@ window.EMELY_DADOS_INICIAIS = {
    "emb": 1000,
    "nome": "Água",
    "preco": 5,
-   "un": "g"
+   "un": "ml"
   },
   "baunilha": {
    "emb": 900,
@@ -71,7 +71,7 @@ window.EMELY_DADOS_INICIAIS = {
    "emb": 1000,
    "nome": "Leite",
    "preco": 7,
-   "un": "g"
+   "un": "ml"
   },
   "leite-condensado": {
    "emb": 395,
@@ -101,7 +101,7 @@ window.EMELY_DADOS_INICIAIS = {
    "emb": 1000,
    "nome": "Óleo de soja",
    "preco": 7,
-   "un": "g"
+   "un": "ml"
   },
   "ovos": {
    "emb": 30,
