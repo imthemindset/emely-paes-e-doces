@@ -71,6 +71,10 @@ label{font-size:13px;color:var(--mute);font-weight:600;display:block}
 #login{position:fixed;inset:0;z-index:50;background:var(--bg);display:grid;place-items:center;padding:20px;overflow:auto}
 .login-card{width:min(380px,100%);display:grid;gap:12px}.login-card h1{margin:0}.login-card label{display:grid;gap:4px;font-weight:600}
 .login-card input{font:inherit;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--field);color:var(--ink)}
+dialog.dlg{border:0;border-radius:16px;padding:22px;width:min(420px,calc(100vw - 32px));background:var(--bg);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog.dlg::backdrop{background:rgba(20,12,8,.55)}dialog.dlg h3{margin:0 0 8px}dialog.dlg p{margin:0 0 10px;white-space:pre-line}
+dialog.dlg select{font:inherit;width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--field);color:var(--ink);margin:4px 0 6px}
+dialog.dlg .bar{justify-content:flex-end;margin-top:14px}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
 <header class="band">
 <h1>Emely Pães e Doces</h1>
@@ -125,6 +129,22 @@ label{font-size:13px;color:var(--mute);font-weight:600;display:block}
 <p class="note" id="bk-info"></p>
 </section>
 
+<script>
+/* Janelas de aviso e confirmação no estilo do app (no lugar do alert/confirm do navegador).
+   EMELY_DIALOGO({titulo,texto,opcoes:[{v,t}],rotuloOpcoes,botoes:[{t,v,cls}]}) -> Promise<{botao,opcao}> */
+window.EMELY_DIALOGO=function({titulo='',texto='',opcoes=null,rotuloOpcoes='',botoes=[{t:'OK',v:true}]}){
+  return new Promise(res=>{const d=document.createElement('dialog');d.className='dlg';
+    const e=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    d.innerHTML=(titulo?`<h3>${e(titulo)}</h3>`:'')+(texto?`<p>${e(texto)}</p>`:'')+
+      (opcoes?`<label>${e(rotuloOpcoes)}<select>${opcoes.map(o=>`<option value="${e(o.v)}">${e(o.t)}</option>`).join('')}</select></label>`:'')+
+      `<div class="bar">${botoes.map((b,k)=>`<button type="button" class="btn ${b.cls||''}" data-k="${k}">${e(b.t)}</button>`).join('')}</div>`;
+    document.body.append(d);let feito=false;
+    const fim=v=>{if(feito)return;feito=true;const sel=d.querySelector('select');res({botao:v,opcao:sel?sel.value:null});d.close();d.remove()};
+    d.addEventListener('click',ev=>{const b=ev.target.closest('button[data-k]');if(b)fim(botoes[+b.dataset.k].v);else if(ev.target===d)fim(null)});
+    d.addEventListener('cancel',ev=>{ev.preventDefault();fim(null)});
+    d.showModal();const p=d.querySelector('.btn:not(.ghost)')||d.querySelector('button');p&&p.focus()})};
+window.EMELY_CONFIRMAR=async(titulo,texto,sim='Confirmar',cls='')=>(await EMELY_DIALOGO({titulo,texto,botoes:[{t:'Cancelar',v:false,cls:'ghost'},{t:sim,v:true,cls}]})).botao===true;
+</script>
 <script src="dados-iniciais.js"></script>
 <script src="armazenamento.js"></script>
 <script>
@@ -301,11 +321,18 @@ $('#ed').addEventListener('click',e=>{const t=e.target;
 $('#ed').addEventListener('input',e=>{if(e.target.matches('select,.e-q,#e-r,#e-e'))updEd()});$('#ed').addEventListener('change',e=>{if(e.target.matches('select'))updEd()});
 $('#ings').addEventListener('change',e=>{const tr=e.target.closest('tr[data-i]');if(!tr)return;
   if(e.target.matches('.s-q,.s-m')){setEst(tr.dataset.i,num(tr.querySelector('.s-q').value),tr.querySelector('.s-m').value,true).then(()=>$('#isave').textContent='Estoque salvo.')}else saveIng(tr)});
-$('#ings').addEventListener('click',e=>{const k=e.target.closest('[data-buy]');if(k){const i=k.dataset.buy;setEst(i,num(EST[i]?.q)+num(ING[i]?.emb),EST[i]?.min);return}
+$('#ings').addEventListener('click',async e=>{const k=e.target.closest('[data-buy]');if(k){const i=k.dataset.buy;setEst(i,num(EST[i]?.q)+num(ING[i]?.emb),EST[i]?.min);return}
   const b=e.target.closest('[data-gd]');if(!b)return;const i=b.dataset.gd,g=ING[i];if(!g)return;
-  const rs=Object.values(REC).filter(r=>(r.itens||[]).some(x=>x.i===i)).map(r=>r.nome);
-  if(rs.length){alert('"'+g.nome+'" não pode ser excluído porque está na receita: '+rs.join(', ')+'.\n\nTire o ingrediente dessa receita primeiro (aba Receitas) e depois exclua aqui.');return}
-  if(!confirm('Excluir "'+g.nome+'"?'))return;delete ING[i];delete EST[i];renderAll();msg('');del('ingredientes',i);del('estoque',i)});
+  const rids=Object.keys(REC).filter(id=>(REC[id].itens||[]).some(x=>x.i===i));
+  if(rids.length){const outros=ingList().filter(([k])=>k!==i);
+    const r=await EMELY_DIALOGO({titulo:'Excluir "'+g.nome+'"?',texto:(rids.length>1?'Este ingrediente está nas receitas: ':'Este ingrediente está na receita: ')+rids.map(id=>REC[id].nome).join(', ')+'.\nEscolha qual ingrediente vai ficar no lugar dele '+(rids.length>1?'nessas receitas':'nessa receita')+'. As quantidades continuam as mesmas.',
+      rotuloOpcoes:'Trocar por',opcoes:outros.map(([k,x])=>({v:k,t:x.nome+' ('+(x.un||'g')+')'})),botoes:[{t:'Cancelar',v:false,cls:'ghost'},{t:'Trocar e excluir',v:true,cls:'del'}]});
+    if(r.botao!==true||!r.opcao)return;const novo=r.opcao;
+    for(const id of rids){const rc=structuredClone(REC[id]);const it=[];
+      for(const x of rc.itens||[]){const y={...x,i:x.i===i?novo:x.i};const j=it.find(z=>z.i===y.i);if(j)j.q=num(j.q)+num(y.q);else it.push(y)}
+      rc.itens=it;REC[id]=rc;await put('receitas',id,rc)}
+  }else if(!await EMELY_CONFIRMAR('Excluir "'+g.nome+'"?','O ingrediente sai da lista. Isso não pode ser desfeito.','Excluir','del'))return;
+  delete ING[i];delete EST[i];renderAll();msg('');del('ingredientes',i);del('estoque',i)});
 $('#novoi').onclick=()=>{const i=uid('ingrediente');ING[i]={nome:'Novo ingrediente',emb:1000,un:'g',preco:0};renderIngs();const tr=document.querySelector(`tr[data-i="${i}"] .g-n`);tr&&tr.select();put('ingredientes',i,ING[i])};
 
 renderAll();
@@ -325,8 +352,8 @@ const timer=setTimeout(()=>msg('Carregando os dados… a conexão está lenta.')
 const info=()=>{const u=localStorage.getItem('emely-ultimo-backup');$('#bk-info').textContent=u?'Última cópia baixada: '+new Date(u).toLocaleDateString('pt-BR'):'Você ainda não baixou nenhuma cópia.'};info();
 $('#bk-baixar').onclick=async()=>{try{await B.baixar();info()}catch(e){$('#bk-info').textContent='Não consegui baixar a cópia agora. Tente de novo.'}};
 const C=window.EMELY_CONTA;if(C)C.pronto.then(db=>{const em=C.email();$('#bk-conta').textContent=db.modo==='nuvem'&&em?'Conectado como '+em+'.':'Modo sem internet: os dados ficam só neste aparelho.';$('#bk-sair').hidden=!em}).catch(()=>{});
-$('#bk-sair').onclick=()=>{if(confirm('Sair da conta neste aparelho?'))C.sair()};
-$('#bk-rest').onclick=()=>{if(confirm('Restaurar uma cópia substitui todos os dados deste aparelho pelos da cópia. Continuar?'))$('#bk-arq').click()};
+$('#bk-sair').onclick=async()=>{if(await EMELY_CONFIRMAR('Sair da conta?','Você vai precisar entrar de novo neste aparelho.','Sair'))C.sair()};
+$('#bk-rest').onclick=async()=>{if(await EMELY_CONFIRMAR('Restaurar uma cópia?','Todos os dados do app (para a Emely e para o Neto) serão trocados pelos dados da cópia escolhida.','Escolher arquivo','del'))$('#bk-arq').click()};
 $('#bk-arq').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{await B.restaurar(f)}catch(err){$('#bk-info').textContent='Não consegui ler esse arquivo. Escolha um arquivo emely-backup-….json.'}};})();
 </script>
 </body></html>
