@@ -232,7 +232,7 @@ function renderIngs(){
   <td><input class="g-p" inputmode="decimal" value="${esc(nf(num(g.preco),2))}" aria-label="Preço"></td><td class="num">${brl(p)}</td>
   <td><input class="s-q" inputmode="decimal" value="${esc(EST[i]?String(EST[i].q).replace('.',','):'')}" placeholder="0" aria-label="Estoque" ${low(i)?'style="border-color:var(--goi);color:var(--goi)"':''}></td><td><input class="s-m" inputmode="decimal" value="${esc(EST[i]?.min??'')}" placeholder="0" aria-label="Estoque mínimo"></td>
   <td><button class="btn ghost" data-buy="${esc(i)}" title="Somar uma embalagem ao estoque">+1 emb.</button></td>
-  <td><button class="x" data-gd="${esc(i)}" ${used.has(i)?'disabled title="Usado em receita"':''} aria-label="Excluir">×</button></td></tr>`}).join('')||'<tr><td colspan="9" class="empty">Nenhum ingrediente.</td></tr>';
+  <td><button class="x" data-gd="${esc(i)}" ${used.has(i)?'style="opacity:.45" title="Usado em receita"':''} aria-label="Excluir">×</button></td></tr>`}).join('')||'<tr><td colspan="9" class="empty">Nenhum ingrediente.</td></tr>';
 }
 const low=i=>EST[i]&&num(EST[i].min)>0&&num(EST[i].q)<num(EST[i].min);
 async function setEst(i,q,min,inTable){const e={q:Math.max(0,Math.round(q*100)/100),min:num(min)};EST[i]=e;if(inTable){pend=true;renderAll(true)}else renderAll();await put('estoque',i,e)}
@@ -302,7 +302,10 @@ $('#ed').addEventListener('input',e=>{if(e.target.matches('select,.e-q,#e-r,#e-e
 $('#ings').addEventListener('change',e=>{const tr=e.target.closest('tr[data-i]');if(!tr)return;
   if(e.target.matches('.s-q,.s-m')){setEst(tr.dataset.i,num(tr.querySelector('.s-q').value),tr.querySelector('.s-m').value,true).then(()=>$('#isave').textContent='Estoque salvo.')}else saveIng(tr)});
 $('#ings').addEventListener('click',e=>{const k=e.target.closest('[data-buy]');if(k){const i=k.dataset.buy;setEst(i,num(EST[i]?.q)+num(ING[i]?.emb),EST[i]?.min);return}
-  const b=e.target.closest('[data-gd]');if(!b||b.disabled)return;if(b.dataset.ok!=='1'){b.dataset.ok='1';b.textContent='?';return}const i=b.dataset.gd;delete ING[i];renderAll();del('ingredientes',i)});
+  const b=e.target.closest('[data-gd]');if(!b)return;const i=b.dataset.gd,g=ING[i];if(!g)return;
+  const rs=Object.values(REC).filter(r=>(r.itens||[]).some(x=>x.i===i)).map(r=>r.nome);
+  if(rs.length){alert('"'+g.nome+'" não pode ser excluído porque está na receita: '+rs.join(', ')+'.\n\nTire o ingrediente dessa receita primeiro (aba Receitas) e depois exclua aqui.');return}
+  if(!confirm('Excluir "'+g.nome+'"?'))return;delete ING[i];delete EST[i];renderAll();msg('');del('ingredientes',i);del('estoque',i)});
 $('#novoi').onclick=()=>{const i=uid('ingrediente');ING[i]={nome:'Novo ingrediente',emb:1000,un:'g',preco:0};renderIngs();const tr=document.querySelector(`tr[data-i="${i}"] .g-n`);tr&&tr.select();put('ingredientes',i,ING[i])};
 
 renderAll();
