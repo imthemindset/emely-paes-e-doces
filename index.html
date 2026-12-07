@@ -325,11 +325,11 @@ $('#ings').addEventListener('click',async e=>{const k=e.target.closest('[data-bu
   const b=e.target.closest('[data-gd]');if(!b)return;const i=b.dataset.gd,g=ING[i];if(!g)return;
   const rids=Object.keys(REC).filter(id=>(REC[id].itens||[]).some(x=>x.i===i));
   if(rids.length){const outros=ingList().filter(([k])=>k!==i);
-    const r=await EMELY_DIALOGO({titulo:'Excluir "'+g.nome+'"?',texto:(rids.length>1?'Este ingrediente está nas receitas: ':'Este ingrediente está na receita: ')+rids.map(id=>REC[id].nome).join(', ')+'.\nEscolha qual ingrediente vai ficar no lugar dele '+(rids.length>1?'nessas receitas':'nessa receita')+'. As quantidades continuam as mesmas.',
-      rotuloOpcoes:'Trocar por',opcoes:outros.map(([k,x])=>({v:k,t:x.nome+' ('+(x.un||'g')+')'})),botoes:[{t:'Cancelar',v:false,cls:'ghost'},{t:'Trocar e excluir',v:true,cls:'del'}]});
-    if(r.botao!==true||!r.opcao)return;const novo=r.opcao;
+    const r=await EMELY_DIALOGO({titulo:'Excluir "'+g.nome+'"?',texto:(rids.length>1?'Este ingrediente está nas receitas: ':'Este ingrediente está na receita: ')+rids.map(id=>REC[id].nome).join(', ')+'.\nEscolha qual ingrediente vai ficar no lugar dele '+(rids.length>1?'nessas receitas':'nessa receita')+'. Com "Nenhum", ele só sai da receita, sem substituto. Se trocar, a quantidade continua a mesma.',
+      rotuloOpcoes:'Trocar por',opcoes:[{v:'',t:'Nenhum (só tirar da receita)'}].concat(outros.map(([k,x])=>({v:k,t:x.nome+' ('+(x.un||'g')+')'}))),botoes:[{t:'Cancelar',v:false,cls:'ghost'},{t:'Excluir',v:true,cls:'del'}]});
+    if(r.botao!==true)return;const novo=r.opcao||'';
     for(const id of rids){const rc=structuredClone(REC[id]);const it=[];
-      for(const x of rc.itens||[]){const y={...x,i:x.i===i?novo:x.i};const j=it.find(z=>z.i===y.i);if(j)j.q=num(j.q)+num(y.q);else it.push(y)}
+      for(const x of rc.itens||[]){if(x.i===i&&!novo)continue;const y={...x,i:x.i===i?novo:x.i};const j=it.find(z=>z.i===y.i);if(j)j.q=num(j.q)+num(y.q);else it.push(y)}
       rc.itens=it;REC[id]=rc;await put('receitas',id,rc)}
   }else if(!await EMELY_CONFIRMAR('Excluir "'+g.nome+'"?','O ingrediente sai da lista. Isso não pode ser desfeito.','Excluir','del'))return;
   delete ING[i];delete EST[i];renderAll();msg('');del('ingredientes',i);del('estoque',i)});
