@@ -200,12 +200,7 @@
   .fin-empty{color:#8c6f5c;padding:8px 0}
   @media (max-width:560px){.fin-hide-sm{display:none}}
   `;
-  const info = (texto) => `<button type="button" class="fin-i" data-info="${esc(texto)}" aria-label="Mais informações">i</button>`;
-  document.addEventListener('click', (e) => {
-    const b = e.target.closest('.fin-i'); if (!b) return; e.preventDefault(); e.stopPropagation();
-    if (typeof window.EMELY_DIALOGO === 'function') window.EMELY_DIALOGO({ titulo: 'Como funciona', texto: b.dataset.info });
-    else window.alert(b.dataset.info);
-  }, true);
+  const info = (texto) => (typeof window.EMELY_INFO === 'function' ? window.EMELY_INFO(texto) : '');
   function css() { if (!document.getElementById('fin-css')) { const s = document.createElement('style'); s.id = 'fin-css'; s.textContent = CSS; document.head.appendChild(s); } }
 
   // ---------- perdas e doações ----------
@@ -309,7 +304,7 @@
     const ps = produtos();
     const recs = (() => { try { const r = typeof App.receitas === 'function' ? App.receitas() : {}; return Object.entries(r || {}).map(([id, x]) => ({ id, nome: x.nome, rend: num(x.rend) })).sort((a, b) => a.nome.localeCompare(b.nome)); } catch (e) { return []; } })();
     const custoRec = (id) => { try { return typeof App.custoReceita === 'function' ? num(App.custoReceita(id)) : 0; } catch (e) { return 0; } };
-    root.appendChild(h(`<div class="fin"><h2>Perdas e doações</h2>
+    root.appendChild(h(`<div class="fin"><h2>Perdas e doações${info('O estoque é atualizado sozinho: produto perdido ou doado sai dos prontos, e massa que deu errado tira os ingredientes da receita. Apagar um registro devolve ao estoque.\n\nNão conta como venda. O custo (ingredientes e embalagem) entra como gasto e diminui o lucro em Resultados. Perdas e doações aparecem separadas.')}</h2>
       <div class="fin-card">
         <div class="fin-row">
           <label>Data<input type="date" data-k="data" value="${UI.perdaData}"></label>
@@ -322,7 +317,6 @@
         <label style="margin-top:8px">Observação (opcional)<input data-k="obs" placeholder="ex.: massa não cresceu, doado para a igreja"></label>
         <label style="flex-direction:row;align-items:center;gap:6px;margin-top:8px;color:#3b2417"><input type="checkbox" data-k="est" checked style="width:20px;height:20px;padding:0;flex:none;accent-color:#8a4b24"> <span data-k="estlab">Tirar do estoque de produtos prontos</span></label>
         <div class="fin-row" style="justify-content:space-between;margin-top:12px"><span data-k="prev"></span><button class="fin-pri" data-k="add">Registrar</button></div>
-        <p class="fin-note">O estoque é atualizado sozinho: produto perdido ou doado sai dos prontos, e massa que deu errado tira os ingredientes da receita. Apagar um registro devolve ao estoque. Não conta como venda. O custo dos ingredientes (e embalagem, no caso de produto pronto) entra como gasto e diminui o lucro em Resultados. Perdas e doações aparecem separadas.</p>
       </div>
       <div class="fin-card"><div class="fin-row" style="justify-content:space-between"><h3 style="margin:0">Registradas no mês</h3><label>Mês<input type="month" data-k="mes" value="${UI.perdaMes}"></label></div><div data-k="lista"></div></div></div>`));
     const $ = (k) => root.querySelector(`[data-k="${k}"]`);
@@ -394,12 +388,12 @@
     root.innerHTML = '';
     const cats = ['Embalagens', 'Ingredientes extras', 'Transporte/Entrega', 'Divulgação', 'Gás', 'Energia', 'Água', 'Aluguel', 'Equipamentos', 'Impostos (MEI)', 'Outros'];
     root.appendChild(h(`<div class="fin"><h2>Despesas</h2>
-      <div class="fin-card"><h3 style="margin-top:0">Despesas fixas (repetem todo mês)</h3>
-        <p class="fin-note" style="margin-top:0">Contas que você paga mesmo sem vender. São divididas pelos dias de trabalho para calcular o lucro do dia e da semana. <span data-k="fsup"><span class="fin-sup">Valores iniciais</span>, troque pelos reais.</span></p>
+      <div class="fin-card"><h3 style="margin-top:0">Despesas fixas (repetem todo mês)${info('Contas que você paga mesmo sem vender. São divididas pelos dias de trabalho para calcular o lucro do dia e da semana.')}</h3>
+        <p class="fin-note" style="margin-top:0"><span data-k="fsup"><span class="fin-sup">Valores iniciais</span>, troque pelos reais.</span></p>
         <div data-k="fixas"></div>
         <div class="fin-row" style="margin-top:8px"><label style="flex:1">Nova despesa fixa<input data-k="fn" placeholder="ex.: aluguel"></label><label>Valor/mês (R$)<input data-k="fv" inputmode="decimal" style="width:110px"></label><button data-k="fadd">Adicionar</button></div>
       </div>
-      <div class="fin-card"><h3 style="margin-top:0">Lançar gasto</h3>
+      <div class="fin-card"><h3 style="margin-top:0">Lançar gasto${info('Não lance os ingredientes dos produtos vendidos: eles já entram no custo de cada venda. Lance aqui o que não está no custo (entrega, sacolas, divulgação, conserto).')}</h3>
         <div class="fin-row">
           <label>Data<input type="date" data-k="data" value="${hoje()}"></label>
           <label style="flex:1;min-width:160px">Descrição<input data-k="desc" placeholder="ex.: sacolas, gasolina"></label>
@@ -408,7 +402,6 @@
           <label>Valor (R$)<input data-k="val" inputmode="decimal" style="width:110px"></label>
           <button class="fin-pri" data-k="add">Lançar</button>
         </div>
-        <p class="fin-note">Não lance os ingredientes dos produtos vendidos: eles já entram no custo de cada venda. Lance aqui o que não está no custo (entrega, sacolas, divulgação, conserto).</p>
       </div>
       <div class="fin-card"><div class="fin-row" style="justify-content:space-between"><h3 style="margin:0">Gastos lançados</h3><label>Mês<input type="month" data-k="mes" value="${UI.despMes}"></label></div><div data-k="lista"></div></div></div>`));
     const $ = (k) => root.querySelector(`[data-k="${k}"]`);
@@ -461,15 +454,14 @@
         <label>Data de referência<input type="date" data-k="ref" value="${UI.periodoRef}"></label>
       </div></div>
       <div class="fin-card"><h3 data-k="tit" style="margin-top:0"></h3><div data-k="kpis"></div><div data-k="prods"></div></div>
-      <div class="fin-card"><h3 style="margin-top:0">Meta do mês</h3><p class="fin-note" style="margin-top:0">Escolha o tipo e o valor da meta logo abaixo. <span class="fin-sup">Valor inicial: R$ 3.000</span>.</p><div data-k="meta"></div>
+      <div class="fin-card"><h3 style="margin-top:0">Meta do mês${info('Escolha o tipo (vender ou sobrar) e o valor da meta logo abaixo. O valor inicial era R$ 3.000; troque pelo seu.')}</h3><div data-k="meta"></div>
         <div class="fin-row" style="margin-top:12px">
           <label>Tipo de meta<select data-k="mtipo"><option value="faturamento">Faturamento (quanto vender)</option><option value="lucro">Lucro (quanto sobrar)</option></select></label>
           <label>Valor da meta por mês (R$)<input data-k="mval" inputmode="decimal" style="width:130px"></label>
         </div>
         <div style="margin-top:10px"><span class="fin-note">Dias de trabalho:</span> <span data-k="dias"></span></div>
       </div>
-      <div class="fin-card"><h3 style="margin-top:0">Taxas por forma de pagamento</h3><div data-k="taxas"></div>
-        <p class="fin-note"><span class="fin-sup">Valores iniciais</span>: débito 2% e crédito 4%. Coloque as taxas da sua maquininha; vale para as próximas vendas.</p></div></div>`));
+      <div class="fin-card"><h3 style="margin-top:0">Taxas por forma de pagamento${info('Os valores iniciais são débito 2% e crédito 4%. Coloque as taxas da sua maquininha; vale para as próximas vendas.')}</h3><div data-k="taxas"></div></div></div>`));
     const $ = (k) => root.querySelector(`[data-k="${k}"]`);
     $('seg').querySelectorAll('button').forEach((b) => b.onclick = () => { UI.periodoTipo = b.dataset.t; desenhar(); });
     $('ref').onchange = (e) => { UI.periodoRef = e.target.value || hoje(); desenhar(); };
@@ -485,17 +477,17 @@
         ${kpi('Lucro final', fmt(r.lucro), 'big' + (r.lucro < 0 ? ' neg' : ''))}</div>
         <p class="fin-note">Despesas fixas do período: ${fmt(r.fixas)}${UI.periodoTipo !== 'mes' ? ' (parte proporcional aos dias de trabalho)' : ''}. Variáveis: ${fmt(r.variaveis)}.${r.perdas || r.doacoes ? ' Perdas e doações: ' + Object.entries(r.porTipoPerda).map(([t, v]) => esc(nomeTipo(t)) + ' ' + fmt(v)).join(', ') + ' (custo dos ingredientes, já descontado do lucro).' : ''}</p>`;
       const pp = Object.entries(r.porProduto).sort((a, b) => b[1].total - a[1].total);
-      $('prods').innerHTML = pp.length ? `<h3>Por produto</h3><table><tr><th>Produto</th><th class="n">Qtd</th><th class="n">Vendido</th><th class="n">Lucro bruto</th></tr>
+      $('prods').innerHTML = pp.length ? `<h3>Por produto${info('Lucro bruto = vendido − custo dos ingredientes e embalagem − taxas. As despesas entram só no lucro final.')}</h3><table><tr><th>Produto</th><th class="n">Qtd</th><th class="n">Vendido</th><th class="n">Lucro bruto</th></tr>
         ${pp.map(([n, x]) => `<tr><td>${esc(n)}</td><td class="n">${x.qtd}</td><td class="n">${fmt(x.total)}</td><td class="n">${fmt(x.lucro)}</td></tr>`).join('')}</table>
-        <p class="fin-note">Lucro bruto = vendido − custo dos ingredientes e embalagem − taxas. As despesas entram só no lucro final.</p>` : '<p class="fin-empty">Sem vendas neste período.</p>';
+` : '<p class="fin-empty">Sem vendas neste período.</p>';
       const m = meta(UI.periodoRef); const nomeM = periodo('mes', UI.periodoRef).nome;
       $('mtipo').value = m.tipo; $('mval').value = String(m.alvo).replace('.', ',');
       $('meta').innerHTML = `<p style="margin:0">Meta de <b>${m.tipo === 'lucro' ? 'lucro' : 'faturamento'}</b> em ${nomeM}: <b>${fmt(m.alvo)}</b>. Até agora: <b>${fmt(m.feito)}</b> (${pct(m.atingido)}).</p>
         <div class="fin-bar"><i style="width:${Math.max(0, Math.min(100, m.atingido * 100))}%"></i></div>
         ${m.falta <= 0 ? '<p class="fin-ok">Meta batida! 🎉</p>' : `<div class="fin-kpis">${kpi('Falta', fmt(m.falta))}${kpi('Dias de trabalho restantes', m.restantes)}${kpi('Precisa ' + (m.tipo === 'lucro' ? 'lucrar' : 'vender') + ' por dia', fmt(m.porDia), 'big')}</div>
-        <h3>Quantos vender por dia (se fosse só um produto)</h3><table><tr><th>Produto</th><th class="n">${m.tipo === 'lucro' ? 'Lucro/unid.' : 'Preço'}</th><th class="n">Unid. por dia</th></tr>
+        <h3>Quantos vender por dia (se fosse só um produto)${info(m.tipo === 'lucro' ? 'Pelo lucro de cada unidade (preço − custo). As despesas fixas do mês inteiro já estão descontadas do lucro até agora.' : 'Vendendo vários produtos, divida: por exemplo, metade da quantidade de um e metade da do outro.')}</h3><table><tr><th>Produto</th><th class="n">${m.tipo === 'lucro' ? 'Lucro/unid.' : 'Preço'}</th><th class="n">Unid. por dia</th></tr>
         ${m.unidades.map((u) => `<tr><td>${esc(u.nome)}</td><td class="n">${fmt(m.tipo === 'lucro' ? u.lucroUnit : u.preco)}</td><td class="n"><b>${int(u.porDia)}</b></td></tr>`).join('')}</table>
-        <p class="fin-note">${m.tipo === 'lucro' ? 'Pelo lucro de cada unidade (preço − custo). As despesas fixas do mês inteiro já estão descontadas do lucro até agora.' : 'Vendendo vários produtos, divida: por exemplo, metade da quantidade de um e metade da do outro.'}</p>`}
+`}
         <p class="fin-note">Ponto de equilíbrio do mês (vender isso para lucro zero): <b>${m.equilibrio ? fmt(m.equilibrio) : '–'}</b>, com despesas fixas de ${fmt(m.fixasMes)}.</p>`;
       const ativo = document.activeElement;
       if (!($('dias').contains(ativo) || $('taxas').contains(ativo))) {

@@ -75,6 +75,7 @@ dialog.dlg{border:0;border-radius:16px;padding:22px;width:min(420px,calc(100vw -
 dialog.dlg::backdrop{background:rgba(20,12,8,.55)}dialog.dlg h3{margin:0 0 8px}dialog.dlg p{margin:0 0 10px;white-space:pre-line}
 dialog.dlg select{font:inherit;width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--field);color:var(--ink);margin:4px 0 6px}
 dialog.dlg .bar{justify-content:flex-end;margin-top:14px}
+.fin-i{display:inline-grid;place-items:center;width:22px;height:22px;padding:0;margin-left:6px;border-radius:50%;border:1.5px solid var(--car);color:var(--car);background:transparent;font:italic 700 13px/1 Georgia,serif;vertical-align:middle;cursor:pointer;flex:none}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
 <header class="band">
 <h1>Emely Pães e Doces</h1>
@@ -93,17 +94,15 @@ dialog.dlg .bar{justify-content:flex-end;margin-top:14px}
 <div class="bar"><button class="btn ghost" id="zerar">Zerar tudo</button></div>
 </div>
 <aside class="ticket" aria-live="polite">
-<h3>Custo dos ingredientes</h3>
+<h3>Custo dos ingredientes<button type="button" class="fin-i" data-info="Quantidades = receita × (unidades desejadas ÷ rendimento). Embalagens arredondadas para cima. Os custos usam os preços da aba Ingredientes." aria-label="Mais informações">i</button></h3>
 <div class="big" id="tot">R$ 0,00</div>
 <div class="kpis" id="kp"></div>
 <div id="lista"></div>
 <div class="bar"><button class="btn" id="reg" disabled>Registrar produção e dar baixa no estoque</button><button class="btn ghost" id="copiar">Copiar lista</button><span id="cpok" class="note"></span></div>
-<p class="note">Quantidades = receita × (unidades desejadas ÷ rendimento). Embalagens arredondadas para cima. Custos usam os preços da aba Ingredientes.</p>
 </aside>
 </div>
 <div class="grid" style="margin-top:32px">
-<div><h3>Produtos prontos em estoque</h3>
-<p class="sub" style="margin-top:2px">Entra quando você registra a produção; vendas dão baixa. Use − para perdas.</p><div id="prontos"></div></div>
+<div><h3>Produtos prontos em estoque<button type="button" class="fin-i" data-info="Entra quando você registra a produção. Vendas, perdas e doações dão baixa sozinhas. Use − e + para corrigir na mão." aria-label="Mais informações">i</button></h3><div id="prontos"></div></div>
 <div><h3>Últimas produções</h3><div id="hist"></div></div>
 </div>
 </section>
@@ -115,16 +114,14 @@ dialog.dlg .bar{justify-content:flex-end;margin-top:14px}
 </section>
 
 <section id="v-ingredientes" class="band" hidden>
-<div class="bar" style="margin-top:0;justify-content:space-between"><h2>Ingredientes e preços</h2><button class="btn" id="novoi">Novo ingrediente</button></div>
-<p class="sub">Quantidade da embalagem fechada e quanto você pagou. Para líquidos (leite, água, óleo), escolha "ml" na coluna Unidade e use ml também nas receitas.</p>
+<div class="bar" style="margin-top:0;justify-content:space-between"><h2>Ingredientes e preços<button type="button" class="fin-i" data-info="Coloque a quantidade da embalagem fechada e quanto você pagou. Para líquidos (leite, água, óleo), escolha &quot;ml&quot; na coluna Unidade e use ml também nas receitas.&#10;&#10;O estoque fica na mesma unidade da embalagem (g, ml ou un). Em vermelho: abaixo do mínimo. &quot;+1 emb.&quot; soma uma embalagem comprada." aria-label="Mais informações">i</button></h2><button class="btn" id="novoi">Novo ingrediente</button></div>
 <div class="scroll"><table class="stack ingt"><thead><tr><th>Ingrediente</th><th>Embalagem</th><th>Unidade</th><th>Preço (R$)</th><th class="num">R$ por kg/L/un</th><th>Estoque</th><th>Mínimo</th><th></th><th></th></tr></thead><tbody id="ings"></tbody></table></div>
-<p class="note">Estoque na mesma unidade da embalagem (g, ml ou un). Em vermelho: abaixo do mínimo. "+1 emb." soma uma embalagem comprada.</p><p class="note" id="isave"></p>
+<p class="note" id="isave"></p>
 </section>
 </main>
 <section id="backup" class="band">
-<h3>Conta e cópia de segurança</h3>
+<h3>Conta e cópia de segurança<button type="button" class="fin-i" data-info="Os dados ficam guardados na nuvem e aparecem iguais em qualquer celular ou computador em que você entrar. Mesmo assim, baixe uma cópia de vez em quando e guarde no Google Drive ou WhatsApp." aria-label="Mais informações">i</button></h3>
 <p class="sub" id="bk-conta"></p>
-<p class="sub">Os dados ficam guardados na nuvem e aparecem iguais em qualquer celular ou computador em que você entrar. Mesmo assim, baixe uma cópia de vez em quando e guarde no Google Drive ou WhatsApp.</p>
 <div class="bar"><button class="btn" id="bk-baixar">Baixar cópia</button><button class="btn ghost" id="bk-rest">Restaurar uma cópia</button><button class="btn ghost" id="bk-sair" hidden>Sair da conta</button><input type="file" id="bk-arq" accept=".json,application/json" hidden></div>
 <p class="note" id="bk-info"></p>
 </section>
@@ -143,10 +140,12 @@ window.EMELY_DIALOGO=function({titulo='',texto='',opcoes=null,rotuloOpcoes='',bo
     d.addEventListener('click',ev=>{const b=ev.target.closest('button[data-k]');if(b)fim(botoes[+b.dataset.k].v);else if(ev.target===d)fim(null)});
     d.addEventListener('cancel',ev=>{ev.preventDefault();fim(null)});
     d.showModal();const p=d.querySelector('.btn:not(.ghost)')||d.querySelector('button');p&&p.focus()})};
+window.EMELY_INFO=t=>'<button type="button" class="fin-i" data-info="'+String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))+'" aria-label="Mais informações">i</button>';
+document.addEventListener('click',e=>{const b=e.target.closest('.fin-i');if(!b)return;e.preventDefault();e.stopPropagation();EMELY_DIALOGO({titulo:'Como funciona',texto:b.dataset.info})},true);
 window.EMELY_CONFIRMAR=async(titulo,texto,sim='Confirmar',cls='')=>(await EMELY_DIALOGO({titulo,texto,botoes:[{t:'Cancelar',v:false,cls:'ghost'},{t:sim,v:true,cls}]})).botao===true;
 </script>
-<script src="dados-iniciais.js?v=20261208c"></script>
-<script src="armazenamento.js?v=20261208c"></script>
+<script src="dados-iniciais.js?v=20261208d"></script>
+<script src="armazenamento.js?v=20261208d"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -226,10 +225,9 @@ function drawEd(){
   <div class="bar"><button class="btn ghost" id="e-add">+ Ingrediente</button></div>
   <label for="e-o" style="margin-top:16px">Observações</label><textarea id="e-o" rows="2">${esc(r.nota||'')}</textarea>
   <div class="kpis" id="e-k" style="margin-top:14px"><span>Custo da receita <b>${brl(c)}</b></span><span>Custo/un <b>${brl(rend>0?c/rend:0)}</b></span><span>Preço sugerido/un <b>${brl(sug)}</b></span></div>
-  <h3 style="margin-top:20px">Quanto vai em cada unidade</h3>
-  <p class="sub" style="margin-top:2px">Quantidade da receita dividida pelo rendimento.</p>
+  <h3 style="margin-top:20px">Quanto vai em cada unidade<button type="button" class="fin-i" data-info="Quantidade da receita dividida por quantas unidades ela rende." aria-label="Mais informações">i</button></h3>
   <div id="e-pu">${porUn(r)}</div>
-  <p class="note">Preço sugerido pelo método da sua planilha: custo + 25% (gás, luz), × 3 (lucro e mão de obra), ÷ rendimento, + embalagem.</p>
+  <p class="note">Sobre o preço sugerido<button type="button" class="fin-i" data-info="Preço sugerido pelo método da sua planilha: custo + 25% (gás, luz), × 3 (lucro e mão de obra), ÷ rendimento, + embalagem. A aba Precificação tem um cálculo mais completo." aria-label="Mais informações">i</button></p>
   <div class="bar"><button class="btn" id="e-s">Salvar</button><button class="btn ghost" id="e-x">Cancelar</button>${id?'<button class="btn ghost" id="e-dup">Duplicar receita</button><button class="btn del" id="e-d">Excluir</button>':''}</div>`;
 }
 function readEd(){const r=editing.r;r.nome=$('#e-n').value.trim();r.cat=$('#e-c').value;r.rend=num($('#e-r').value);r.emb=num($('#e-e').value);r.nota=$('#e-o').value;
@@ -348,8 +346,8 @@ const timer=setTimeout(()=>msg('Carregando os dados… a conexão está lenta.')
 })();
 }
 </script>
-<script src="precificacao.js?v=20261208c" onerror="this.remove()"></script>
-<script src="financeiro.js?v=20261208c" onerror="this.remove()"></script>
+<script src="precificacao.js?v=20261208d" onerror="this.remove()"></script>
+<script src="financeiro.js?v=20261208d" onerror="this.remove()"></script>
 <script>
 (()=>{const B=window.EMELY_BACKUP,$=s=>document.querySelector(s);if(!B){$('#backup').hidden=true;return}
 const info=()=>{const u=localStorage.getItem('emely-ultimo-backup');$('#bk-info').textContent=u?'Última cópia baixada: '+new Date(u).toLocaleDateString('pt-BR'):'Você ainda não baixou nenhuma cópia.'};info();

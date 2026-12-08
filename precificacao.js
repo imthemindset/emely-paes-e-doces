@@ -91,7 +91,7 @@
         ${linha('Lucro', c.div > 0 ? c.sugerido * num(P.margem) / 100 : 0, ` <small style="color:var(--mute)">(${nf(num(P.margem), 1)}%)</small>`)}
       </tbody></table>
       ${c.atual != null ? `<p class="${c.lucroAtual < 0 ? 'banner' : 'note'}">No preço de hoje (${brl(c.atual)}) você ${c.lucroAtual < 0 ? '<b>perde</b>' : 'ganha'} ${brl(Math.abs(c.lucroAtual))} por unidade${c.atual > 0 ? ` (${nf(c.lucroAtual / c.atual * 100, 1)}% do preço)` : ''}.</p>` : ''}
-      <p class="note">Método antigo da planilha (ingredientes +25%, ×3, + embalagem): ${brl(c.antigo)}. A diferença é que aqui o seu tempo e os custos fixos entram com valor real.</p>`;
+      <p class="note">Pelo método antigo da planilha: ${brl(c.antigo)}${(window.EMELY_INFO || (() => ''))('Método antigo da planilha: ingredientes + 25%, × 3, + embalagem. A diferença é que aqui o seu tempo e os custos fixos entram com valor real.')}</p>`;
   }
 
   function renderParams() {
@@ -118,7 +118,7 @@
           <div class="bar"><button class="btn ghost" id="pz-fadd">+ Custo fixo</button></div>
         </div>
       </div>
-      <p class="note">Como o preço é formado: ingredientes (+ perdas) + embalagem + seu tempo × valor da sua hora + tempo × custo fixo por hora, tudo dividido pelo rendimento. Preço = custo ÷ (1 − margem − taxas), assim a margem é sobre o preço e as taxas já ficam pagas.</p>`;
+      <p class="note">Como o preço é formado${(window.EMELY_INFO || (() => ''))('Custo = ingredientes (+ perdas) + embalagem + seu tempo × valor da sua hora + tempo × custo fixo por hora, tudo dividido pelo rendimento.\n\nPreço = custo ÷ (1 − margem − taxas). Assim a margem é sobre o preço e as taxas já ficam pagas.')}</p>`;
     atualizaResumo();
   }
   function atualizaResumo() {
