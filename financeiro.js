@@ -554,6 +554,10 @@
   }
 
   // ---------- Configurações (dentro da engrenagem) ----------
+  let cfgSalvo = null, desenharCfg = null;
+  const mudouCfg = () => { if (!cfgSalvo) cfgSalvo = JSON.stringify(S.config); atualizar(); if (App.refresh) App.refresh(); document.dispatchEvent(new CustomEvent('emely-config-mudou')); };
+  async function salvarConfig() { await salvar('config'); cfgSalvo = null; }
+  function descartarConfig() { if (cfgSalvo) { S.config = JSON.parse(cfgSalvo); cfgSalvo = null; } if (desenharCfg) desenharCfg(); atualizar(); if (App.refresh) App.refresh(); }
   function renderConfig(root) {
     root.innerHTML = '';
     root.appendChild(h(`<div class="fin" style="padding:0;max-width:none">
@@ -566,21 +570,22 @@
       </div>
       <div class="fin-card"><h3 style="margin-top:0">Taxas por forma de pagamento${info('Coloque as taxas da sua maquininha. Vale para as próximas vendas.\n\nO preço sugerido das receitas usa a média dessas taxas, pesada pelo jeito que os clientes costumam pagar (pelas vendas registradas). Sem vendas ainda, usa a média simples.')}</h3><div data-k="taxas"></div></div></div>`));
     const $ = (k) => root.querySelector(`[data-k="${k}"]`);
-    $('mtipo').onchange = async (e) => { S.config.meta.tipo = e.target.value; await salvar('config'); atualizar(); };
-    $('mval').onchange = async (e) => { S.config.meta.valor = num(e.target.value); await salvar('config'); atualizar(); };
-    function desenhar() {
+    $('mtipo').onchange = async (e) => { S.config.meta.tipo = e.target.value; mudouCfg(); };
+    $('mval').onchange = async (e) => { S.config.meta.valor = num(e.target.value); mudouCfg(); };
+    function desenhar(forcar) {
       const ativo = document.activeElement;
-      if (root.contains(ativo) && /^(INPUT|SELECT)$/.test(ativo.tagName)) return;
+      if (forcar !== true && root.contains(ativo) && /^(INPUT|SELECT)$/.test(ativo.tagName)) return;
       $('mtipo').value = S.config.meta.tipo; $('mval').value = String(num(S.config.meta.valor)).replace('.', ',');
       $('dias').innerHTML = DIAS.map((d, i) => `<label style="display:inline-flex;flex-direction:row;align-items:center;gap:3px;margin-right:8px;color:#3b2417"><input type="checkbox" style="width:18px;height:18px;padding:0" data-dia="${i}" ${S.config.diasTrabalho.includes(i) ? 'checked' : ''}>${d}</label>`).join('');
       $('dias').querySelectorAll('[data-dia]').forEach((c) => c.onchange = async () => {
         const sel = [...$('dias').querySelectorAll('[data-dia]:checked')].map((x) => Number(x.dataset.dia));
         if (!sel.length) { c.checked = true; return; }
-        S.config.diasTrabalho = sel; await salvar('config'); atualizar();
+        S.config.diasTrabalho = sel; mudouCfg();
       });
       $('taxas').innerHTML = `<div class="fin-row">${Object.entries(S.config.taxas).map(([f, t]) => `<label>${esc(f)} (%)<input data-tx="${esc(f)}" value="${String(+(t * 100).toFixed(2)).replace('.', ',')}" inputmode="decimal" style="width:90px"></label>`).join('')}</div>`;
-      $('taxas').querySelectorAll('[data-tx]').forEach((el) => el.onchange = async () => { S.config.taxas[el.dataset.tx] = num(el.value) / 100; await salvar('config'); atualizar(); if (App.refresh) App.refresh(); });
+      $('taxas').querySelectorAll('[data-tx]').forEach((el) => el.onchange = async () => { S.config.taxas[el.dataset.tx] = num(el.value) / 100; mudouCfg(); });
     }
+    desenharCfg = () => desenhar(true);
     desenhar();
     return desenhar;
   }
@@ -623,6 +628,7 @@
       const ts = Object.values(S.config.taxas).map(Number).filter(Number.isFinite);
       return { pct: ts.length ? ts.reduce((a, b) => a + b, 0) / ts.length * 100 : 0, base: 'simples das formas de pagamento, porque ainda não há vendas' };
     },
+    salvarConfig, descartarConfig,
     recarregar: async () => { if (S.ok) { await carregarParametros(); atualizar(); } } };
   { const c = document.getElementById('cfg-fin'); if (c) montar({ id: 'config', fn: renderConfig })(c); }
   window.EmelyFinanceiro = API;

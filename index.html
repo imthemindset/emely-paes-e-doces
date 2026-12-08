@@ -75,7 +75,7 @@ dialog.dlg{border:0;border-radius:16px;padding:22px;width:min(420px,calc(100vw -
 dialog.dlg::backdrop{background:rgba(20,12,8,.55)}dialog.dlg h3{margin:0 0 8px}dialog.dlg p{margin:0 0 10px;white-space:pre-line}
 dialog.dlg select{font:inherit;width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--field);color:var(--ink);margin:4px 0 6px}
 dialog.dlg .bar{justify-content:flex-end;margin-top:14px}
-.topo{display:flex;align-items:center;justify-content:space-between;gap:12px}.cfg-btn{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;border:1px solid var(--line);text-decoration:none;font-size:22px;flex:none;background:var(--card)}.cfg-btn.on{outline:2px solid var(--car)}.cfg-card{border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:18px}
+.topo{display:flex;align-items:center;justify-content:space-between;gap:12px}.cfg-btn{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;border:1px solid var(--line);text-decoration:none;font-size:22px;flex:none;background:var(--card)}.cfg-btn.on{outline:2px solid var(--car)}.cfg-save{position:sticky;bottom:0;z-index:5;display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--bg);border-top:1px solid var(--line);padding:12px 0;margin-top:18px}.cfg-card{border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:18px}
 .fin-i{display:inline-grid;place-items:center;width:22px;height:22px;padding:0;margin-left:6px;border-radius:50%;border:1.5px solid var(--car);color:var(--car);background:transparent;font:italic 700 13px/1 Georgia,serif;vertical-align:middle;cursor:pointer;flex:none}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
 <header class="band">
@@ -124,6 +124,7 @@ dialog.dlg .bar{justify-content:flex-end;margin-top:14px}
 <p class="sub">Tudo o que vale para o app inteiro: sua hora, contas do mês, margem, taxas, meta e cópia de segurança.</p>
 <div class="cfg-card"><h3 style="margin-top:0">Preço dos produtos</h3><div id="pz-params"></div></div>
 <div id="cfg-fin"></div>
+<div class="cfg-save" id="cfg-save"><span id="cfg-st" class="note" style="margin:0;flex:1"></span><button class="btn ghost" id="cfg-desc" disabled>Descartar</button><button class="btn" id="cfg-ok" disabled>Salvar</button></div>
 <div id="backup" class="cfg-card">
 <h3>Conta e cópia de segurança<button type="button" class="fin-i" data-info="Os dados ficam guardados na nuvem e aparecem iguais em qualquer celular ou computador em que você entrar. Mesmo assim, baixe uma cópia de vez em quando e guarde no Google Drive ou WhatsApp." aria-label="Mais informações">i</button></h3>
 <p class="sub" id="bk-conta"></p>
@@ -152,8 +153,8 @@ window.EMELY_INFO=t=>'<button type="button" class="fin-i" data-info="'+String(t)
 document.addEventListener('click',e=>{const b=e.target.closest('.fin-i');if(!b)return;e.preventDefault();e.stopPropagation();EMELY_DIALOGO({titulo:'Como funciona',texto:b.dataset.info})},true);
 window.EMELY_CONFIRMAR=async(titulo,texto,sim='Confirmar',cls='')=>(await EMELY_DIALOGO({titulo,texto,botoes:[{t:'Cancelar',v:false,cls:'ghost'},{t:sim,v:true,cls}]})).botao===true;
 </script>
-<script src="dados-iniciais.js?v=20261208l"></script>
-<script src="armazenamento.js?v=20261208l"></script>
+<script src="dados-iniciais.js?v=20261208m"></script>
+<script src="armazenamento.js?v=20261208m"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -358,8 +359,8 @@ const timer=setTimeout(()=>msg('Carregando os dados… a conexão está lenta.')
 })();
 }
 </script>
-<script src="precificacao.js?v=20261208l" onerror="this.remove()"></script>
-<script src="financeiro.js?v=20261208l" onerror="this.remove()"></script>
+<script src="precificacao.js?v=20261208m" onerror="this.remove()"></script>
+<script src="financeiro.js?v=20261208m" onerror="this.remove()"></script>
 <script>
 (()=>{const B=window.EMELY_BACKUP,$=s=>document.querySelector(s);if(!B){$('#backup').hidden=true;return}
 const info=()=>{const u=localStorage.getItem('emely-ultimo-backup');$('#bk-info').textContent=u?'Última cópia baixada: '+new Date(u).toLocaleDateString('pt-BR'):'Você ainda não baixou nenhuma cópia.'};info();
@@ -368,5 +369,19 @@ const C=window.EMELY_CONTA;if(C)C.pronto.then(db=>{const em=C.email();$('#bk-con
 $('#bk-sair').onclick=async()=>{if(await EMELY_CONFIRMAR('Sair da conta?','Você vai precisar entrar de novo neste aparelho.','Sair'))C.sair()};
 $('#bk-rest').onclick=async()=>{if(await EMELY_CONFIRMAR('Restaurar uma cópia?','Todos os dados do app (para a Emely e para o Neto) serão trocados pelos dados da cópia escolhida.','Escolher arquivo','del'))$('#bk-arq').click()};
 $('#bk-arq').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{await B.restaurar(f)}catch(err){$('#bk-info').textContent='Não consegui ler esse arquivo. Escolha um arquivo emely-backup-….json.'}};})();
+</script>
+<script>
+/* Configurações: só gravam ao tocar em Salvar */
+(()=>{const $=s=>document.querySelector(s);let sujo=false,ok=false;
+const st=()=>{$('#cfg-st').textContent=sujo?'Há mudanças não salvas.':ok?'Salvo ✓':'';$('#cfg-st').style.color=sujo?'var(--goi)':'';$('#cfg-ok').disabled=$('#cfg-desc').disabled=!sujo};
+document.addEventListener('emely-config-mudou',()=>{sujo=true;ok=false;st()});
+async function salvar(){try{if(window.EMELY_PRECO)await EMELY_PRECO.salvarAjustes();if(window.EmelyFinanceiro)await EmelyFinanceiro.salvarConfig();sujo=false;ok=true;st()}catch(e){$('#cfg-st').textContent='Não foi possível salvar agora. Tente de novo.'}}
+function descartar(){if(window.EMELY_PRECO)EMELY_PRECO.descartarAjustes();if(window.EmelyFinanceiro)EmelyFinanceiro.descartarConfig();sujo=false;ok=false;st()}
+$('#cfg-ok').onclick=()=>{document.activeElement&&document.activeElement.blur&&document.activeElement.blur();setTimeout(salvar,50)};
+$('#cfg-desc').onclick=descartar;
+addEventListener('hashchange',async e=>{if(!sujo||!/#config$/.test(e.oldURL))return;
+  const r=await EMELY_DIALOGO({titulo:'Salvar as configurações?',texto:'Você mudou as configurações e ainda não salvou.',botoes:[{t:'Descartar',v:'d',cls:'ghost'},{t:'Salvar',v:'s'}]});
+  if(r.botao==='s')salvar();else if(r.botao==='d')descartar()});
+addEventListener('beforeunload',e=>{if(sujo){e.preventDefault();e.returnValue=''}});st()})();
 </script>
 </body></html>

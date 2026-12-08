@@ -108,7 +108,14 @@
   }
 
   let tP, tR;
-  const salvaP = () => { clearTimeout(tP); tP = setTimeout(() => Promise.resolve(E.store.set('precificacao.parametros', P)).then(() => { if (window.EmelyFinanceiro && window.EmelyFinanceiro.recarregar) window.EmelyFinanceiro.recarregar(); }).catch(() => E.util.msg('Não foi possível salvar os ajustes agora.')), 600); };
+  /* Configurações só gravam ao tocar em Salvar: as mudanças ficam em P (para ver o efeito) e PS guarda o último salvo */
+  let PS = structuredClone(P);
+  const salvaP = () => document.dispatchEvent(new CustomEvent('emely-config-mudou'));
+  async function salvarAjustes() {
+    await E.store.set('precificacao.parametros', P); PS = structuredClone(P);
+    if (window.EmelyFinanceiro && window.EmelyFinanceiro.recarregar) window.EmelyFinanceiro.recarregar();
+  }
+  function descartarAjustes() { P = structuredClone(PS); const box = document.getElementById('pz-params'); if (box) box.innerHTML = ''; renderParams(); avisar(); }
   const salvaR = () => { clearTimeout(tR); tR = setTimeout(() => E.store.set('precificacao.produtos', PR).catch(() => E.util.msg('Não foi possível salvar agora.')), 300); };
   const avisar = () => { if (E.refresh) E.refresh(); };
 
@@ -131,7 +138,7 @@
   }
 
   window.EMELY_PRECO = {
-    calcula, bloco, resumoCard,
+    calcula, bloco, resumoCard, salvarAjustes, descartarAjustes,
     get: id => Object.assign({}, PR[id] || {}),
     async set(id, pr) {
       const v = { min: pr && pr.min != null && pr.min !== '' ? num(pr.min) : null, preco: pr && pr.preco != null && pr.preco !== '' ? num(pr.preco) : null };
@@ -156,6 +163,7 @@
       const [p, pr] = await Promise.all([E.store.get('precificacao.parametros'), E.store.get('precificacao.produtos')]);
       if (p && typeof p === 'object') P = Object.assign(structuredClone(PADRAO), p);
       else await E.store.set('precificacao.parametros', P); /* uma fonte só para as contas fixas (Saídas e Resultados leem daqui) */
+      PS = structuredClone(P);
       if (pr && typeof pr === 'object') PR = pr;
       const box = document.getElementById('pz-params'); if (box) box.innerHTML = '';
       renderParams(); avisar();
