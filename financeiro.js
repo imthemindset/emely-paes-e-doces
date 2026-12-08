@@ -224,29 +224,32 @@
         <div class="fin-row">
           <label>Data<input type="date" data-k="data" value="${UI.vendaData}"></label>
           <label>Pagamento<select data-k="pag">${formas.map((f) => `<option>${esc(f)}</option>`).join('')}</select></label>
-          <label>Desconto total (R$)<input data-k="desc" inputmode="decimal" placeholder="0,00" style="width:110px"></label>
+          <label>Valor final cobrado (R$)<input data-k="final" inputmode="decimal" placeholder="0,00" style="width:130px"></label>
         </div>
         <h3>Quantas de cada?</h3>
         <div data-k="prods">${ps.map((p, i) => `<div class="fin-prod"><div><b>${esc(p.nome)}</b><br><small>${p.semPreco ? `preço <input data-pr="${i}" value="${String(p.preco || '').replace('.', ',')}" inputmode="decimal" style="width:80px;padding:4px 6px;font-size:.9rem"> (até a Precificação definir)` : fmt(p.preco)} • custo ${fmt(p.custoUnit)} por unid.${estoque[p.id] ? ` • <b>${estoque[p.id].q} prontos</b>` : ''}</small></div>
           <div class="fin-qty"><button data-m="-1" data-i="${i}" aria-label="menos">−</button><input data-q="${i}" inputmode="numeric" value="0"><button data-m="1" data-i="${i}" aria-label="mais">+</button></div></div>`).join('')}</div>
         <div class="fin-row" style="justify-content:space-between;margin-top:12px"><span data-k="prev">Total: ${fmt(0)}</span><button class="fin-pri" data-k="add">Registrar venda</button></div>
-        <p class="fin-note">O preço e o custo são guardados no momento da venda. Ao registrar, as unidades saem do estoque de prontos. Apagar uma venda devolve as unidades ao estoque.</p>
+        <p class="fin-note">Valor final: deixe em branco para cobrar o total normal, ou coloque quanto foi cobrado de verdade (com desconto, arredondado ou preço combinado). Numa venda já registrada, toque no valor da lista para mudar. O preço e o custo são guardados no momento da venda. Ao registrar, as unidades saem do estoque de prontos. Apagar uma venda devolve as unidades ao estoque.</p>
       </div>
       <div class="fin-card"><h3 data-k="tit"></h3><div data-k="lista"></div></div></div>`);
     root.appendChild(box);
     const $ = (k) => root.querySelector(`[data-k="${k}"]`);
     const qs = () => [...root.querySelectorAll('[data-q]')].map((el) => Math.max(0, Math.round(num(el.value))));
-    const prev = () => { const t = qs().reduce((a, q, i) => a + q * ps[i].preco, 0) - num($('desc').value); $('prev').textContent = 'Total: ' + fmt(t); };
+    const bruto = () => qs().reduce((a, q, i) => a + q * ps[i].preco, 0);
+    const finalDig = () => { const t = String($('final').value).trim(); return t === '' ? null : Math.max(0, num(t)); };
+    const prev = () => { const b = bruto(), f = finalDig(); $('final').placeholder = String(b.toFixed(2)).replace('.', ',');
+      $('prev').innerHTML = f === null || Math.abs(f - b) < 0.005 ? 'Total: ' + fmt(b) : 'Total: <s>' + fmt(b) + '</s> <b>' + fmt(f) + '</b> (' + (f < b ? 'desconto ' + fmt(b - f) : 'acréscimo ' + fmt(f - b)) + ')'; };
     root.querySelectorAll('[data-m]').forEach((b) => b.onclick = () => { const el = root.querySelector(`[data-q="${b.dataset.i}"]`); el.value = Math.max(0, Math.round(num(el.value)) + Number(b.dataset.m)); prev(); });
     root.querySelectorAll('[data-q]').forEach((el) => { el.oninput = prev; el.onfocus = () => el.select(); });
-    $('desc').oninput = prev;
+    $('final').oninput = prev; $('final').onfocus = () => $('final').select();
     root.querySelectorAll('[data-pr]').forEach((el) => el.onchange = async () => { const p = ps[el.dataset.pr]; p.preco = num(el.value); S.config.precos = Object.assign({}, S.config.precos, { [p.id]: p.preco }); await salvar('config'); prev(); });
     $('data').onchange = (e) => { UI.vendaData = e.target.value || hoje(); lista(); };
     $('add').onclick = async () => {
       const q = qs(); if (!q.some((x) => x > 0)) { alertar($('add'), 'Coloque a quantidade de pelo menos um produto'); return; }
       if (q.some((x, i) => x > 0 && !(ps[i].preco > 0))) { alertar($('add'), 'Defina o preço do produto'); return; }
       const pag = $('pag').value, taxa = S.config.taxas[pag] || 0;
-      const bruto = q.reduce((a, x, i) => a + x * ps[i].preco, 0); const desc = Math.min(num($('desc').value), bruto);
+      const bruto = q.reduce((a, x, i) => a + x * ps[i].preco, 0); const fd = finalDig(); const desc = fd === null ? 0 : bruto - fd;
       q.forEach((x, i) => { if (x > 0) { const p = ps[i]; const tot = x * p.preco;
         S.vendas.push({ id: uid(), data: UI.vendaData, produtoId: p.id, nome: p.nome, qtd: x, preco: p.preco, custoUnit: p.custoUnit, pagamento: pag, taxa, desconto: bruto ? desc * tot / bruto : 0 }); } });
       await salvar('vendas');
@@ -256,7 +259,7 @@
         }
         await salvar('vendas');
       }
-      root.querySelectorAll('[data-q]').forEach((el) => el.value = 0); $('desc').value = ''; prev(); atualizar();
+      root.querySelectorAll('[data-q]').forEach((el) => el.value = 0); $('final').value = ''; prev(); atualizar();
       alertar($('add'), 'Venda registrada ✓');
     };
     function lista() {
@@ -264,10 +267,13 @@
       const r = resultado(UI.vendaData, UI.vendaData);
       $('tit').textContent = 'Vendas de ' + dataBR(UI.vendaData);
       $('lista').innerHTML = vs.length ? `<table><tr><th>Produto</th><th class="n">Qtd</th><th class="n">Total</th><th class="fin-hide-sm">Pagamento</th><th></th></tr>
-        ${vs.map((v) => `<tr><td>${esc(v.nome)}</td><td class="n">${v.qtd}</td><td class="n">${fmt(totalVenda(v))}</td><td class="fin-hide-sm">${esc(v.pagamento)}</td><td class="n"><button class="fin-x" data-del="${v.id}" title="Apagar">✕</button></td></tr>`).join('')}
+        ${vs.map((v) => `<tr><td>${esc(v.nome)}</td><td class="n">${v.qtd}</td><td class="n"><input data-vf="${v.id}" value="${totalVenda(v).toFixed(2).replace('.', ',')}" inputmode="decimal" aria-label="Valor da venda" title="Toque para mudar o valor" style="width:92px;text-align:right;padding:5px 6px"></td><td class="fin-hide-sm">${esc(v.pagamento)}</td><td class="n"><button class="fin-x" data-del="${v.id}" title="Apagar">✕</button></td></tr>`).join('')}
         <tr class="fin-tot"><td>Total do dia</td><td class="n">${r.qtd}</td><td class="n">${fmt(r.faturamento)}</td><td colspan="2"></td></tr></table>
         <p class="fin-note">Lucro do dia: <b>${fmt(r.lucro)}</b> (já descontando custo, taxas, despesas do dia, perdas e doações do dia e a parte das despesas fixas que cabe a este dia: ${fmt(r.fixasRateio)}).</p>`
         : '<p class="fin-empty">Nenhuma venda registrada neste dia.</p>';
+      $('lista').querySelectorAll('[data-vf]').forEach((el) => { el.onfocus = () => el.select(); el.onchange = async () => {
+        const v = S.vendas.find((x) => x.id === el.dataset.vf); if (!v) return;
+        const novo = Math.max(0, num(el.value)); v.desconto = v.qtd * v.preco - novo; await salvar('vendas'); atualizar(); }; });
       $('lista').querySelectorAll('[data-del]').forEach((b) => b.onclick = async () => {
         if (b.dataset.confirm !== '1') { b.dataset.confirm = '1'; b.textContent = 'Apagar?'; setTimeout(() => { b.dataset.confirm = ''; b.textContent = '✕'; }, 3000); return; }
         const vd = S.vendas.find((v) => v.id === b.dataset.del);
