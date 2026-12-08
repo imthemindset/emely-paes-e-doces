@@ -101,6 +101,7 @@
   const totalVenda = (v) => v.qtd * v.preco - (v.desconto || 0);
 
   function periodo(tipo, ref) {
+    if (tipo === 'periodo') { let a = UI.perIni || ref, b = UI.perFim || ref; if (a > b) [a, b] = [b, a]; return { ini: a, fim: b, nome: a === b ? dataBR(a) : 'de ' + dataBR(a) + ' a ' + dataBR(b) }; }
     if (tipo === 'dia') return { ini: ref, fim: ref, nome: dataBR(ref) };
     if (tipo === 'semana') {
       const d = parse(ref); const desloc = (d.getDay() + 6) % 7; // semana começa na segunda
@@ -160,7 +161,14 @@
       const porUnid = tipo === 'lucro' ? lucroUnit : p.preco;
       return { nome: p.nome, preco: p.preco, lucroUnit, porDia: porUnid > 0 ? porDia / porUnid : null };
     });
-    return { mes, tipo, alvo, feito, falta, restantes, porDia, equilibrio, fixasMes, unidades, atingido: alvo ? feito / alvo : 0 };
+    // as duas metas lado a lado: lucro = faturamento × margem − (fixas + perdas e doações)
+    const gastosMes = fixasMes + mes.perdas + mes.doacoes;
+    const metaFat = tipo === 'lucro' ? (margemRef > 0 ? (alvo + gastosMes) / margemRef : null) : alvo;
+    const metaLucro = tipo === 'lucro' ? alvo : (margemRef > 0 ? alvo * margemRef - gastosMes : null);
+    const faltaFat = metaFat != null ? Math.max(0, metaFat - mes.faturamento) : null;
+    const faltaLucro = metaLucro != null ? Math.max(0, metaLucro - mes.lucro) : null;
+    return { mes, tipo, alvo, feito, falta, restantes, porDia, equilibrio, fixasMes, unidades, atingido: alvo ? feito / alvo : 0,
+      metaFat, metaLucro, faltaFat, faltaLucro, margemRef, margemReal: margemPct != null, fatPorDia: faltaFat != null ? (restantes ? faltaFat / restantes : faltaFat) : null };
   }
 
   // ---------- estilos ----------
@@ -213,7 +221,7 @@
   const nomeTipo = (t) => (TIPOS_PERDA[t] || { nome: t }).nome.replace(/ \(.*\)$/, '');
 
   // ---------- aba Vendas ----------
-  const UI = { vendaData: hoje(), periodoTipo: 'dia', periodoRef: hoje(), despMes: mesDe(hoje()), perdaData: hoje(), perdaMes: mesDe(hoje()) };
+  const UI = { vendaData: hoje(), periodoTipo: 'dia', periodoRef: hoje(), despMes: mesDe(hoje()), perIni: mesDe(hoje()) + '-01', perFim: hoje(), perdaData: hoje(), perdaMes: mesDe(hoje()) };
   const refreshers = new Set();
   // espera o foco chegar no próximo campo antes de decidir se pode redesenhar
   const atualizar = () => setTimeout(() => refreshers.forEach((f) => f()), 30);
@@ -450,8 +458,9 @@
     root.innerHTML = '';
     root.appendChild(h(`<div class="fin"><h2>Resultados e metas</h2>
       <div class="fin-card"><div class="fin-row">
-        <div class="fin-seg" data-k="seg"><button data-t="dia">Dia</button><button data-t="semana">Semana</button><button data-t="mes">Mês</button></div>
-        <label>Data de referência<input type="date" data-k="ref" value="${UI.periodoRef}"></label>
+        <div class="fin-seg" data-k="seg"><button data-t="dia">Dia</button><button data-t="semana">Semana</button><button data-t="mes">Mês</button><button data-t="periodo">Período</button></div>
+        <label data-k="refw">Data de referência<input type="date" data-k="ref" value="${UI.periodoRef}"></label>
+        <label data-k="iniw">De<input type="date" data-k="ini" value="${UI.perIni}"></label><label data-k="fimw">Até<input type="date" data-k="fim" value="${UI.perFim}"></label>
       </div></div>
       <div class="fin-card"><h3 data-k="tit" style="margin-top:0"></h3><div data-k="kpis"></div><div data-k="prods"></div></div>
       <div class="fin-card"><h3 style="margin-top:0">Meta do mês${info('Escolha o tipo (vender ou sobrar) e o valor da meta logo abaixo. O valor inicial era R$ 3.000; troque pelo seu.')}</h3><div data-k="meta"></div>
@@ -465,11 +474,15 @@
     const $ = (k) => root.querySelector(`[data-k="${k}"]`);
     $('seg').querySelectorAll('button').forEach((b) => b.onclick = () => { UI.periodoTipo = b.dataset.t; desenhar(); });
     $('ref').onchange = (e) => { UI.periodoRef = e.target.value || hoje(); desenhar(); };
+    $('ini').onchange = (e) => { UI.perIni = e.target.value || hoje(); desenhar(); };
+    $('fim').onchange = (e) => { UI.perFim = e.target.value || hoje(); desenhar(); };
     $('mtipo').onchange = async (e) => { S.config.meta.tipo = e.target.value; await salvar('config'); desenhar(); };
     $('mval').onchange = async (e) => { S.config.meta.valor = num(e.target.value); await salvar('config'); desenhar(); };
     const kpi = (lab, v, cls = '') => `<div class="fin-kpi ${cls}"><span>${lab}</span><b>${v}</b></div>`;
     function desenhar() {
       $('seg').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.t === UI.periodoTipo));
+      const livre = UI.periodoTipo === 'periodo';
+      $('refw').style.display = livre ? 'none' : ''; $('iniw').style.display = $('fimw').style.display = livre ? '' : 'none';
       const p = periodo(UI.periodoTipo, UI.periodoRef); const r = resultado(p.ini, p.fim);
       $('tit').textContent = 'Resultado – ' + p.nome;
       $('kpis').innerHTML = `<div class="fin-kpis">${kpi('Vendeu', fmt(r.faturamento))}${kpi('Unidades vendidas', r.qtd.toLocaleString('pt-BR'))}
@@ -480,11 +493,14 @@
       $('prods').innerHTML = pp.length ? `<h3>Por produto${info('Lucro bruto = vendido − custo dos ingredientes e embalagem − taxas. As despesas entram só no lucro final.')}</h3><table><tr><th>Produto</th><th class="n">Qtd</th><th class="n">Vendido</th><th class="n">Lucro bruto</th></tr>
         ${pp.map(([n, x]) => `<tr><td>${esc(n)}</td><td class="n">${x.qtd}</td><td class="n">${fmt(x.total)}</td><td class="n">${fmt(x.lucro)}</td></tr>`).join('')}</table>
 ` : '<p class="fin-empty">Sem vendas neste período.</p>';
-      const m = meta(UI.periodoRef); const nomeM = periodo('mes', UI.periodoRef).nome;
+      const refMeta = livre ? p.fim : UI.periodoRef;
+      const m = meta(refMeta); const nomeM = periodo('mes', refMeta).nome;
       $('mtipo').value = m.tipo; $('mval').value = String(m.alvo).replace('.', ',');
       $('meta').innerHTML = `<p style="margin:0">Meta de <b>${m.tipo === 'lucro' ? 'lucro' : 'faturamento'}</b> em ${nomeM}: <b>${fmt(m.alvo)}</b>. Até agora: <b>${fmt(m.feito)}</b> (${pct(m.atingido)}).</p>
         <div class="fin-bar"><i style="width:${Math.max(0, Math.min(100, m.atingido * 100))}%"></i></div>
-        ${m.falta <= 0 ? '<p class="fin-ok">Meta batida! 🎉</p>' : `<div class="fin-kpis">${kpi('Falta', fmt(m.falta))}${kpi('Dias de trabalho restantes', m.restantes)}${kpi('Precisa ' + (m.tipo === 'lucro' ? 'lucrar' : 'vender') + ' por dia', fmt(m.porDia), 'big')}</div>
+        <div class="fin-kpis" style="margin:8px 0">${[['Meta de vendas (faturamento)', m.metaFat, m.mes.faturamento, m.faltaFat, m.tipo === 'faturamento'], ['Meta de lucro (o que sobra)', m.metaLucro, m.mes.lucro, m.faltaLucro, m.tipo === 'lucro']].map(([lab, alvo, feito, falta, escolhida]) => `<div class="fin-kpi"${escolhida ? ' style="outline:2px solid #8a4b24"' : ''}><span>${lab}${escolhida ? '' : ' (estimada)'}</span><b>${alvo != null ? fmt(alvo) : '–'}</b><small style="display:block;color:#7a5a45;margin-top:2px">Até agora ${fmt(feito)}<br>Falta ${falta != null ? fmt(falta) : '–'}</small></div>`).join('')}</div>
+        <p class="fin-note" style="margin-top:0">${m.tipo === 'lucro' ? 'Para sobrar ' + fmt(m.alvo) + ', precisa vender cerca de ' + (m.metaFat != null ? '<b>' + fmt(m.metaFat) + '</b>' : '–') + ' no mês.' : 'Vendendo ' + fmt(m.alvo) + ', devem sobrar cerca de ' + (m.metaLucro != null ? '<b>' + fmt(m.metaLucro) + '</b>' : '–') + ' no mês.'}${info('A meta escolhida tem borda. A outra é uma estimativa: de cada R$ 100 vendidos sobram cerca de R$ ' + (m.margemRef * 100).toFixed(0) + ' depois do custo dos produtos, taxas e gastos variáveis (' + (m.margemReal ? 'pelas vendas deste mês' : 'pelos preços da Precificação, porque ainda não há vendas no mês') + '). Depois disso ainda saem as contas fixas do mês (' + fmt(m.fixasMes) + ') e as perdas e doações.')}</p>
+        ${m.falta <= 0 ? '<p class="fin-ok">Meta batida! 🎉</p>' : `<div class="fin-kpis">${kpi('Dias de trabalho restantes', m.restantes)}${kpi('Precisa vender por dia', m.fatPorDia != null ? fmt(m.fatPorDia) : '–', 'big')}${m.tipo === 'lucro' ? kpi('Precisa sobrar por dia', fmt(m.porDia)) : ''}</div>
         <h3>Quantos vender por dia (se fosse só um produto)${info(m.tipo === 'lucro' ? 'Pelo lucro de cada unidade (preço − custo). As despesas fixas do mês inteiro já estão descontadas do lucro até agora.' : 'Vendendo vários produtos, divida: por exemplo, metade da quantidade de um e metade da do outro.')}</h3><table><tr><th>Produto</th><th class="n">${m.tipo === 'lucro' ? 'Lucro/unid.' : 'Preço'}</th><th class="n">Unid. por dia</th></tr>
         ${m.unidades.map((u) => `<tr><td>${esc(u.nome)}</td><td class="n">${fmt(m.tipo === 'lucro' ? u.lucroUnit : u.preco)}</td><td class="n"><b>${int(u.porDia)}</b></td></tr>`).join('')}</table>
 `}
