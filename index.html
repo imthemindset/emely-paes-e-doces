@@ -75,13 +75,13 @@ dialog.dlg{border:0;border-radius:16px;padding:22px;width:min(420px,calc(100vw -
 dialog.dlg::backdrop{background:rgba(20,12,8,.55)}dialog.dlg h3{margin:0 0 8px}dialog.dlg p{margin:0 0 10px;white-space:pre-line}
 dialog.dlg select{font:inherit;width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--field);color:var(--ink);margin:4px 0 6px}
 dialog.dlg .bar{justify-content:flex-end;margin-top:14px}
-.topo{display:flex;align-items:center;justify-content:space-between;gap:12px}.cfg-btn{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;border:1px solid var(--line);text-decoration:none;font-size:22px;flex:none;background:var(--card)}.cfg-btn.on{outline:2px solid var(--car)}.cfg-save{position:sticky;bottom:0;z-index:5;display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--bg);border-top:1px solid var(--line);padding:12px 0;margin-top:18px}.cfg-card{border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:18px}
+.topo{display:flex;align-items:center;justify-content:space-between;gap:12px}.cfg-btn{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;border:1px solid var(--line);text-decoration:none;font-size:22px;flex:none;background:var(--card)}.cfg-btn.on{outline:2px solid var(--car)}.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-bottom:16px}.seg a{padding:9px 16px;text-decoration:none;color:var(--ink);font-weight:600}.seg a.on{background:var(--car);color:#fff}.cfg-save{position:sticky;bottom:0;z-index:5;display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--bg);border-top:1px solid var(--line);padding:12px 0;margin-top:18px}.cfg-card{border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:18px}
 .fin-i{display:inline-grid;place-items:center;width:22px;height:22px;padding:0;margin-left:6px;border-radius:50%;border:1.5px solid var(--car);color:var(--car);background:transparent;font:italic 700 13px/1 Georgia,serif;vertical-align:middle;cursor:pointer;flex:none}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
 <header class="band">
 <div class="topo"><h1>Emely Pães e Doces</h1><a href="#config" class="cfg-btn" id="cfg-btn" aria-label="Configurações" title="Configurações">⚙️</a></div>
 <p class="sub">Produção, estoque, preços, vendas e despesas num lugar só. Tudo que você muda aqui fica salvo.</p>
-<nav><a href="#producao" data-v="producao">Produção</a><a href="#receitas" data-v="receitas">Receitas</a><a href="#ingredientes" data-v="ingredientes">Ingredientes</a></nav>
+<nav><a href="#producao" data-v="producao">Produção</a><a href="#receitas" data-v="receitas">Receitas</a></nav>
 <div id="msg" class="banner" hidden></div>
 </header>
 
@@ -109,12 +109,14 @@ dialog.dlg .bar{justify-content:flex-end;margin-top:14px}
 </section>
 
 <section id="v-receitas" class="band" hidden>
+<div class="seg"><a href="#receitas" class="on">Receitas</a><a href="#ingredientes">Ingredientes</a></div>
 <div class="bar" style="margin-top:0;justify-content:space-between"><h2>Receitas</h2><button class="btn" id="nova">Nova receita</button></div>
 <div id="ed" class="ed" hidden></div>
 <div class="recs" id="recs"></div>
 </section>
 
 <section id="v-ingredientes" class="band" hidden>
+<div class="seg"><a href="#receitas">Receitas</a><a href="#ingredientes" class="on">Ingredientes</a></div>
 <div class="bar" style="margin-top:0;justify-content:space-between"><h2>Ingredientes e preços<button type="button" class="fin-i" data-info="Coloque a quantidade da embalagem fechada e quanto você pagou. Para líquidos (leite, água, óleo), escolha &quot;ml&quot; na coluna Unidade e use ml também nas receitas.&#10;&#10;O estoque fica na mesma unidade da embalagem (g, ml ou un). Em vermelho: abaixo do mínimo. &quot;+1 emb.&quot; soma uma embalagem comprada." aria-label="Mais informações">i</button></h2><button class="btn" id="novoi">Novo ingrediente</button></div>
 <div class="scroll"><table class="stack ingt"><thead><tr><th>Ingrediente</th><th>Embalagem</th><th>Unidade</th><th>Preço (R$)</th><th class="num">R$ por kg/L/un</th><th>Estoque</th><th>Mínimo</th><th></th><th></th></tr></thead><tbody id="ings"></tbody></table></div>
 <p class="note" id="isave"></p>
@@ -153,8 +155,8 @@ window.EMELY_INFO=t=>'<button type="button" class="fin-i" data-info="'+String(t)
 document.addEventListener('click',e=>{const b=e.target.closest('.fin-i');if(!b)return;e.preventDefault();e.stopPropagation();EMELY_DIALOGO({titulo:'Como funciona',texto:b.dataset.info})},true);
 window.EMELY_CONFIRMAR=async(titulo,texto,sim='Confirmar',cls='')=>(await EMELY_DIALOGO({titulo,texto,botoes:[{t:'Cancelar',v:false,cls:'ghost'},{t:sim,v:true,cls}]})).botao===true;
 </script>
-<script src="dados-iniciais.js?v=20261208m"></script>
-<script src="armazenamento.js?v=20261208m"></script>
+<script src="dados-iniciais.js?v=20261208n"></script>
+<script src="armazenamento.js?v=20261208n"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -319,7 +321,7 @@ window.EmelyApp=window.EMELY;
 window.EmelyApp.registerTab=window.EMELY.addTab;
 const VIEWS=['producao','receitas','ingredientes','config'];
 function route(){if(location.hash==='#precificacao'){history.replaceState(null,'','#config')}const v=(location.hash||'#producao').slice(1);const ok=VIEWS.includes(v)?v:'producao';
-  for(const s of VIEWS)$('#v-'+s).hidden=s!==ok;document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===ok));const g=$('#cfg-btn');if(g)g.classList.toggle('on',ok==='config')}
+  for(const s of VIEWS)$('#v-'+s).hidden=s!==ok;document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===(ok==='ingredientes'?'receitas':ok)));const g=$('#cfg-btn');if(g)g.classList.toggle('on',ok==='config')}
 addEventListener('hashchange',route);route();
 
 $('#plan').addEventListener('click',e=>{const b=e.target.closest('button[data-d]');if(!b)return;const id=b.dataset.id;PLAN[id]=Math.max(0,num(PLAN[id])+ +b.dataset.d);savePlan();const inp=b.parentElement.querySelector('input');inp.value=PLAN[id]||'';renderTicket()});
@@ -359,8 +361,8 @@ const timer=setTimeout(()=>msg('Carregando os dados… a conexão está lenta.')
 })();
 }
 </script>
-<script src="precificacao.js?v=20261208m" onerror="this.remove()"></script>
-<script src="financeiro.js?v=20261208m" onerror="this.remove()"></script>
+<script src="precificacao.js?v=20261208n" onerror="this.remove()"></script>
+<script src="financeiro.js?v=20261208n" onerror="this.remove()"></script>
 <script>
 (()=>{const B=window.EMELY_BACKUP,$=s=>document.querySelector(s);if(!B){$('#backup').hidden=true;return}
 const info=()=>{const u=localStorage.getItem('emely-ultimo-backup');$('#bk-info').textContent=u?'Última cópia baixada: '+new Date(u).toLocaleDateString('pt-BR'):'Você ainda não baixou nenhuma cópia.'};info();
