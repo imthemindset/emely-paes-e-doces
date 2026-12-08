@@ -293,7 +293,10 @@ window.EMELY=({
     const sec=document.createElement('section');sec.id='v-'+id;sec.className='band';sec.hidden=true;document.querySelector('main').append(sec);try{mount(sec)}catch(e){console.error(e)}route()},
   ingredientes:()=>structuredClone(ING),estoque:()=>structuredClone(EST),
   prontos:()=>structuredClone(PRONTO),
-  async baixaPronto(id,q){await setPronto(id,num(PRONTO[id]?.q)-num(q))},receitas:()=>structuredClone(REC),
+  async baixaPronto(id,q){await setPronto(id,num(PRONTO[id]?.q)-num(q))},
+  async baixaIngredientes(rid,fator){const r=REC[rid];const tirado={};if(!r)return tirado;
+    for(const x of r.itens||[]){if(!x.i||!EST[x.i])continue;const tem=num(EST[x.i].q),t=Math.min(tem,num(x.q)*num(fator));if(t>0){tirado[x.i]=(tirado[x.i]||0)+t;await setEst(x.i,tem-t,EST[x.i].min)}}return tirado},
+  async devolveIngredientes(m){for(const [i,t] of Object.entries(m||{})){if(!ING[i])continue;await setEst(i,num(EST[i]?.q)+num(t),EST[i]?.min)}},receitas:()=>structuredClone(REC),
   onChange(f){LIS.push(f)},db:()=>dbP,
   custoReceita:id=>REC[id]?recCost(REC[id]):0,precoPorUnidadeBase:ppu,
   util:{esc,brl,nf,num,fq,uid,msg},

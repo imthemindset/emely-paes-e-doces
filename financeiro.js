@@ -3,7 +3,7 @@
  *   window.EmelyApp.registerTab({id, titulo, render(container)})
  *   window.EmelyApp.store.get(chave) / .set(chave, valor)   (síncrono ou Promise)
  *   window.EmelyApp.getProdutos() -> [{id, nome, custoUnit, preco}]
- * Chaves usadas: financeiro.vendas, financeiro.despesas, financeiro.config
+ * Chaves usadas: financeiro.vendas, financeiro.despesas, financeiro.config, financeiro.perdas
  */
 (function () {
   'use strict';
@@ -56,10 +56,11 @@
       { id: 'cuca-doce-de-leite', nome: 'Cuca doce de leite', custoUnit: 19.88 / 6 + 0.82, preco: 20.10 },
     ],
   };
-  const S = { vendas: [], despesas: [], config: null, ok: false };
+  const S = { vendas: [], despesas: [], perdas: [], config: null, ok: false };
   async function carregar() {
-    const [v, d, c] = await Promise.all(['financeiro.vendas', 'financeiro.despesas', 'financeiro.config'].map((k) => Promise.resolve(store.get(k))));
+    const [v, d, c, pd] = await Promise.all(['financeiro.vendas', 'financeiro.despesas', 'financeiro.config', 'financeiro.perdas'].map((k) => Promise.resolve(store.get(k))));
     S.vendas = Array.isArray(v) ? v : [];
+    S.perdas = Array.isArray(pd) ? pd : [];
     S.despesas = Array.isArray(d) ? d : [];
     S.config = Object.assign({}, CONFIG_PADRAO, c || {});
     await carregarParametros();
@@ -112,7 +113,11 @@
   function resultado(ini, fim) {
     const vs = S.vendas.filter((v) => v.data >= ini && v.data <= fim);
     const ds = S.despesas.filter((x) => x.data >= ini && x.data <= fim);
-    const r = { faturamento: 0, custo: 0, taxas: 0, variaveis: 0, fixasAvulsas: 0, fixasRateio: 0, porProduto: {} };
+    const r = { faturamento: 0, custo: 0, taxas: 0, variaveis: 0, fixasAvulsas: 0, fixasRateio: 0, porProduto: {}, perdas: 0, doacoes: 0, porTipoPerda: {} };
+    for (const x of S.perdas.filter((x) => x.data >= ini && x.data <= fim)) {
+      const c = num(x.custo); if (TIPOS_PERDA[x.tipo] && TIPOS_PERDA[x.tipo].doacao) r.doacoes += c; else r.perdas += c;
+      r.porTipoPerda[x.tipo] = (r.porTipoPerda[x.tipo] || 0) + c;
+    }
     for (const v of vs) {
       const tot = totalVenda(v);
       r.faturamento += tot; r.custo += v.qtd * v.custoUnit; r.taxas += tot * (v.taxa || 0);
@@ -126,7 +131,7 @@
     r.fixas = r.fixasRateio + r.fixasAvulsas;
     r.margem = r.faturamento - r.custo - r.taxas - r.variaveis;
     r.despesas = r.fixas + r.variaveis;
-    r.lucro = r.margem - r.fixas;
+    r.lucro = r.margem - r.fixas - r.perdas - r.doacoes;
     r.qtd = vs.reduce((a, v) => a + v.qtd, 0);
     return r;
   }
@@ -193,8 +198,17 @@
   `;
   function css() { if (!document.getElementById('fin-css')) { const s = document.createElement('style'); s.id = 'fin-css'; s.textContent = CSS; document.head.appendChild(s); } }
 
+  // ---------- perdas e doações ----------
+  const TIPOS_PERDA = {
+    massa: { nome: 'Massa que deu errado', doacao: false },
+    produto: { nome: 'Produto perdido (estragou, queimou, caiu)', doacao: false },
+    brinde: { nome: 'Brinde (dado de presente)', doacao: true },
+    doacao: { nome: 'Doação', doacao: true },
+  };
+  const nomeTipo = (t) => (TIPOS_PERDA[t] || { nome: t }).nome.replace(/ \(.*\)$/, '');
+
   // ---------- aba Vendas ----------
-  const UI = { vendaData: hoje(), periodoTipo: 'dia', periodoRef: hoje(), despMes: mesDe(hoje()) };
+  const UI = { vendaData: hoje(), periodoTipo: 'dia', periodoRef: hoje(), despMes: mesDe(hoje()), perdaData: hoje(), perdaMes: mesDe(hoje()) };
   const refreshers = new Set();
   // espera o foco chegar no próximo campo antes de decidir se pode redesenhar
   const atualizar = () => setTimeout(() => refreshers.forEach((f) => f()), 30);
@@ -252,7 +266,7 @@
       $('lista').innerHTML = vs.length ? `<table><tr><th>Produto</th><th class="n">Qtd</th><th class="n">Total</th><th class="fin-hide-sm">Pagamento</th><th></th></tr>
         ${vs.map((v) => `<tr><td>${esc(v.nome)}</td><td class="n">${v.qtd}</td><td class="n">${fmt(totalVenda(v))}</td><td class="fin-hide-sm">${esc(v.pagamento)}</td><td class="n"><button class="fin-x" data-del="${v.id}" title="Apagar">✕</button></td></tr>`).join('')}
         <tr class="fin-tot"><td>Total do dia</td><td class="n">${r.qtd}</td><td class="n">${fmt(r.faturamento)}</td><td colspan="2"></td></tr></table>
-        <p class="fin-note">Lucro do dia: <b>${fmt(r.lucro)}</b> (já descontando custo, taxas, despesas do dia e a parte das despesas fixas que cabe a este dia: ${fmt(r.fixasRateio)}).</p>`
+        <p class="fin-note">Lucro do dia: <b>${fmt(r.lucro)}</b> (já descontando custo, taxas, despesas do dia, perdas e doações do dia e a parte das despesas fixas que cabe a este dia: ${fmt(r.fixasRateio)}).</p>`
         : '<p class="fin-empty">Nenhuma venda registrada neste dia.</p>';
       $('lista').querySelectorAll('[data-del]').forEach((b) => b.onclick = async () => {
         if (b.dataset.confirm !== '1') { b.dataset.confirm = '1'; b.textContent = 'Apagar?'; setTimeout(() => { b.dataset.confirm = ''; b.textContent = '✕'; }, 3000); return; }
@@ -267,6 +281,92 @@
   }
 
   function alertar(btn, msg) { const t = btn.textContent; btn.textContent = msg; btn.disabled = true; setTimeout(() => { btn.textContent = t; btn.disabled = false; }, 1600); }
+
+  // ---------- aba Perdas e doações ----------
+  function renderPerdas(root) {
+    root.innerHTML = '';
+    const ps = produtos();
+    const recs = (() => { try { const r = typeof App.receitas === 'function' ? App.receitas() : {}; return Object.entries(r || {}).map(([id, x]) => ({ id, nome: x.nome, rend: num(x.rend) })).sort((a, b) => a.nome.localeCompare(b.nome)); } catch (e) { return []; } })();
+    const custoRec = (id) => { try { return typeof App.custoReceita === 'function' ? num(App.custoReceita(id)) : 0; } catch (e) { return 0; } };
+    root.appendChild(h(`<div class="fin"><h2>Perdas e doações</h2>
+      <div class="fin-card">
+        <div class="fin-row">
+          <label>Data<input type="date" data-k="data" value="${UI.perdaData}"></label>
+          <label style="flex:1;min-width:200px">O que aconteceu?<select data-k="tipo">${Object.entries(TIPOS_PERDA).map(([k, t]) => `<option value="${k}">${esc(t.nome)}</option>`).join('')}</select></label>
+        </div>
+        <div class="fin-row" style="margin-top:8px">
+          <label style="flex:1;min-width:180px"><span data-k="itlab">Produto</span><select data-k="item"></select></label>
+          <label><span data-k="qlab">Quantidade</span><input data-k="qtd" inputmode="decimal" value="1" style="width:90px"></label>
+        </div>
+        <label style="margin-top:8px">Observação (opcional)<input data-k="obs" placeholder="ex.: massa não cresceu, doado para a igreja"></label>
+        <label style="flex-direction:row;align-items:center;gap:6px;margin-top:8px;color:#3b2417"><input type="checkbox" data-k="est" checked style="width:20px;height:20px;padding:0;flex:none;accent-color:#8a4b24"> <span data-k="estlab">Tirar do estoque de produtos prontos</span></label>
+        <div class="fin-row" style="justify-content:space-between;margin-top:12px"><span data-k="prev"></span><button class="fin-pri" data-k="add">Registrar</button></div>
+        <p class="fin-note">O estoque é atualizado sozinho: produto perdido ou doado sai dos prontos, e massa que deu errado tira os ingredientes da receita. Apagar um registro devolve ao estoque. Não conta como venda. O custo dos ingredientes (e embalagem, no caso de produto pronto) entra como gasto e diminui o lucro em Resultados. Perdas e doações aparecem separadas.</p>
+      </div>
+      <div class="fin-card"><div class="fin-row" style="justify-content:space-between"><h3 style="margin:0">Registradas no mês</h3><label>Mês<input type="month" data-k="mes" value="${UI.perdaMes}"></label></div><div data-k="lista"></div></div></div>`));
+    const $ = (k) => root.querySelector(`[data-k="${k}"]`);
+    const ehMassa = () => $('tipo').value === 'massa';
+    function itens() {
+      const massa = ehMassa();
+      $('itlab').textContent = massa ? 'Receita' : 'Produto';
+      $('qlab').textContent = massa ? 'Quantas receitas?' : 'Quantas unidades?';
+      $('estlab').textContent = massa ? 'Tirar os ingredientes da receita do estoque' : 'Tirar do estoque de produtos prontos';
+      const lista = massa ? recs : ps;
+      $('item').innerHTML = lista.length ? lista.map((x, i) => `<option value="${i}">${esc(x.nome)}</option>`).join('') : '<option value="">Nenhuma receita cadastrada</option>';
+      prev();
+    }
+    function calc() {
+      const i = $('item').value; if (i === '') return null;
+      const q = Math.max(0, num($('qtd').value));
+      if (ehMassa()) { const r = recs[i]; return r && { id: r.id, nome: r.nome, q, unid: q === 1 ? 'receita' : 'receitas', custo: q * custoRec(r.id) }; }
+      const p = ps[i]; return p && { id: p.id, nome: p.nome, q, unid: q === 1 ? 'un' : 'un', custo: q * num(p.custoUnit), local: p.local };
+    }
+    function prev() { const c = calc(); $('prev').textContent = c ? 'Custo: ' + fmt(c.custo) : ''; }
+    $('tipo').onchange = itens; $('item').onchange = prev; $('qtd').oninput = prev;
+    $('qtd').onfocus = () => $('qtd').select();
+    $('data').onchange = (e) => { UI.perdaData = e.target.value || hoje(); };
+    $('mes').onchange = (e) => { UI.perdaMes = e.target.value || mesDe(hoje()); lista(); };
+    $('add').onclick = async () => {
+      const c = calc(); if (!c) return alertar($('add'), 'Escolha o item');
+      if (!(c.q > 0)) return alertar($('add'), 'Coloque a quantidade');
+      const reg = { id: uid(), data: $('data').value || hoje(), tipo: $('tipo').value, itemId: c.id, nome: c.nome, qtd: c.q, unid: ehMassa() ? 'receita' : 'un', custo: Math.round(c.custo * 100) / 100, obs: $('obs').value.trim() };
+      if ($('est').checked) {
+        try {
+          if (ehMassa() && typeof App.baixaIngredientes === 'function') { reg.ingredientes = await App.baixaIngredientes(c.id, c.q); }
+          else if (!ehMassa() && !c.local && typeof App.baixaPronto === 'function') { await App.baixaPronto(c.id, c.q); reg.estoque = true; }
+        } catch (e) { /* estoque é opcional */ }
+      }
+      S.perdas.push(reg); await salvar('perdas');
+      $('qtd').value = 1; $('obs').value = ''; UI.perdaMes = mesDe(reg.data); $('mes').value = UI.perdaMes; prev(); atualizar();
+      alertar($('add'), 'Registrado ✓');
+    };
+    function lista() {
+      const xs = S.perdas.filter((x) => mesDe(x.data) === UI.perdaMes).sort((a, b) => a.data.localeCompare(b.data));
+      const tot = (f) => xs.filter(f).reduce((a, x) => a + num(x.custo), 0);
+      const perd = tot((x) => !(TIPOS_PERDA[x.tipo] || {}).doacao), doa = tot((x) => (TIPOS_PERDA[x.tipo] || {}).doacao);
+      const qt = (x) => x.unid === 'receita' ? String(x.qtd).replace('.', ',') + (x.qtd === 1 ? ' receita' : ' receitas') : x.qtd + ' un';
+      $('lista').innerHTML = xs.length ? `<div class="fin-kpis" style="margin:10px 0">${['massa', 'produto', 'brinde', 'doacao'].map((t) => `<div class="fin-kpi"><span>${esc(nomeTipo(t))}</span><b>${fmt(tot((x) => x.tipo === t))}</b></div>`).join('')}</div>
+        <table><tr><th>Data</th><th>O quê</th><th class="n">Qtd</th><th class="n">Custo</th><th></th></tr>
+        ${xs.map((x) => `<tr><td>${dataBR(x.data).slice(0, 5)}</td><td>${esc(x.nome)}<br><small class="fin-note">${esc(nomeTipo(x.tipo))}${x.obs ? ' · ' + esc(x.obs) : ''}</small></td><td class="n">${qt(x)}</td><td class="n">${fmt(num(x.custo))}</td><td class="n"><button class="fin-x" data-del="${x.id}" title="Apagar">✕</button></td></tr>`).join('')}
+        <tr class="fin-tot"><td colspan="3">Perdas no mês</td><td class="n">${fmt(perd)}</td><td></td></tr>
+        <tr class="fin-tot"><td colspan="3">Brindes e doações no mês</td><td class="n">${fmt(doa)}</td><td></td></tr></table>`
+        : '<p class="fin-empty">Nada registrado neste mês.</p>';
+      $('lista').querySelectorAll('[data-del]').forEach((b) => b.onclick = async () => {
+        if (b.dataset.confirm !== '1') { b.dataset.confirm = '1'; b.textContent = 'Apagar?'; setTimeout(() => { b.dataset.confirm = ''; b.textContent = '✕'; }, 3000); return; }
+        const x = S.perdas.find((y) => y.id === b.dataset.del);
+        if (x && x.estoque && typeof App.baixaPronto === 'function') { try { await App.baixaPronto(x.itemId, -x.qtd); } catch (e) { /* ignora */ } }
+        if (x && x.ingredientes && typeof App.devolveIngredientes === 'function') { try { await App.devolveIngredientes(x.ingredientes); } catch (e) { /* ignora */ } }
+        S.perdas = S.perdas.filter((y) => y.id !== b.dataset.del); await salvar('perdas'); atualizar();
+      });
+    }
+    itens(); lista();
+    const sig = JSON.stringify([ps.map((p) => [p.id, p.nome, p.custoUnit]), recs.map((r) => [r.id, r.nome])]);
+    return () => {
+      const recs2 = (() => { try { return Object.entries(App.receitas() || {}).map(([id, x]) => [id, x.nome]).sort((a, b) => a[1].localeCompare(b[1])); } catch (e) { return []; } })();
+      if (JSON.stringify([produtos().map((p) => [p.id, p.nome, p.custoUnit]), recs2]) !== sig) return renderPerdas(root);
+      lista();
+    };
+  }
 
   // ---------- aba Despesas ----------
   function renderDespesas(root) {
@@ -360,9 +460,9 @@
       const p = periodo(UI.periodoTipo, UI.periodoRef); const r = resultado(p.ini, p.fim);
       $('tit').textContent = 'Resultado – ' + p.nome;
       $('kpis').innerHTML = `<div class="fin-kpis">${kpi('Vendeu', fmt(r.faturamento))}${kpi('Unidades vendidas', r.qtd.toLocaleString('pt-BR'))}
-        ${kpi('Custo dos produtos', fmt(r.custo))}${kpi('Despesas (fixas + variáveis)', fmt(r.despesas))}${kpi('Taxas de cartão', fmt(r.taxas))}
+        ${kpi('Custo dos produtos', fmt(r.custo))}${kpi('Despesas (fixas + variáveis)', fmt(r.despesas))}${kpi('Taxas de cartão', fmt(r.taxas))}${kpi('Perdas', fmt(r.perdas))}${kpi('Brindes e doações', fmt(r.doacoes))}
         ${kpi('Lucro final', fmt(r.lucro), 'big' + (r.lucro < 0 ? ' neg' : ''))}</div>
-        <p class="fin-note">Despesas fixas do período: ${fmt(r.fixas)}${UI.periodoTipo !== 'mes' ? ' (parte proporcional aos dias de trabalho)' : ''}. Variáveis: ${fmt(r.variaveis)}.</p>`;
+        <p class="fin-note">Despesas fixas do período: ${fmt(r.fixas)}${UI.periodoTipo !== 'mes' ? ' (parte proporcional aos dias de trabalho)' : ''}. Variáveis: ${fmt(r.variaveis)}.${r.perdas || r.doacoes ? ' Perdas e doações: ' + Object.entries(r.porTipoPerda).map(([t, v]) => esc(nomeTipo(t)) + ' ' + fmt(v)).join(', ') + ' (custo dos ingredientes, já descontado do lucro).' : ''}</p>`;
       const pp = Object.entries(r.porProduto).sort((a, b) => b[1].total - a[1].total);
       $('prods').innerHTML = pp.length ? `<h3>Por produto</h3><table><tr><th>Produto</th><th class="n">Qtd</th><th class="n">Vendido</th><th class="n">Lucro bruto</th></tr>
         ${pp.map(([n, x]) => `<tr><td>${esc(n)}</td><td class="n">${x.qtd}</td><td class="n">${fmt(x.total)}</td><td class="n">${fmt(x.lucro)}</td></tr>`).join('')}</table>
@@ -395,6 +495,7 @@
   // ---------- registro ----------
   const ABAS = [
     { id: 'vendas', titulo: 'Vendas', fn: renderVendas },
+    { id: 'perdas', titulo: 'Perdas e doações', fn: renderPerdas },
     { id: 'despesas', titulo: 'Despesas', fn: renderDespesas },
     { id: 'resultados', titulo: 'Resultados e metas', fn: renderResultados },
   ];
@@ -424,7 +525,7 @@
   window.EmelyFinanceiro = API;
   if (typeof App.registerTab === 'function') API.abas.forEach((a) => App.registerTab(a));
   window.addEventListener('hashchange', async () => {
-    if (S.ok && ['#despesas', '#resultados', '#vendas'].includes(location.hash)) { await carregarParametros(); atualizar(); }
+    if (S.ok && ['#despesas', '#resultados', '#vendas', '#perdas'].includes(location.hash)) { await carregarParametros(); atualizar(); }
   });
   if (typeof App.onChange === 'function') App.onChange(async () => { if (S.ok) { await carregarParametros(); atualizar(); } });
 })();
