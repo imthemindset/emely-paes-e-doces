@@ -23,6 +23,9 @@
   let P = structuredClone(PADRAO), PR = {}, el = null;
 
   const minPadrao = r => /p[aã]o/i.test(r.nome || '') ? 180 : /cuca/i.test(r.nome || '') ? 120 : 60;
+  /* taxa de venda: média das taxas por forma de pagamento (Configurações), pesada pelas vendas já registradas */
+  const taxaInfo = () => { try { const f = window.EmelyFinanceiro; if (f && f.taxaMedia) return f.taxaMedia(); } catch (e) {} return { pct: num(P.taxas), base: 'padrão' }; };
+  const taxas = () => taxaInfo().pct;
   const fixoTotal = () => P.fixos.reduce((s, f) => s + num(f.v), 0);
   const valorHora = () => num(P.horas) > 0 ? num(P.prolabore) / num(P.horas) : 0;
   const fixoHora = () => num(P.horas) > 0 ? fixoTotal() / num(P.horas) : 0;
@@ -39,10 +42,10 @@
     const mo = min / 60 * valorHora() / rend;
     const fx = min / 60 * fixoHora() / rend;
     const custo = ing + emb + mo + fx;
-    const div = 1 - num(P.margem) / 100 - num(P.taxas) / 100;
+    const div = 1 - num(P.margem) / 100 - taxas() / 100;
     const sugerido = div > 0 ? custo / div : NaN;
     const atual = pr.preco != null && pr.preco !== '' ? num(pr.preco) : null;
-    const lucroAtual = atual != null ? atual * (1 - num(P.taxas) / 100) - custo : null;
+    const lucroAtual = atual != null ? atual * (1 - taxas() / 100) - custo : null;
     const antigo = custoIng * 1.25 * 3 / rend + emb;
     return { rend, min, minSup: pr.min == null || pr.min === '', ing, emb, mo, fx, custo, direto: ing + emb, sugerido, atual, lucroAtual, antigo, div };
   }
@@ -55,7 +58,7 @@
       '• Ingredientes (+' + nf(num(P.perdas)) + '% de perdas): ' + brl(c.ing) + '\n• Embalagem: ' + brl(c.emb) + '\n' +
       '• Seu trabalho (' + nf(c.min) + ' min por receita): ' + brl(c.mo) + '\n• Contas fixas do mês: ' + brl(c.fx) + '\n' +
       '= Custo total: ' + brl(c.custo) + '\n' +
-      '• Taxas (' + nf(num(P.taxas), 1) + '%): ' + brl(c.div > 0 ? c.sugerido * num(P.taxas) / 100 : 0) + '\n• Lucro (' + nf(num(P.margem), 1) + '%): ' + brl(c.div > 0 ? c.sugerido * num(P.margem) / 100 : 0) + '\n\n' +
+      '• Taxas de cartão (' + nf(taxas(), 1) + '%, média ' + taxaInfo().base + '): ' + brl(c.div > 0 ? c.sugerido * taxas() / 100 : 0) + '\n• Lucro (' + nf(num(P.margem), 1) + '%): ' + brl(c.div > 0 ? c.sugerido * num(P.margem) / 100 : 0) + '\n\n' +
       'Pelo método antigo da planilha daria ' + brl(c.antigo) + '.\n\nSua hora, contas do mês, margem e taxas ficam na engrenagem ⚙️ (Configurações).';
     return `<div class="kpis" style="margin-top:14px">
       <span>Custo para fazer 1 un <b>${brl(c.direto)}</b></span>
@@ -87,7 +90,6 @@
             ${f('prolabore', 'Quanto quer tirar por mês (R$)')}
             ${f('horas', 'Horas de produção por mês')}
             ${f('margem', 'Margem de lucro (% do preço)')}
-            ${f('taxas', 'Taxas de cartão/app (%)')}
             ${f('perdas', 'Perdas de ingredientes (%)')}
           </div>
           <div class="kpis" id="pz-res" style="margin-top:14px"></div>

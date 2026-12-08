@@ -564,7 +564,7 @@
         </div>
         <div style="margin-top:12px"><span class="fin-note">Dias de trabalho${info('Usados para dividir as contas do mês por dia e para calcular quanto vender por dia.')}</span><br><span data-k="dias"></span></div>
       </div>
-      <div class="fin-card"><h3 style="margin-top:0">Taxas por forma de pagamento${info('Coloque as taxas da sua maquininha. Vale para as próximas vendas.')}</h3><div data-k="taxas"></div></div></div>`));
+      <div class="fin-card"><h3 style="margin-top:0">Taxas por forma de pagamento${info('Coloque as taxas da sua maquininha. Vale para as próximas vendas.\n\nO preço sugerido das receitas usa a média dessas taxas, pesada pelo jeito que os clientes costumam pagar (pelas vendas registradas). Sem vendas ainda, usa a média simples.')}</h3><div data-k="taxas"></div></div></div>`));
     const $ = (k) => root.querySelector(`[data-k="${k}"]`);
     $('mtipo').onchange = async (e) => { S.config.meta.tipo = e.target.value; await salvar('config'); atualizar(); };
     $('mval').onchange = async (e) => { S.config.meta.valor = num(e.target.value); await salvar('config'); atualizar(); };
@@ -579,7 +579,7 @@
         S.config.diasTrabalho = sel; await salvar('config'); atualizar();
       });
       $('taxas').innerHTML = `<div class="fin-row">${Object.entries(S.config.taxas).map(([f, t]) => `<label>${esc(f)} (%)<input data-tx="${esc(f)}" value="${String(+(t * 100).toFixed(2)).replace('.', ',')}" inputmode="decimal" style="width:90px"></label>`).join('')}</div>`;
-      $('taxas').querySelectorAll('[data-tx]').forEach((el) => el.onchange = async () => { S.config.taxas[el.dataset.tx] = num(el.value) / 100; await salvar('config'); atualizar(); });
+      $('taxas').querySelectorAll('[data-tx]').forEach((el) => el.onchange = async () => { S.config.taxas[el.dataset.tx] = num(el.value) / 100; await salvar('config'); atualizar(); if (App.refresh) App.refresh(); });
     }
     desenhar();
     return desenhar;
@@ -592,6 +592,7 @@
     { id: 'resultados', titulo: 'Resultados e metas', fn: renderResultados },
   ];
   const pronto = carregar();
+  pronto.then(() => { if (App.refresh) App.refresh(); });
   function montar(aba) {
     return (container) => {
       css();
@@ -614,6 +615,14 @@
     };
   }
   const API = { abas: ABAS.map((a) => ({ id: a.id, titulo: a.titulo, render: montar(a) })), pronto, resultado, meta, estado: S,
+    taxaMedia() {
+      if (!S.ok) return { pct: 0, base: 'ainda carregando' };
+      let tot = 0, tx = 0;
+      for (const v of S.vendas) { const t = totalVenda(v); tot += t; tx += t * (v.taxa || 0); }
+      if (tot > 0) return { pct: tx / tot * 100, base: 'pelas formas de pagamento das vendas registradas' };
+      const ts = Object.values(S.config.taxas).map(Number).filter(Number.isFinite);
+      return { pct: ts.length ? ts.reduce((a, b) => a + b, 0) / ts.length * 100 : 0, base: 'simples das formas de pagamento, porque ainda não há vendas' };
+    },
     recarregar: async () => { if (S.ok) { await carregarParametros(); atualizar(); } } };
   { const c = document.getElementById('cfg-fin'); if (c) montar({ id: 'config', fn: renderConfig })(c); }
   window.EmelyFinanceiro = API;

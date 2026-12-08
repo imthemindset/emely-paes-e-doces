@@ -152,8 +152,8 @@ window.EMELY_INFO=t=>'<button type="button" class="fin-i" data-info="'+String(t)
 document.addEventListener('click',e=>{const b=e.target.closest('.fin-i');if(!b)return;e.preventDefault();e.stopPropagation();EMELY_DIALOGO({titulo:'Como funciona',texto:b.dataset.info})},true);
 window.EMELY_CONFIRMAR=async(titulo,texto,sim='Confirmar',cls='')=>(await EMELY_DIALOGO({titulo,texto,botoes:[{t:'Cancelar',v:false,cls:'ghost'},{t:sim,v:true,cls}]})).botao===true;
 </script>
-<script src="dados-iniciais.js?v=20261208k"></script>
-<script src="armazenamento.js?v=20261208k"></script>
+<script src="dados-iniciais.js?v=20261208l"></script>
+<script src="armazenamento.js?v=20261208l"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -358,8 +358,8 @@ const timer=setTimeout(()=>msg('Carregando os dados… a conexão está lenta.')
 })();
 }
 </script>
-<script src="precificacao.js?v=20261208k" onerror="this.remove()"></script>
-<script src="financeiro.js?v=20261208k" onerror="this.remove()"></script>
+<script src="precificacao.js?v=20261208l" onerror="this.remove()"></script>
+<script src="financeiro.js?v=20261208l" onerror="this.remove()"></script>
 <script>
 (()=>{const B=window.EMELY_BACKUP,$=s=>document.querySelector(s);if(!B){$('#backup').hidden=true;return}
 const info=()=>{const u=localStorage.getItem('emely-ultimo-backup');$('#bk-info').textContent=u?'Última cópia baixada: '+new Date(u).toLocaleDateString('pt-BR'):'Você ainda não baixou nenhuma cópia.'};info();
