@@ -178,6 +178,7 @@
   .fin-prod small{color:#8c6f5c}
   .fin-qty{display:flex;align-items:center;gap:4px}.fin-qty input{width:64px;text-align:center}
   .fin-qty button{width:40px;height:40px;padding:0;font-size:1.2rem}
+  .fin-i{display:inline-grid;place-items:center;width:22px;height:22px;padding:0!important;margin-left:6px;border-radius:50%!important;border:1.5px solid #a8661f!important;color:#a8661f!important;background:transparent!important;font:italic 700 13px/1 Georgia,serif!important;vertical-align:middle;cursor:pointer}
   .fin-pv{margin-right:6px}.fin-pv input{width:84px;text-align:right}
   @media (max-width:480px){.fin-prod{grid-template-columns:1fr}.fin-qty{justify-content:flex-end}}
   .fin table{width:100%;border-collapse:collapse;font-size:.92rem}
@@ -199,6 +200,12 @@
   .fin-empty{color:#8c6f5c;padding:8px 0}
   @media (max-width:560px){.fin-hide-sm{display:none}}
   `;
+  const info = (texto) => `<button type="button" class="fin-i" data-info="${esc(texto)}" aria-label="Mais informações">i</button>`;
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('.fin-i'); if (!b) return; e.preventDefault(); e.stopPropagation();
+    if (typeof window.EMELY_DIALOGO === 'function') window.EMELY_DIALOGO({ titulo: 'Como funciona', texto: b.dataset.info });
+    else window.alert(b.dataset.info);
+  }, true);
   function css() { if (!document.getElementById('fin-css')) { const s = document.createElement('style'); s.id = 'fin-css'; s.textContent = CSS; document.head.appendChild(s); } }
 
   // ---------- perdas e doações ----------
@@ -228,11 +235,11 @@
           <label>Data<input type="date" data-k="data" value="${UI.vendaData}"></label>
           <label>Pagamento<select data-k="pag">${formas.map((f) => `<option>${esc(f)}</option>`).join('')}</select></label>
         </div>
-        <h3>Quantas de cada?</h3>
-        <div data-k="prods">${ps.map((p, i) => `<div class="fin-prod"><div><b>${esc(p.nome)}</b><br><small>Custo para fazer 1 unidade: <b>${fmt(p.custoUnit)}</b>${p.semPreco ? '' : ` • ${p.ehSugerido ? 'preço sugerido' : 'preço da tabela'}: ${fmt(p.preco)}`}${estoque[p.id] && estoque[p.id].q > 0 ? ` • ${estoque[p.id].q} prontos` : ''}<br><span data-lu="${i}"></span></small></div>
+        <h3>Quantas de cada?${info('"Vendi por" já vem com o preço da aba Precificação. Se cobrou outro valor, troque ali; vale só para esta venda.\n\nCusto/un é quanto se gasta em ingredientes e embalagem para fazer 1 unidade. "Sobra" é o valor de venda menos esse custo, antes da taxa de cartão e das contas do mês.\n\nAo registrar, as unidades saem do estoque de prontos. Apagar uma venda devolve as unidades ao estoque. Numa venda já registrada, toque no total da lista para mudar o valor.')}</h3>
+        <div data-k="prods">${ps.map((p, i) => `<div class="fin-prod"><div><b>${esc(p.nome)}</b><br><small>Custo ${fmt(p.custoUnit)}/un${estoque[p.id] && estoque[p.id].q > 0 ? ` • ${estoque[p.id].q} prontos` : ''} • <span data-lu="${i}"></span></small></div>
           <div class="fin-qty"><label class="fin-pv">Vendi por (R$ cada)<input data-pv="${i}" value="${p.preco ? p.preco.toFixed(2).replace('.', ',') : ''}" inputmode="decimal" placeholder="0,00"></label><button data-m="-1" data-i="${i}" aria-label="menos">−</button><input data-q="${i}" inputmode="numeric" value="0"><button data-m="1" data-i="${i}" aria-label="mais">+</button></div></div>`).join('')}</div>
         <div class="fin-row" style="justify-content:space-between;margin-top:12px"><span data-k="prev">Total: ${fmt(0)}</span><button class="fin-pri" data-k="add">Registrar venda</button></div>
-        <p class="fin-note">"Vendi por" já vem com o preço da Precificação. Se cobrou outro valor, troque ali; vale só para esta venda. O custo é o que gasta para fazer 1 unidade (ingredientes e embalagem): se "Vendi por" for maior que o custo, sobra dinheiro. Numa venda já registrada, toque no total da lista para mudar. O preço e o custo são guardados no momento da venda. Ao registrar, as unidades saem do estoque de prontos. Apagar uma venda devolve as unidades ao estoque.</p>
+
       </div>
       <div class="fin-card"><h3 data-k="tit"></h3><div data-k="lista"></div></div></div>`);
     root.appendChild(box);
@@ -243,8 +250,8 @@
       const pv = pvs(), q = qs(); let t = 0, l = 0;
       q.forEach((x, i) => { t += x * pv[i]; l += x * (pv[i] - ps[i].custoUnit); });
       root.querySelectorAll('[data-lu]').forEach((el) => { const i = +el.dataset.lu, lu = pv[i] - ps[i].custoUnit;
-        el.innerHTML = pv[i] > 0 ? `Vendendo por ${fmt(pv[i])}, sobram <b style="color:${lu < 0 ? '#b0412e' : '#3f7a2a'}">${fmt(lu)}</b> por unidade${lu < 0 ? ' (prejuízo)' : ''}` : ''; });
-      $('prev').innerHTML = `Total da venda: <b>${fmt(t)}</b>` + (t > 0 ? `<br><small class="fin-note">Sobra depois do custo: ${fmt(l)} (antes de taxa de cartão e contas do mês)</small>` : '');
+        el.innerHTML = pv[i] > 0 ? `${lu < 0 ? 'prejuízo' : 'sobra'} <b style="color:${lu < 0 ? '#b0412e' : '#3f7a2a'}">${fmt(Math.abs(lu))}</b>/un` : ''; });
+      $('prev').innerHTML = `Total: <b>${fmt(t)}</b>` + (t > 0 ? ` <small class="fin-note">· sobra ${fmt(l)}</small>` : '');
     };
     root.querySelectorAll('[data-m]').forEach((b) => b.onclick = () => { const el = root.querySelector(`[data-q="${b.dataset.i}"]`); el.value = Math.max(0, Math.round(num(el.value)) + Number(b.dataset.m)); prev(); });
     root.querySelectorAll('[data-q]').forEach((el) => { el.oninput = prev; el.onfocus = () => el.select(); });
@@ -277,7 +284,7 @@
       $('lista').innerHTML = vs.length ? `<table><tr><th>Produto</th><th class="n">Qtd</th><th class="n">Total</th><th class="fin-hide-sm">Pagamento</th><th></th></tr>
         ${vs.map((v) => `<tr><td>${esc(v.nome)}</td><td class="n">${v.qtd}</td><td class="n"><input data-vf="${v.id}" value="${totalVenda(v).toFixed(2).replace('.', ',')}" inputmode="decimal" aria-label="Valor da venda" title="Toque para mudar o valor" style="width:92px;text-align:right;padding:5px 6px"></td><td class="fin-hide-sm">${esc(v.pagamento)}</td><td class="n"><button class="fin-x" data-del="${v.id}" title="Apagar">✕</button></td></tr>`).join('')}
         <tr class="fin-tot"><td>Total do dia</td><td class="n">${r.qtd}</td><td class="n">${fmt(r.faturamento)}</td><td colspan="2"></td></tr></table>
-        <p class="fin-note">Lucro do dia: <b>${fmt(r.lucro)}</b> (já descontando custo, taxas, despesas do dia, perdas e doações do dia e a parte das despesas fixas que cabe a este dia: ${fmt(r.fixasRateio)}).</p>`
+        <p class="fin-note">Lucro do dia: <b>${fmt(r.lucro)}</b>${info('Lucro do dia = vendas − custo dos produtos − taxas de cartão − despesas e perdas do dia − a parte das contas do mês que cabe a este dia (' + fmt(r.fixasRateio) + ').')}</p>`
         : '<p class="fin-empty">Nenhuma venda registrada neste dia.</p>';
       $('lista').querySelectorAll('[data-vf]').forEach((el) => { el.onfocus = () => el.select(); el.onchange = async () => {
         const v = S.vendas.find((x) => x.id === el.dataset.vf); if (!v) return;
