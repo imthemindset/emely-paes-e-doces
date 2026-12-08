@@ -177,6 +177,8 @@
   .fin-prod small{color:#8c6f5c}
   .fin-qty{display:flex;align-items:center;gap:4px}.fin-qty input{width:64px;text-align:center}
   .fin-qty button{width:40px;height:40px;padding:0;font-size:1.2rem}
+  .fin-pv{margin-right:6px}.fin-pv input{width:84px;text-align:right}
+  @media (max-width:480px){.fin-prod{grid-template-columns:1fr}.fin-qty{justify-content:flex-end}}
   .fin table{width:100%;border-collapse:collapse;font-size:.92rem}
   .fin th{text-align:left;font-weight:600;color:#7a5a45;border-bottom:1px solid #ecdccd;padding:6px 4px}
   .fin td{padding:6px 4px;border-bottom:1px solid #f4ebe2;vertical-align:middle}
@@ -224,34 +226,32 @@
         <div class="fin-row">
           <label>Data<input type="date" data-k="data" value="${UI.vendaData}"></label>
           <label>Pagamento<select data-k="pag">${formas.map((f) => `<option>${esc(f)}</option>`).join('')}</select></label>
-          <label>Valor final cobrado (R$)<input data-k="final" inputmode="decimal" placeholder="0,00" style="width:130px"></label>
         </div>
         <h3>Quantas de cada?</h3>
-        <div data-k="prods">${ps.map((p, i) => `<div class="fin-prod"><div><b>${esc(p.nome)}</b><br><small>${p.semPreco ? `preço <input data-pr="${i}" value="${String(p.preco || '').replace('.', ',')}" inputmode="decimal" style="width:80px;padding:4px 6px;font-size:.9rem"> (até a Precificação definir)` : fmt(p.preco)} • custo ${fmt(p.custoUnit)} por unid.${estoque[p.id] ? ` • <b>${estoque[p.id].q} prontos</b>` : ''}</small></div>
-          <div class="fin-qty"><button data-m="-1" data-i="${i}" aria-label="menos">−</button><input data-q="${i}" inputmode="numeric" value="0"><button data-m="1" data-i="${i}" aria-label="mais">+</button></div></div>`).join('')}</div>
+        <div data-k="prods">${ps.map((p, i) => `<div class="fin-prod"><div><b>${esc(p.nome)}</b><br><small>${p.semPreco ? 'sem preço na Precificação' : 'preço normal ' + fmt(p.preco)} • custo ${fmt(p.custoUnit)} por unid.${estoque[p.id] ? ` • <b>${estoque[p.id].q} prontos</b>` : ''}</small></div>
+          <div class="fin-qty"><label class="fin-pv">R$ cada<input data-pv="${i}" value="${p.preco ? p.preco.toFixed(2).replace('.', ',') : ''}" inputmode="decimal" placeholder="0,00"></label><button data-m="-1" data-i="${i}" aria-label="menos">−</button><input data-q="${i}" inputmode="numeric" value="0"><button data-m="1" data-i="${i}" aria-label="mais">+</button></div></div>`).join('')}</div>
         <div class="fin-row" style="justify-content:space-between;margin-top:12px"><span data-k="prev">Total: ${fmt(0)}</span><button class="fin-pri" data-k="add">Registrar venda</button></div>
-        <p class="fin-note">Valor final: deixe em branco para cobrar o total normal, ou coloque quanto foi cobrado de verdade (com desconto, arredondado ou preço combinado). Numa venda já registrada, toque no valor da lista para mudar. O preço e o custo são guardados no momento da venda. Ao registrar, as unidades saem do estoque de prontos. Apagar uma venda devolve as unidades ao estoque.</p>
+        <p class="fin-note">"R$ cada" já vem com o preço normal. Se cobrou diferente (desconto, arredondado ou preço combinado), troque o valor só daquele produto; vale só para esta venda. Numa venda já registrada, toque no total da lista para mudar. O preço e o custo são guardados no momento da venda. Ao registrar, as unidades saem do estoque de prontos. Apagar uma venda devolve as unidades ao estoque.</p>
       </div>
       <div class="fin-card"><h3 data-k="tit"></h3><div data-k="lista"></div></div></div>`);
     root.appendChild(box);
     const $ = (k) => root.querySelector(`[data-k="${k}"]`);
     const qs = () => [...root.querySelectorAll('[data-q]')].map((el) => Math.max(0, Math.round(num(el.value))));
-    const bruto = () => qs().reduce((a, q, i) => a + q * ps[i].preco, 0);
-    const finalDig = () => { const t = String($('final').value).trim(); return t === '' ? null : Math.max(0, num(t)); };
-    const prev = () => { const b = bruto(), f = finalDig(); $('final').placeholder = String(b.toFixed(2)).replace('.', ',');
-      $('prev').innerHTML = f === null || Math.abs(f - b) < 0.005 ? 'Total: ' + fmt(b) : 'Total: <s>' + fmt(b) + '</s> <b>' + fmt(f) + '</b> (' + (f < b ? 'desconto ' + fmt(b - f) : 'acréscimo ' + fmt(f - b)) + ')'; };
+    const pvs = () => [...root.querySelectorAll('[data-pv]')].map((el) => Math.max(0, num(el.value)));
+    const prev = () => { const pv = pvs(); const t = qs().reduce((a, q, i) => a + q * pv[i], 0); $('prev').textContent = 'Total: ' + fmt(t); };
     root.querySelectorAll('[data-m]').forEach((b) => b.onclick = () => { const el = root.querySelector(`[data-q="${b.dataset.i}"]`); el.value = Math.max(0, Math.round(num(el.value)) + Number(b.dataset.m)); prev(); });
     root.querySelectorAll('[data-q]').forEach((el) => { el.oninput = prev; el.onfocus = () => el.select(); });
-    $('final').oninput = prev; $('final').onfocus = () => $('final').select();
-    root.querySelectorAll('[data-pr]').forEach((el) => el.onchange = async () => { const p = ps[el.dataset.pr]; p.preco = num(el.value); S.config.precos = Object.assign({}, S.config.precos, { [p.id]: p.preco }); await salvar('config'); prev(); });
+    root.querySelectorAll('[data-pv]').forEach((el) => { el.oninput = prev; el.onfocus = () => el.select();
+      // produto sem preço na Precificação: o valor digitado fica guardado como preço dele
+      el.onchange = async () => { const p = ps[el.dataset.pv]; if (!p.semPreco) return; p.preco = num(el.value); S.config.precos = Object.assign({}, S.config.precos, { [p.id]: p.preco }); await salvar('config'); }; });
     $('data').onchange = (e) => { UI.vendaData = e.target.value || hoje(); lista(); };
     $('add').onclick = async () => {
       const q = qs(); if (!q.some((x) => x > 0)) { alertar($('add'), 'Coloque a quantidade de pelo menos um produto'); return; }
-      if (q.some((x, i) => x > 0 && !(ps[i].preco > 0))) { alertar($('add'), 'Defina o preço do produto'); return; }
+      const pv = pvs();
+      if (q.some((x, i) => x > 0 && !(pv[i] > 0))) { alertar($('add'), 'Coloque o valor de cada produto'); return; }
       const pag = $('pag').value, taxa = S.config.taxas[pag] || 0;
-      const bruto = q.reduce((a, x, i) => a + x * ps[i].preco, 0); const fd = finalDig(); const desc = fd === null ? 0 : bruto - fd;
-      q.forEach((x, i) => { if (x > 0) { const p = ps[i]; const tot = x * p.preco;
-        S.vendas.push({ id: uid(), data: UI.vendaData, produtoId: p.id, nome: p.nome, qtd: x, preco: p.preco, custoUnit: p.custoUnit, pagamento: pag, taxa, desconto: bruto ? desc * tot / bruto : 0 }); } });
+      q.forEach((x, i) => { if (x > 0) { const p = ps[i];
+        S.vendas.push({ id: uid(), data: UI.vendaData, produtoId: p.id, nome: p.nome, qtd: x, preco: pv[i], precoNormal: p.preco, custoUnit: p.custoUnit, pagamento: pag, taxa, desconto: 0 }); } });
       await salvar('vendas');
       if (typeof App.baixaPronto === 'function') {
         for (let i = 0; i < q.length; i++) if (q[i] > 0 && !ps[i].local) {
@@ -259,7 +259,7 @@
         }
         await salvar('vendas');
       }
-      root.querySelectorAll('[data-q]').forEach((el) => el.value = 0); $('final').value = ''; prev(); atualizar();
+      root.querySelectorAll('[data-q]').forEach((el) => el.value = 0); root.querySelectorAll('[data-pv]').forEach((el) => { const p = ps[el.dataset.pv]; el.value = p.preco ? p.preco.toFixed(2).replace('.', ',') : ''; }); prev(); atualizar();
       alertar($('add'), 'Venda registrada ✓');
     };
     function lista() {
