@@ -75,10 +75,11 @@ dialog.dlg{border:0;border-radius:16px;padding:22px;width:min(420px,calc(100vw -
 dialog.dlg::backdrop{background:rgba(20,12,8,.55)}dialog.dlg h3{margin:0 0 8px}dialog.dlg p{margin:0 0 10px;white-space:pre-line}
 dialog.dlg select{font:inherit;width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--field);color:var(--ink);margin:4px 0 6px}
 dialog.dlg .bar{justify-content:flex-end;margin-top:14px}
+.topo{display:flex;align-items:center;justify-content:space-between;gap:12px}.cfg-btn{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;border:1px solid var(--line);text-decoration:none;font-size:22px;flex:none;background:var(--card)}.cfg-btn.on{outline:2px solid var(--car)}.cfg-card{border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:18px}
 .fin-i{display:inline-grid;place-items:center;width:22px;height:22px;padding:0;margin-left:6px;border-radius:50%;border:1.5px solid var(--car);color:var(--car);background:transparent;font:italic 700 13px/1 Georgia,serif;vertical-align:middle;cursor:pointer;flex:none}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
 <header class="band">
-<h1>Emely Pães e Doces</h1>
+<div class="topo"><h1>Emely Pães e Doces</h1><a href="#config" class="cfg-btn" id="cfg-btn" aria-label="Configurações" title="Configurações">⚙️</a></div>
 <p class="sub">Produção, estoque, preços, vendas e despesas num lugar só. Tudo que você muda aqui fica salvo.</p>
 <nav><a href="#producao" data-v="producao">Produção</a><a href="#receitas" data-v="receitas">Receitas</a><a href="#ingredientes" data-v="ingredientes">Ingredientes</a></nav>
 <div id="msg" class="banner" hidden></div>
@@ -118,13 +119,20 @@ dialog.dlg .bar{justify-content:flex-end;margin-top:14px}
 <div class="scroll"><table class="stack ingt"><thead><tr><th>Ingrediente</th><th>Embalagem</th><th>Unidade</th><th>Preço (R$)</th><th class="num">R$ por kg/L/un</th><th>Estoque</th><th>Mínimo</th><th></th><th></th></tr></thead><tbody id="ings"></tbody></table></div>
 <p class="note" id="isave"></p>
 </section>
-</main>
-<section id="backup" class="band">
+<section id="v-config" class="band" hidden>
+<h2>Configurações</h2>
+<p class="sub">Tudo o que vale para o app inteiro: sua hora, contas do mês, margem, taxas, meta e cópia de segurança.</p>
+<div class="cfg-card"><h3 style="margin-top:0">Preço dos produtos</h3><div id="pz-params"></div></div>
+<div id="cfg-fin"></div>
+<div id="backup" class="cfg-card">
 <h3>Conta e cópia de segurança<button type="button" class="fin-i" data-info="Os dados ficam guardados na nuvem e aparecem iguais em qualquer celular ou computador em que você entrar. Mesmo assim, baixe uma cópia de vez em quando e guarde no Google Drive ou WhatsApp." aria-label="Mais informações">i</button></h3>
 <p class="sub" id="bk-conta"></p>
 <div class="bar"><button class="btn" id="bk-baixar">Baixar cópia</button><button class="btn ghost" id="bk-rest">Restaurar uma cópia</button><button class="btn ghost" id="bk-sair" hidden>Sair da conta</button><input type="file" id="bk-arq" accept=".json,application/json" hidden></div>
 <p class="note" id="bk-info"></p>
+</div>
 </section>
+</main>
+
 
 <script>
 /* Janelas de aviso e confirmação no estilo do app (no lugar do alert/confirm do navegador).
@@ -144,8 +152,8 @@ window.EMELY_INFO=t=>'<button type="button" class="fin-i" data-info="'+String(t)
 document.addEventListener('click',e=>{const b=e.target.closest('.fin-i');if(!b)return;e.preventDefault();e.stopPropagation();EMELY_DIALOGO({titulo:'Como funciona',texto:b.dataset.info})},true);
 window.EMELY_CONFIRMAR=async(titulo,texto,sim='Confirmar',cls='')=>(await EMELY_DIALOGO({titulo,texto,botoes:[{t:'Cancelar',v:false,cls:'ghost'},{t:sim,v:true,cls}]})).botao===true;
 </script>
-<script src="dados-iniciais.js?v=20261208f"></script>
-<script src="armazenamento.js?v=20261208f"></script>
+<script src="dados-iniciais.js?v=20261208k"></script>
+<script src="armazenamento.js?v=20261208k"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -200,16 +208,19 @@ function copy(){const {rows,usados}=calc();if(!rows.length)return;
 function renderRecs(){
   const L=recList();
   $('#recs').innerHTML=L.length?L.map(([id,r])=>{const c=recCost(r);return `<button class="rc" data-ed="${esc(id)}"><h3>${esc(r.nome)}</h3><p class="note" style="margin:6px 0 0"><span class="tag" style="margin:0">${esc(r.cat||'')}</span>${r.sup?' <span class="tag sup">suposição</span>':''}</p>
-  <p style="margin:8px 0 0">Rende ${nf(num(r.rend))} un · ${(r.itens||[]).length} ingredientes</p><p class="note" style="margin:2px 0 0">Custo da receita ${brl(c)} · ${brl(r.rend>0?c/r.rend:0)}/un</p></button>`}).join('')
+  <p style="margin:8px 0 0">Rende ${nf(num(r.rend))} un · ${(r.itens||[]).length} ingredientes</p><p class="note" style="margin:2px 0 0">Custo da receita ${brl(c)} · ${brl(r.rend>0?c/r.rend:0)}/un</p>${window.EMELY_PRECO?`<p class="note" style="margin:2px 0 0">${EMELY_PRECO.resumoCard(id,r)}</p>`:''}</button>`}).join('')
   :'<p class="empty">Nenhuma receita cadastrada.</p>';
 }
 function openEd(id){
   const r=id?structuredClone(REC[id]):{nome:'',cat:'Pão',rend:10,emb:0,nota:'',itens:[{i:'',q:''}]};
-  editing={id,r};drawEd();$('#ed').hidden=false;$('#ed').scrollIntoView({behavior:'smooth',block:'start'});
+  editing={id,r,pr:id&&window.EMELY_PRECO?EMELY_PRECO.get(id):{}};drawEd();$('#ed').hidden=false;$('#ed').scrollIntoView({behavior:'smooth',block:'start'});
 }
 function porUn(r){const rend=num(r.rend);const it=(r.itens||[]).filter(x=>x.i&&ING[x.i]&&num(x.q)>0);
   if(!(rend>0)||!it.length)return '<p class="note">Preencha os ingredientes e quanto a receita rende para ver quanto vai em cada unidade.</p>';
   return `<div class="scroll"><table class="stack"><thead><tr><th>Ingrediente</th><th class="num">Na receita</th><th class="num">Em cada unidade</th><th class="num">Custo por unidade</th></tr></thead><tbody>${it.map(x=>{const q=num(x.q),u=unit(x.i);return `<tr><td>${esc(ING[x.i].nome)}</td><td class="num">${fq(q,u)}</td><td class="num"><b>${fq(q/rend,u)}</b></td><td class="num">${brl(q*ppu(x.i)/rend)}</td></tr>`}).join('')}</tbody></table></div>`}
+function precoEd(r){const c=(r.itens||[]).reduce((s,x)=>s+num(x.q)*ppu(x.i),0),rend=num(r.rend);
+  if(window.EMELY_PRECO)return EMELY_PRECO.bloco(r,editing.pr);
+  return `<div class="kpis" style="margin-top:14px"><span>Custo da receita <b>${brl(c)}</b></span><span>Custo/un <b>${brl(rend>0?c/rend:0)}</b></span></div>`}
 function drawEd(){
   const {id,r}=editing;const opts=ingList();
   const c=(r.itens||[]).reduce((s,x)=>s+num(x.q)*ppu(x.i),0);const rend=num(r.rend);
@@ -218,27 +229,28 @@ function drawEd(){
   <div class="f2" style="margin-top:14px"><div class="w"><label for="e-n">Nome</label><input id="e-n" value="${esc(r.nome)}"></div>
   <div><label for="e-c">Categoria</label><select id="e-c">${['Pão','Doce','Salgado','Outro'].map(o=>`<option ${o===r.cat?'selected':''}>${o}</option>`).join('')}</select></div>
   <div><label for="e-r">Rende (unidades)</label><input id="e-r" inputmode="decimal" value="${esc(r.rend)}"></div>
-  <div><label for="e-e">Embalagem/un (R$)</label><input id="e-e" inputmode="decimal" value="${esc(r.emb||'')}"></div></div>
+  <div><label for="e-e">Embalagem/un (R$)</label><input id="e-e" inputmode="decimal" value="${esc(r.emb||'')}"></div>
+  <div><label for="e-min">Tempo de trabalho na receita (min)</label><input id="e-min" inputmode="numeric" value="${esc(editing.pr?.min??'')}" placeholder="${window.EMELY_PRECO?EMELY_PRECO.minPadrao(r):''}"></div>
+  <div><label for="e-ph">Preço que você cobra hoje (R$/un)</label><input id="e-ph" inputmode="decimal" value="${editing.pr?.preco!=null?esc(String(editing.pr.preco).replace('.',',')):''}" placeholder="—"></div></div>
   <h3 style="margin-top:20px">Ingredientes de uma receita</h3>
   <div id="e-it">${(r.itens||[]).map((x,k)=>`<div class="it"><select data-k="${k}" class="e-i" aria-label="Ingrediente"><option value="">Escolha…</option>${opts.map(([i,g])=>`<option value="${esc(i)}" ${i===x.i?'selected':''}>${esc(g.nome)}</option>`).join('')}</select>
   <input data-k="${k}" class="e-q" inputmode="decimal" value="${esc(x.q)}" aria-label="Quantidade"><span class="e-u">${esc(unit(x.i))}</span><button class="x" data-rm="${k}" aria-label="Remover">×</button></div>`).join('')}</div>
   <div class="bar"><button class="btn ghost" id="e-add">+ Ingrediente</button></div>
   <label for="e-o" style="margin-top:16px">Observações</label><textarea id="e-o" rows="2">${esc(r.nota||'')}</textarea>
-  <div class="kpis" id="e-k" style="margin-top:14px"><span>Custo da receita <b>${brl(c)}</b></span><span>Custo/un <b>${brl(rend>0?c/rend:0)}</b></span><span>Preço sugerido/un <b>${brl(sug)}</b></span></div>
   <h3 style="margin-top:20px">Quanto vai em cada unidade<button type="button" class="fin-i" data-info="Quantidade da receita dividida por quantas unidades ela rende." aria-label="Mais informações">i</button></h3>
   <div id="e-pu">${porUn(r)}</div>
-  <p class="note">Sobre o preço sugerido<button type="button" class="fin-i" data-info="Preço sugerido pelo método da sua planilha: custo + 25% (gás, luz), × 3 (lucro e mão de obra), ÷ rendimento, + embalagem. A aba Precificação tem um cálculo mais completo." aria-label="Mais informações">i</button></p>
+  <div id="e-k">${precoEd(r)}</div>
   <div class="bar"><button class="btn" id="e-s">Salvar</button><button class="btn ghost" id="e-x">Cancelar</button>${id?'<button class="btn ghost" id="e-dup">Duplicar receita</button><button class="btn del" id="e-d">Excluir</button>':''}</div>`;
 }
-function readEd(){const r=editing.r;r.nome=$('#e-n').value.trim();r.cat=$('#e-c').value;r.rend=num($('#e-r').value);r.emb=num($('#e-e').value);r.nota=$('#e-o').value;
+function readEd(){const r=editing.r;r.nome=$('#e-n').value.trim();r.cat=$('#e-c').value;r.rend=num($('#e-r').value);r.emb=num($('#e-e').value);r.nota=$('#e-o').value;const em=$('#e-min'),ep=$('#e-ph');if(em&&ep)editing.pr={min:em.value.trim()===''?null:num(em.value),preco:ep.value.trim()===''?null:num(ep.value)};
   document.querySelectorAll('.e-i').forEach(s=>r.itens[+s.dataset.k].i=s.value);document.querySelectorAll('.e-q').forEach(s=>r.itens[+s.dataset.k].q=s.value)}
 async function saveRec(){readEd();const r=editing.r;
   if(!r.nome){msg('Dê um nome para a receita.');return}if(!(r.rend>0)){msg('O rendimento precisa ser maior que zero.');return}
   r.itens=r.itens.filter(x=>x.i&&num(x.q)>0).map(x=>({i:x.i,q:num(x.q)}));delete r.sup;
-  const id=editing.id||uid(r.nome);REC[id]=r;editing=null;$('#ed').hidden=true;msg('');renderAll();
+  const id=editing.id||uid(r.nome);REC[id]=r;if(window.EMELY_PRECO)await EMELY_PRECO.set(id,editing.pr);editing=null;$('#ed').hidden=true;msg('');renderAll();
   await put('receitas',id,r);}
 async function dupRec(){const o=REC[editing.id];if(!o)return;const r=structuredClone(o);delete r.sup;r.nome=(o.nome||'Receita')+' (cópia)';
-  const id=uid(r.nome);REC[id]=r;renderAll();await put('receitas',id,r);openEd(id);msg('Cópia criada: "'+r.nome+'". Altere o que quiser; a receita original não muda.')}
+  const id=uid(r.nome);REC[id]=r;if(window.EMELY_PRECO)await EMELY_PRECO.set(id,EMELY_PRECO.get(editing.id));renderAll();await put('receitas',id,r);openEd(id);msg('Cópia criada: "'+r.nome+'". Altere o que quiser; a receita original não muda.')}
 async function delRec(b){if(b.dataset.ok!=='1'){b.dataset.ok='1';b.textContent='Confirmar exclusão';return}
   const id=editing.id;delete REC[id];delete PLAN[id];savePlan();editing=null;$('#ed').hidden=true;renderAll();await del('receitas',id)}
 
@@ -281,7 +293,7 @@ const busy=sel=>{const a=document.activeElement;return !!(a&&a.closest&&a.matche
 let pend=false;
 document.addEventListener('focusout',()=>setTimeout(()=>{if(pend&&!busy('#plan,#ings,#ed')){pend=false;renderAll()}},300));
 function updEd(){readEd();const r=editing.r,c=(r.itens||[]).reduce((t,x)=>t+num(x.q)*ppu(x.i),0),rend=num(r.rend),sug=rend>0?c*1.25*3/rend+num(r.emb):0;
-  $('#e-k').innerHTML=`<span>Custo da receita <b>${brl(c)}</b></span><span>Custo/un <b>${brl(rend>0?c/rend:0)}</b></span><span>Preço sugerido/un <b>${brl(sug)}</b></span>`;
+  $('#e-k').innerHTML=precoEd(r);
   document.querySelectorAll('.e-i').forEach(x=>{const u=x.parentElement.querySelector('.e-u');if(u)u.textContent=unit(x.value)});const pu=$('#e-pu');if(pu)pu.innerHTML=porUn(r)}
 function renderAll(skipIngs){renderHist();if(busy('#plan'))pend=true;else renderPlan();renderTicket();renderRecs();if(skipIngs||busy('#ings'))pend=true;else renderIngs();if(editing){if(busy('#ed'))updEd();else{readEd();drawEd()}}for(const f of LIS){try{f()}catch(e){console.error(e)}}}
 let dbReady;const dbP=new Promise(r=>dbReady=r);
@@ -296,7 +308,7 @@ window.EMELY=({
     for(const x of r.itens||[]){if(!x.i||!EST[x.i])continue;const tem=num(EST[x.i].q),t=Math.min(tem,num(x.q)*num(fator));if(t>0){tirado[x.i]=(tirado[x.i]||0)+t;await setEst(x.i,tem-t,EST[x.i].min)}}return tirado},
   async devolveIngredientes(m){for(const [i,t] of Object.entries(m||{})){if(!ING[i])continue;await setEst(i,num(EST[i]?.q)+num(t),EST[i]?.min)}},receitas:()=>structuredClone(REC),
   onChange(f){LIS.push(f)},db:()=>dbP,
-  custoReceita:id=>REC[id]?recCost(REC[id]):0,precoPorUnidadeBase:ppu,
+  custoReceita:id=>REC[id]?recCost(REC[id]):0,custoDe:r=>recCost(r),refresh:()=>renderAll(),precoPorUnidadeBase:ppu,
   util:{esc,brl,nf,num,fq,uid,msg},
   store:{async get(k){const d=await dbP;if(!d){try{return JSON.parse(localStorage.getItem('emely.'+k))}catch(e){return null}}const x=await d.doc('store/'+k).get();return x.exists?x.data().v:null},
     async set(k,v){const d=await dbP;if(!d){try{localStorage.setItem('emely.'+k,JSON.stringify(v))}catch(e){}return}await d.doc('store/'+k).set({v})}},
@@ -304,9 +316,9 @@ window.EMELY=({
 });
 window.EmelyApp=window.EMELY;
 window.EmelyApp.registerTab=window.EMELY.addTab;
-const VIEWS=['producao','receitas','ingredientes'];
-function route(){const v=(location.hash||'#producao').slice(1);const ok=VIEWS.includes(v)?v:'producao';
-  for(const s of VIEWS)$('#v-'+s).hidden=s!==ok;document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===ok))}
+const VIEWS=['producao','receitas','ingredientes','config'];
+function route(){if(location.hash==='#precificacao'){history.replaceState(null,'','#config')}const v=(location.hash||'#producao').slice(1);const ok=VIEWS.includes(v)?v:'producao';
+  for(const s of VIEWS)$('#v-'+s).hidden=s!==ok;document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===ok));const g=$('#cfg-btn');if(g)g.classList.toggle('on',ok==='config')}
 addEventListener('hashchange',route);route();
 
 $('#plan').addEventListener('click',e=>{const b=e.target.closest('button[data-d]');if(!b)return;const id=b.dataset.id;PLAN[id]=Math.max(0,num(PLAN[id])+ +b.dataset.d);savePlan();const inp=b.parentElement.querySelector('input');inp.value=PLAN[id]||'';renderTicket()});
@@ -319,7 +331,7 @@ $('#ed').addEventListener('click',e=>{const t=e.target;
   if(t.id==='e-add'){readEd();editing.r.itens.push({i:'',q:''});drawEd()}
   else if(t.dataset.rm){readEd();editing.r.itens.splice(+t.dataset.rm,1);drawEd()}
   else if(t.id==='e-s')saveRec();else if(t.id==='e-x'){editing=null;$('#ed').hidden=true}else if(t.id==='e-d')delRec(t);else if(t.id==='e-dup')dupRec()});
-$('#ed').addEventListener('input',e=>{if(e.target.matches('select,.e-q,#e-r,#e-e'))updEd()});$('#ed').addEventListener('change',e=>{if(e.target.matches('select'))updEd()});
+$('#ed').addEventListener('input',e=>{if(e.target.matches('select,.e-q,#e-r,#e-e,#e-min,#e-ph'))updEd()});$('#ed').addEventListener('change',e=>{if(e.target.matches('select'))updEd()});
 $('#ings').addEventListener('change',e=>{const tr=e.target.closest('tr[data-i]');if(!tr)return;
   if(e.target.matches('.s-q,.s-m')){setEst(tr.dataset.i,num(tr.querySelector('.s-q').value),tr.querySelector('.s-m').value,true).then(()=>$('#isave').textContent='Estoque salvo.')}else saveIng(tr)});
 $('#ings').addEventListener('click',async e=>{const k=e.target.closest('[data-buy]');if(k){const i=k.dataset.buy;setEst(i,num(EST[i]?.q)+num(ING[i]?.emb),EST[i]?.min);return}
@@ -346,8 +358,8 @@ const timer=setTimeout(()=>msg('Carregando os dados… a conexão está lenta.')
 })();
 }
 </script>
-<script src="precificacao.js?v=20261208f" onerror="this.remove()"></script>
-<script src="financeiro.js?v=20261208f" onerror="this.remove()"></script>
+<script src="precificacao.js?v=20261208k" onerror="this.remove()"></script>
+<script src="financeiro.js?v=20261208k" onerror="this.remove()"></script>
 <script>
 (()=>{const B=window.EMELY_BACKUP,$=s=>document.querySelector(s);if(!B){$('#backup').hidden=true;return}
 const info=()=>{const u=localStorage.getItem('emely-ultimo-backup');$('#bk-info').textContent=u?'Última cópia baixada: '+new Date(u).toLocaleDateString('pt-BR'):'Você ainda não baixou nenhuma cópia.'};info();

@@ -29,8 +29,8 @@ match /emely/{document=**} {
 ## Arquivos
 
 - `index.html`: Produção, Receitas, Ingredientes e a cópia de segurança.
-- `precificacao.js`: aba Precificação.
-- `financeiro.js`: abas Vendas, Despesas, Resultados e metas.
+- `precificacao.js`: preço sugerido de cada receita e os ajustes de preço (na engrenagem ⚙️ Configurações).
+- `financeiro.js`: abas Vendas, Saídas (gastos, perdas e doações), Resultados e metas (com investimento inicial e retorno).
 - `armazenamento.js`: login e dados no Firebase (substitui o banco do Claude); se a nuvem não carregar, usa o navegador.
 - `manifest.webmanifest` e `icons/`: para instalar na tela inicial.
 - `dados-iniciais.js`: ingredientes e receitas de partida, usados só na primeira vez que o banco está vazio.

@@ -56,9 +56,10 @@
       { id: 'cuca-doce-de-leite', nome: 'Cuca doce de leite', custoUnit: 19.88 / 6 + 0.82, preco: 20.10 },
     ],
   };
-  const S = { vendas: [], despesas: [], perdas: [], config: null, ok: false };
+  const S = { vendas: [], despesas: [], perdas: [], investimentos: [], config: null, ok: false };
   async function carregar() {
-    const [v, d, c, pd] = await Promise.all(['financeiro.vendas', 'financeiro.despesas', 'financeiro.config', 'financeiro.perdas'].map((k) => Promise.resolve(store.get(k))));
+    const [v, d, c, pd, inv] = await Promise.all(['financeiro.vendas', 'financeiro.despesas', 'financeiro.config', 'financeiro.perdas', 'financeiro.investimentos'].map((k) => Promise.resolve(store.get(k))));
+    S.investimentos = Array.isArray(inv) ? inv : [];
     S.vendas = Array.isArray(v) ? v : [];
     S.perdas = Array.isArray(pd) ? pd : [];
     S.despesas = Array.isArray(d) ? d : [];
@@ -171,6 +172,21 @@
       metaFat, metaLucro, faltaFat, faltaLucro, margemRef, margemReal: margemPct != null, fatPorDia: faltaFat != null ? (restantes ? faltaFat / restantes : faltaFat) : null };
   }
 
+  // retorno do investimento inicial (payback)
+  function roi() {
+    const total = S.investimentos.reduce((a, x) => a + num(x.valor), 0);
+    const datas = [...S.investimentos.map((x) => x.data), ...S.vendas.map((v) => v.data)].filter(Boolean).sort();
+    const inicio = datas[0] || hoje(), fim = hoje();
+    const voltou = inicio <= fim ? resultado(inicio, fim).lucro : 0;
+    const dias = Math.max(1, Math.round((parse(fim) - parse(inicio)) / 864e5) + 1);
+    const media = voltou / Math.max(1, dias / 30.44);
+    const falta = Math.max(0, total - Math.max(0, voltou)), pago = total > 0 && voltou >= total;
+    const meses = media > 0 ? falta / media : null;
+    let prev = null;
+    if (meses != null && !pago) { const d = new Date(); d.setDate(d.getDate() + Math.round(meses * 30.44)); prev = MESES[d.getMonth()] + ' de ' + d.getFullYear(); }
+    return { total, voltou, media, falta, pago, meses, inicio, prev };
+  }
+
   // ---------- estilos ----------
   const CSS = `
   .fin{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:#3b2417;max-width:980px;margin:0 auto;padding:8px 4px 40px}
@@ -221,7 +237,7 @@
   const nomeTipo = (t) => (TIPOS_PERDA[t] || { nome: t }).nome.replace(/ \(.*\)$/, '');
 
   // ---------- aba Vendas ----------
-  const UI = { vendaData: hoje(), periodoTipo: 'dia', periodoRef: hoje(), despMes: mesDe(hoje()), perIni: mesDe(hoje()) + '-01', perFim: hoje(), perdaData: hoje(), perdaMes: mesDe(hoje()) };
+  const UI = { vendaData: hoje(), periodoTipo: 'dia', periodoRef: hoje(), despMes: mesDe(hoje()), perIni: mesDe(hoje()) + '-01', perFim: hoje(), perdaData: hoje(), saida: 'gastos', perdaMes: mesDe(hoje()) };
   const refreshers = new Set();
   // espera o foco chegar no próximo campo antes de decidir se pode redesenhar
   const atualizar = () => setTimeout(() => refreshers.forEach((f) => f()), 30);
@@ -238,7 +254,7 @@
           <label>Data<input type="date" data-k="data" value="${UI.vendaData}"></label>
           <label>Pagamento<select data-k="pag">${formas.map((f) => `<option>${esc(f)}</option>`).join('')}</select></label>
         </div>
-        <h3>Quantas de cada?${info('"Vendi por" já vem com o preço da aba Precificação. Se cobrou outro valor, troque ali; vale só para esta venda.\n\nCusto/un é quanto se gasta em ingredientes e embalagem para fazer 1 unidade. "Sobra" é o valor de venda menos esse custo, antes da taxa de cartão e das contas do mês.\n\nAo registrar, as unidades saem do estoque de prontos. Apagar uma venda devolve as unidades ao estoque. Numa venda já registrada, toque no total da lista para mudar o valor.')}</h3>
+        <h3>Quantas de cada?${info('"Vendi por" já vem com o preço da receita (o "preço que você cobra hoje" ou, se não tiver, o sugerido). Se cobrou outro valor, troque ali; vale só para esta venda.\n\nCusto/un é quanto se gasta em ingredientes e embalagem para fazer 1 unidade. "Sobra" é o valor de venda menos esse custo, antes da taxa de cartão e das contas do mês.\n\nAo registrar, as unidades saem do estoque de prontos. Apagar uma venda devolve as unidades ao estoque. Numa venda já registrada, toque no total da lista para mudar o valor.')}</h3>
         <div data-k="prods">${ps.map((p, i) => `<div class="fin-prod"><div><b>${esc(p.nome)}</b><br><small>Custo ${fmt(p.custoUnit)}/un${estoque[p.id] && estoque[p.id].q > 0 ? ` • ${estoque[p.id].q} prontos` : ''} • <span data-lu="${i}"></span></small></div>
           <div class="fin-qty"><label class="fin-pv">Vendi por (R$ cada)<input data-pv="${i}" value="${p.preco ? p.preco.toFixed(2).replace('.', ',') : ''}" inputmode="decimal" placeholder="0,00"></label><button data-m="-1" data-i="${i}" aria-label="menos">−</button><input data-q="${i}" inputmode="numeric" value="0"><button data-m="1" data-i="${i}" aria-label="mais">+</button></div></div>`).join('')}</div>
         <div class="fin-row" style="justify-content:space-between;margin-top:12px"><span data-k="prev">Total: ${fmt(0)}</span><button class="fin-pri" data-k="add">Registrar venda</button></div>
@@ -312,7 +328,7 @@
     const ps = produtos();
     const recs = (() => { try { const r = typeof App.receitas === 'function' ? App.receitas() : {}; return Object.entries(r || {}).map(([id, x]) => ({ id, nome: x.nome, rend: num(x.rend) })).sort((a, b) => a.nome.localeCompare(b.nome)); } catch (e) { return []; } })();
     const custoRec = (id) => { try { return typeof App.custoReceita === 'function' ? num(App.custoReceita(id)) : 0; } catch (e) { return 0; } };
-    root.appendChild(h(`<div class="fin"><h2>Perdas e doações${info('O estoque é atualizado sozinho: produto perdido ou doado sai dos prontos, e massa que deu errado tira os ingredientes da receita. Apagar um registro devolve ao estoque.\n\nNão conta como venda. O custo (ingredientes e embalagem) entra como gasto e diminui o lucro em Resultados. Perdas e doações aparecem separadas.')}</h2>
+    root.appendChild(h(`<div class="fin"><p class="fin-note" style="margin:0 0 8px">Massa que deu errado, produto perdido, brindes e doações${info('O estoque é atualizado sozinho: produto perdido ou doado sai dos prontos, e massa que deu errado tira os ingredientes da receita. Apagar um registro devolve ao estoque.\n\nNão conta como venda. O custo (ingredientes e embalagem) entra como gasto e diminui o lucro em Resultados. Perdas e doações aparecem separadas.')}</p>
       <div class="fin-card">
         <div class="fin-row">
           <label>Data<input type="date" data-k="data" value="${UI.perdaData}"></label>
@@ -395,8 +411,8 @@
   function renderDespesas(root) {
     root.innerHTML = '';
     const cats = ['Embalagens', 'Ingredientes extras', 'Transporte/Entrega', 'Divulgação', 'Gás', 'Energia', 'Água', 'Aluguel', 'Equipamentos', 'Impostos (MEI)', 'Outros'];
-    root.appendChild(h(`<div class="fin"><h2>Despesas</h2>
-      <div class="fin-card"><h3 style="margin-top:0">Despesas fixas (repetem todo mês)${info('Contas que você paga mesmo sem vender. São divididas pelos dias de trabalho para calcular o lucro do dia e da semana.')}</h3>
+    root.appendChild(h(`<div class="fin">
+      <div class="fin-card" data-k="fcard"><h3 style="margin-top:0">Despesas fixas (repetem todo mês)${info('Contas que você paga mesmo sem vender. São divididas pelos dias de trabalho para calcular o lucro do dia e da semana.')}</h3>
         <p class="fin-note" style="margin-top:0"><span data-k="fsup"><span class="fin-sup">Valores iniciais</span>, troque pelos reais.</span></p>
         <div data-k="fixas"></div>
         <div class="fin-row" style="margin-top:8px"><label style="flex:1">Nova despesa fixa<input data-k="fn" placeholder="ex.: aluguel"></label><label>Valor/mês (R$)<input data-k="fv" inputmode="decimal" style="width:110px"></label><button data-k="fadd">Adicionar</button></div>
@@ -415,10 +431,7 @@
     const $ = (k) => root.querySelector(`[data-k="${k}"]`);
     function fixas() {
       if (S.fixasExternas) {
-        root.querySelector('.fin-card .fin-row').style.display = 'none';
-        $('fsup').style.display = 'none';
-        $('fixas').innerHTML = `<p class="fin-note" style="margin-top:0">Estas vêm da aba <a href="#precificacao">Precificação</a>. Para mudar, edite lá.</p><table>${S.fixasExternas.map((f) => `<tr><td>${esc(f.nome)}</td><td class="n">${fmt(f.valor)}</td></tr>`).join('')}
-          <tr class="fin-tot"><td>Total por mês</td><td class="n">${fmt(totalFixasMes())}</td></tr></table>`;
+        $('fcard').innerHTML = `<p style="margin:0">Contas fixas do mês: <b>${fmt(totalFixasMes())}</b>${info('Contas que você paga mesmo sem vender (' + S.fixasExternas.map((f) => f.nome + ' ' + fmt(f.valor)).join(', ') + '). Elas entram sozinhas no lucro, divididas pelos dias de trabalho. Para mudar, toque na engrenagem ⚙️ no topo.')} <a href="#config" class="fin-note">mudar ⚙️</a></p>`;
         return;
       }
       root.querySelector('.fin-card .fin-row').style.display = '';
@@ -453,6 +466,20 @@
     return () => { fixas(); lista(); };
   }
 
+  // ---------- aba Saídas (gastos + perdas e doações) ----------
+  function renderSaidas(root) {
+    root.innerHTML = '';
+    root.appendChild(h(`<div class="fin" style="padding-bottom:0"><h2>Saídas</h2>
+      <div class="fin-seg" data-k="sseg"><button data-s="gastos">Gastos</button><button data-s="perdas">Perdas e doações</button></div></div>
+      <div data-k="sg"></div><div data-k="sp"></div>`));
+    const $ = (k) => root.querySelector(`[data-k="${k}"]`);
+    let fG = renderDespesas($('sg')), fP = renderPerdas($('sp'));
+    const mostrar = () => { $('sg').hidden = UI.saida !== 'gastos'; $('sp').hidden = UI.saida !== 'perdas'; $('sseg').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.s === UI.saida)); };
+    $('sseg').querySelectorAll('button').forEach((b) => b.onclick = () => { UI.saida = b.dataset.s; mostrar(); });
+    mostrar();
+    return () => { mostrar(); const a = fG(); if (typeof a === 'function') fG = a; const c = fP(); if (typeof c === 'function') fP = c; };
+  }
+
   // ---------- aba Resultados e Metas ----------
   function renderResultados(root) {
     root.innerHTML = '';
@@ -463,21 +490,27 @@
         <label data-k="iniw">De<input type="date" data-k="ini" value="${UI.perIni}"></label><label data-k="fimw">Até<input type="date" data-k="fim" value="${UI.perFim}"></label>
       </div></div>
       <div class="fin-card"><h3 data-k="tit" style="margin-top:0"></h3><div data-k="kpis"></div><div data-k="prods"></div></div>
-      <div class="fin-card"><h3 style="margin-top:0">Meta do mês${info('Escolha o tipo (vender ou sobrar) e o valor da meta logo abaixo. O valor inicial era R$ 3.000; troque pelo seu.')}</h3><div data-k="meta"></div>
+      <div class="fin-card"><h3 style="margin-top:0">Meta do mês${info('O tipo e o valor da meta, os dias de trabalho e as taxas de cartão ficam na engrenagem ⚙️ (Configurações), no topo.')}</h3><div data-k="meta"></div>
+        <p class="fin-note"><a href="#config">Mudar a meta ⚙️</a></p></div>
+      <div class="fin-card"><h3 style="margin-top:0">Investimento inicial e retorno${info('Registre aqui o que foi comprado para começar o negócio: utensílios, equipamentos, formas, batedeira, forno, embalagens de estoque e outros objetos.\n\n"Já voltou" é o lucro final somado desde a primeira compra ou venda registrada (já descontando custos, taxas, contas do mês, perdas e doações).\n\nO tempo para o investimento se pagar usa o lucro médio por mês até agora. É uma estimativa: muda conforme as vendas.')}</h3>
+        <div data-k="roi"></div>
         <div class="fin-row" style="margin-top:12px">
-          <label>Tipo de meta<select data-k="mtipo"><option value="faturamento">Faturamento (quanto vender)</option><option value="lucro">Lucro (quanto sobrar)</option></select></label>
-          <label>Valor da meta por mês (R$)<input data-k="mval" inputmode="decimal" style="width:130px"></label>
+          <label style="flex:1;min-width:160px">O que foi comprado<input data-k="ii" placeholder="ex.: batedeira, formas"></label>
+          <label>Valor (R$)<input data-k="iv" inputmode="decimal" style="width:110px"></label>
+          <label>Data<input type="date" data-k="id" value="${hoje()}"></label>
+          <button class="fin-pri" data-k="iadd">Adicionar</button>
         </div>
-        <div style="margin-top:10px"><span class="fin-note">Dias de trabalho:</span> <span data-k="dias"></span></div>
-      </div>
-      <div class="fin-card"><h3 style="margin-top:0">Taxas por forma de pagamento${info('Os valores iniciais são débito 2% e crédito 4%. Coloque as taxas da sua maquininha; vale para as próximas vendas.')}</h3><div data-k="taxas"></div></div></div>`));
+        <div data-k="ilista" style="margin-top:10px"></div></div></div>`));
     const $ = (k) => root.querySelector(`[data-k="${k}"]`);
     $('seg').querySelectorAll('button').forEach((b) => b.onclick = () => { UI.periodoTipo = b.dataset.t; desenhar(); });
     $('ref').onchange = (e) => { UI.periodoRef = e.target.value || hoje(); desenhar(); };
     $('ini').onchange = (e) => { UI.perIni = e.target.value || hoje(); desenhar(); };
+    $('iadd').onclick = async () => {
+      const it = $('ii').value.trim(), v = num($('iv').value); if (!it || !v) return alertar($('iadd'), 'Item e valor');
+      S.investimentos.push({ id: uid(), item: it, valor: v, data: $('id').value || hoje() }); $('ii').value = $('iv').value = '';
+      await salvar('investimentos'); atualizar(); alertar($('iadd'), 'Adicionado ✓');
+    };
     $('fim').onchange = (e) => { UI.perFim = e.target.value || hoje(); desenhar(); };
-    $('mtipo').onchange = async (e) => { S.config.meta.tipo = e.target.value; await salvar('config'); desenhar(); };
-    $('mval').onchange = async (e) => { S.config.meta.valor = num(e.target.value); await salvar('config'); desenhar(); };
     const kpi = (lab, v, cls = '') => `<div class="fin-kpi ${cls}"><span>${lab}</span><b>${v}</b></div>`;
     function desenhar() {
       $('seg').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.t === UI.periodoTipo));
@@ -495,19 +528,51 @@
 ` : '<p class="fin-empty">Sem vendas neste período.</p>';
       const refMeta = livre ? p.fim : UI.periodoRef;
       const m = meta(refMeta); const nomeM = periodo('mes', refMeta).nome;
-      $('mtipo').value = m.tipo; $('mval').value = String(m.alvo).replace('.', ',');
       $('meta').innerHTML = `<p style="margin:0">Meta de <b>${m.tipo === 'lucro' ? 'lucro' : 'faturamento'}</b> em ${nomeM}: <b>${fmt(m.alvo)}</b>. Até agora: <b>${fmt(m.feito)}</b> (${pct(m.atingido)}).</p>
         <div class="fin-bar"><i style="width:${Math.max(0, Math.min(100, m.atingido * 100))}%"></i></div>
         <div class="fin-kpis" style="margin:8px 0">${[['Meta de vendas (faturamento)', m.metaFat, m.mes.faturamento, m.faltaFat, m.tipo === 'faturamento'], ['Meta de lucro (o que sobra)', m.metaLucro, m.mes.lucro, m.faltaLucro, m.tipo === 'lucro']].map(([lab, alvo, feito, falta, escolhida]) => `<div class="fin-kpi"${escolhida ? ' style="outline:2px solid #8a4b24"' : ''}><span>${lab}${escolhida ? '' : ' (estimada)'}</span><b>${alvo != null ? fmt(alvo) : '–'}</b><small style="display:block;color:#7a5a45;margin-top:2px">Até agora ${fmt(feito)}<br>Falta ${falta != null ? fmt(falta) : '–'}</small></div>`).join('')}</div>
-        <p class="fin-note" style="margin-top:0">${m.tipo === 'lucro' ? 'Para sobrar ' + fmt(m.alvo) + ', precisa vender cerca de ' + (m.metaFat != null ? '<b>' + fmt(m.metaFat) + '</b>' : '–') + ' no mês.' : 'Vendendo ' + fmt(m.alvo) + ', devem sobrar cerca de ' + (m.metaLucro != null ? '<b>' + fmt(m.metaLucro) + '</b>' : '–') + ' no mês.'}${info('A meta escolhida tem borda. A outra é uma estimativa: de cada R$ 100 vendidos sobram cerca de R$ ' + (m.margemRef * 100).toFixed(0) + ' depois do custo dos produtos, taxas e gastos variáveis (' + (m.margemReal ? 'pelas vendas deste mês' : 'pelos preços da Precificação, porque ainda não há vendas no mês') + '). Depois disso ainda saem as contas fixas do mês (' + fmt(m.fixasMes) + ') e as perdas e doações.')}</p>
+        <p class="fin-note" style="margin-top:0">${m.tipo === 'lucro' ? 'Para sobrar ' + fmt(m.alvo) + ', precisa vender cerca de ' + (m.metaFat != null ? '<b>' + fmt(m.metaFat) + '</b>' : '–') + ' no mês.' : 'Vendendo ' + fmt(m.alvo) + ', devem sobrar cerca de ' + (m.metaLucro != null ? '<b>' + fmt(m.metaLucro) + '</b>' : '–') + ' no mês.'}${info('A meta escolhida tem borda. A outra é uma estimativa: de cada R$ 100 vendidos sobram cerca de R$ ' + (m.margemRef * 100).toFixed(0) + ' depois do custo dos produtos, taxas e gastos variáveis (' + (m.margemReal ? 'pelas vendas deste mês' : 'pelos preços das receitas, porque ainda não há vendas no mês') + '). Depois disso ainda saem as contas fixas do mês (' + fmt(m.fixasMes) + ') e as perdas e doações.')}</p>
         ${m.falta <= 0 ? '<p class="fin-ok">Meta batida! 🎉</p>' : `<div class="fin-kpis">${kpi('Dias de trabalho restantes', m.restantes)}${kpi('Precisa vender por dia', m.fatPorDia != null ? fmt(m.fatPorDia) : '–', 'big')}${m.tipo === 'lucro' ? kpi('Precisa sobrar por dia', fmt(m.porDia)) : ''}</div>
         <h3>Quantos vender por dia (se fosse só um produto)${info(m.tipo === 'lucro' ? 'Pelo lucro de cada unidade (preço − custo). As despesas fixas do mês inteiro já estão descontadas do lucro até agora.' : 'Vendendo vários produtos, divida: por exemplo, metade da quantidade de um e metade da do outro.')}</h3><table><tr><th>Produto</th><th class="n">${m.tipo === 'lucro' ? 'Lucro/unid.' : 'Preço'}</th><th class="n">Unid. por dia</th></tr>
         ${m.unidades.map((u) => `<tr><td>${esc(u.nome)}</td><td class="n">${fmt(m.tipo === 'lucro' ? u.lucroUnit : u.preco)}</td><td class="n"><b>${int(u.porDia)}</b></td></tr>`).join('')}</table>
 `}
         <p class="fin-note">Ponto de equilíbrio do mês (vender isso para lucro zero): <b>${m.equilibrio ? fmt(m.equilibrio) : '–'}</b>, com despesas fixas de ${fmt(m.fixasMes)}.</p>`;
+      const ri = roi();
+      $('roi').innerHTML = ri.total > 0 ? `<div class="fin-kpis">${kpi('Total investido', fmt(ri.total))}${kpi('Já voltou', fmt(Math.max(0, ri.voltou)), ri.voltou < 0 ? 'neg' : '')}${kpi(ri.pago ? 'Situação' : 'Falta voltar', ri.pago ? 'Pago ✓' : fmt(ri.falta))}${kpi('Se paga em', ri.pago ? 'já se pagou' : ri.meses == null ? '–' : ri.meses < 1 ? 'menos de 1 mês' : 'cerca de ' + Math.ceil(ri.meses) + (Math.ceil(ri.meses) === 1 ? ' mês' : ' meses'), 'big')}</div>
+        <div class="fin-bar"><i style="width:${Math.max(0, Math.min(100, ri.total ? ri.voltou / ri.total * 100 : 0))}%"></i></div>
+        <p class="fin-note">${ri.meses == null && !ri.pago ? (ri.voltou < 0 ? 'Desde ' + dataBR(ri.inicio) + ' o resultado está em ' + fmt(ri.voltou) + ' (as contas do mês ainda passam das vendas), então não dá para estimar. ' : '') + 'Registre as vendas e volte aqui.' : `Lucro médio: ${fmt(ri.media)} por mês, desde ${dataBR(ri.inicio)}.${ri.prev ? ' Previsão: ' + ri.prev + '.' : ''}`}</p>`
+        : '<p class="fin-empty">Nenhum investimento registrado ainda.</p>';
+      const iv = [...S.investimentos].sort((a, b) => a.data.localeCompare(b.data));
+      $('ilista').innerHTML = iv.length ? `<table><tr><th>Data</th><th>Item</th><th class="n">Valor</th><th></th></tr>${iv.map((x) => `<tr><td>${dataBR(x.data).slice(0, 5)}</td><td>${esc(x.item)}</td><td class="n">${fmt(num(x.valor))}</td><td class="n"><button class="fin-x" data-idel="${x.id}" title="Apagar">✕</button></td></tr>`).join('')}</table>` : '';
+      $('ilista').querySelectorAll('[data-idel]').forEach((b) => b.onclick = async () => {
+        if (b.dataset.confirm !== '1') { b.dataset.confirm = '1'; b.textContent = 'Apagar?'; setTimeout(() => { b.dataset.confirm = ''; b.textContent = '✕'; }, 3000); return; }
+        S.investimentos = S.investimentos.filter((x) => x.id !== b.dataset.idel); await salvar('investimentos'); atualizar();
+      });
+    }
+    desenhar();
+    return desenhar;
+  }
+
+  // ---------- Configurações (dentro da engrenagem) ----------
+  function renderConfig(root) {
+    root.innerHTML = '';
+    root.appendChild(h(`<div class="fin" style="padding:0;max-width:none">
+      <div class="fin-card" style="margin-top:18px"><h3 style="margin-top:0">Meta do mês</h3>
+        <div class="fin-row">
+          <label>Tipo de meta<select data-k="mtipo"><option value="faturamento">Faturamento (quanto vender)</option><option value="lucro">Lucro (quanto sobrar)</option></select></label>
+          <label>Valor da meta por mês (R$)<input data-k="mval" inputmode="decimal" style="width:130px"></label>
+        </div>
+        <div style="margin-top:12px"><span class="fin-note">Dias de trabalho${info('Usados para dividir as contas do mês por dia e para calcular quanto vender por dia.')}</span><br><span data-k="dias"></span></div>
+      </div>
+      <div class="fin-card"><h3 style="margin-top:0">Taxas por forma de pagamento${info('Coloque as taxas da sua maquininha. Vale para as próximas vendas.')}</h3><div data-k="taxas"></div></div></div>`));
+    const $ = (k) => root.querySelector(`[data-k="${k}"]`);
+    $('mtipo').onchange = async (e) => { S.config.meta.tipo = e.target.value; await salvar('config'); atualizar(); };
+    $('mval').onchange = async (e) => { S.config.meta.valor = num(e.target.value); await salvar('config'); atualizar(); };
+    function desenhar() {
       const ativo = document.activeElement;
-      if (!($('dias').contains(ativo) || $('taxas').contains(ativo))) {
-      $('dias').innerHTML = DIAS.map((d, i) => `<label style="display:inline-flex;flex-direction:row;align-items:center;gap:3px;margin-right:8px;color:#3b2417"><input type="checkbox" data-dia="${i}" ${S.config.diasTrabalho.includes(i) ? 'checked' : ''}>${d}</label>`).join('');
+      if (root.contains(ativo) && /^(INPUT|SELECT)$/.test(ativo.tagName)) return;
+      $('mtipo').value = S.config.meta.tipo; $('mval').value = String(num(S.config.meta.valor)).replace('.', ',');
+      $('dias').innerHTML = DIAS.map((d, i) => `<label style="display:inline-flex;flex-direction:row;align-items:center;gap:3px;margin-right:8px;color:#3b2417"><input type="checkbox" style="width:18px;height:18px;padding:0" data-dia="${i}" ${S.config.diasTrabalho.includes(i) ? 'checked' : ''}>${d}</label>`).join('');
       $('dias').querySelectorAll('[data-dia]').forEach((c) => c.onchange = async () => {
         const sel = [...$('dias').querySelectorAll('[data-dia]:checked')].map((x) => Number(x.dataset.dia));
         if (!sel.length) { c.checked = true; return; }
@@ -515,7 +580,6 @@
       });
       $('taxas').innerHTML = `<div class="fin-row">${Object.entries(S.config.taxas).map(([f, t]) => `<label>${esc(f)} (%)<input data-tx="${esc(f)}" value="${String(+(t * 100).toFixed(2)).replace('.', ',')}" inputmode="decimal" style="width:90px"></label>`).join('')}</div>`;
       $('taxas').querySelectorAll('[data-tx]').forEach((el) => el.onchange = async () => { S.config.taxas[el.dataset.tx] = num(el.value) / 100; await salvar('config'); atualizar(); });
-      }
     }
     desenhar();
     return desenhar;
@@ -524,8 +588,7 @@
   // ---------- registro ----------
   const ABAS = [
     { id: 'vendas', titulo: 'Vendas', fn: renderVendas },
-    { id: 'perdas', titulo: 'Perdas e doações', fn: renderPerdas },
-    { id: 'despesas', titulo: 'Despesas', fn: renderDespesas },
+    { id: 'saidas', titulo: 'Saídas', fn: renderSaidas },
     { id: 'resultados', titulo: 'Resultados e metas', fn: renderResultados },
   ];
   const pronto = carregar();
@@ -550,11 +613,16 @@
       if (S.ok) go(); else pronto.then(go);
     };
   }
-  const API = { abas: ABAS.map((a) => ({ id: a.id, titulo: a.titulo, render: montar(a) })), pronto, resultado, meta, estado: S };
+  const API = { abas: ABAS.map((a) => ({ id: a.id, titulo: a.titulo, render: montar(a) })), pronto, resultado, meta, estado: S,
+    recarregar: async () => { if (S.ok) { await carregarParametros(); atualizar(); } } };
+  { const c = document.getElementById('cfg-fin'); if (c) montar({ id: 'config', fn: renderConfig })(c); }
   window.EmelyFinanceiro = API;
   if (typeof App.registerTab === 'function') API.abas.forEach((a) => App.registerTab(a));
+  // links antigos: #despesas e #perdas agora ficam dentro de Saídas
+  const velho = () => { const m = { '#despesas': 'gastos', '#perdas': 'perdas' }[location.hash]; if (m) { UI.saida = m; location.replace('#saidas'); atualizar(); } };
+  window.addEventListener('hashchange', velho); velho();
   window.addEventListener('hashchange', async () => {
-    if (S.ok && ['#despesas', '#resultados', '#vendas', '#perdas'].includes(location.hash)) { await carregarParametros(); atualizar(); }
+    if (S.ok && ['#saidas', '#resultados', '#vendas', '#config'].includes(location.hash)) { await carregarParametros(); atualizar(); }
   });
   if (typeof App.onChange === 'function') App.onChange(async () => { if (S.ok) { await carregarParametros(); atualizar(); } });
 })();
