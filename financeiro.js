@@ -107,7 +107,7 @@
     const op = t - c, liq = op - tx, um = vs.length === 1, v = vs[0];
     const taxaLinha = um ? '• Taxa ' + v.pagamento + ' (' + (num(v.taxa) * 100).toLocaleString('pt-BR', { maximumFractionDigits: 2 }) + '%): ' : '• Taxas de cartão/app: ';
     return (um ? 'Lucro desta venda:\n• Vendido: ' + v.qtd + ' × ' + fmt(v.qtd ? t / v.qtd : 0) + ' = ' + fmt(t) : 'Lucro das vendas do dia (' + vs.length + ' vendas, ' + q + ' un):\n• Vendido: ' + fmt(t)) + '\n' +
-      '• Custo (ingredientes + incalculáveis + embalagem): ' + fmt(c) + '\n' +
+      '• Custo (ingredientes + incalculáveis + embalagem' + (vs.every((v) => v.custoReal) ? ', pelo preço pago nos lotes do estoque' : '') + '): ' + fmt(c) + '\n' +
       '= Lucro operacional (antes de taxas e impostos): ' + fmt(op) + '\n' +
       taxaLinha + fmt(tx) + '\n' +
       '• Impostos: R$ 0,00 (MEI paga o DAS fixo por mês)\n' +
@@ -316,7 +316,8 @@
       virouDia();
       const pag = $('pag').value, taxa = S.config.taxas[pag] || 0;
       q.forEach((x, i) => { if (x > 0) { const p = ps[i];
-        S.vendas.push({ id: uid(), data: UI.vendaData, produtoId: p.id, nome: p.nome, qtd: x, preco: pv[i], precoNormal: p.preco, custoUnit: p.custoUnit, pagamento: pag, taxa, desconto: 0 }); } });
+        let cr = null; try { cr = typeof App.custoPronto === 'function' ? App.custoPronto(p.id) : null; } catch (e) { cr = null; }
+          S.vendas.push({ id: uid(), data: UI.vendaData, produtoId: p.id, nome: p.nome, qtd: x, preco: pv[i], precoNormal: p.preco, custoUnit: cr != null ? cr : p.custoUnit, custoReal: cr != null, pagamento: pag, taxa, desconto: 0 }); } });
       await salvar('vendas');
       if (typeof App.baixaPronto === 'function') {
         for (let i = 0; i < q.length; i++) if (q[i] > 0 && !ps[i].local) {

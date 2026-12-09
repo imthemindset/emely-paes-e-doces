@@ -70,13 +70,15 @@
       <span>Custo/un <b>${brl(c.custo)}</b></span>
       <span>Preço sugerido/un <b style="color:var(--goi)">${brl(c.sugerido)}</b>${info(detalhe(c, c.atual))}</span>
     </div>
+    ${subiu(c) ? `<p class="banner" style="margin-top:8px">Os ingredientes subiram (o sugerido usa o preço da última compra). O sugerido está ${nf((c.sugerido / c.atual - 1) * 100)}% acima do que você cobra hoje.</p>` : ''}
     ${c.atual != null ? `<p class="${c.atual < c.custo ? 'banner' : 'note'}" style="margin-top:8px">Cobrando ${brl(c.atual)}, ${c.atual < c.custo ? 'você <b>perde</b> <b>' + brl(c.custo - c.atual) + '</b>' : 'o lucro operacional é <b>' + brl(c.atual - c.custo) + '</b>'} por unidade.</p>` : ''}`;
   }
 
+  const subiu = c => c && c.atual != null && c.atual > 0 && c.sugerido > c.atual * 1.05;
   function resumoCard(id, r) {
     const c = calcula(r, PR[id]);
     if (!c) return '';
-    return `Custo ${brl(c.custo)}/un · Sugerido <b>${brl(c.sugerido)}</b>/un${c.atual != null ? ` · cobra ${brl(c.atual)}` : ''}`;
+    return `Custo ${brl(c.custo)}/un · Sugerido <b>${brl(c.sugerido)}</b>/un${c.atual != null ? ` · cobra ${brl(c.atual)}` : ''}${subiu(c) ? '<br><b style="color:var(--goi)">⚠ Os ingredientes subiram: o sugerido passou ' + nf((c.sugerido / c.atual - 1) * 100) + '% do que você cobra.</b>' : ''}`;
   }
 
   /* ---------- bloco "Preço dos produtos" nas Configurações ---------- */
@@ -124,6 +126,7 @@
 
   window.EMELY_PRECO = {
     calcula, bloco, detalhe, resumoCard, salvarAjustes, descartarAjustes,
+    custoUnitDe: (ingTotal, unidades, r) => unidades > 0 ? ingTotal / unidades * (1 + num(P.incalc) / 100) + num(r && r.emb) : 0,
     get: id => Object.assign({}, PR[id] || {}),
     async set(id, pr) {
       const v = { preco: pr && pr.preco != null && pr.preco !== '' ? num(pr.preco) : null };

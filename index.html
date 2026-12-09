@@ -168,8 +168,8 @@ window.EMELY_INFO=t=>'<button type="button" class="fin-i" data-info="'+String(t)
 document.addEventListener('click',e=>{const b=e.target.closest('.fin-i');if(!b)return;e.preventDefault();e.stopPropagation();EMELY_DIALOGO({titulo:'Como funciona',texto:b.dataset.info})},true);
 window.EMELY_CONFIRMAR=async(titulo,texto,sim='Confirmar',cls='')=>(await EMELY_DIALOGO({titulo,texto,botoes:[{t:'Cancelar',v:false,cls:'ghost'},{t:sim,v:true,cls}]})).botao===true;
 </script>
-<script src="dados-iniciais.js?v=20261209g"></script>
-<script src="armazenamento.js?v=20261209g"></script>
+<script src="dados-iniciais.js?v=20261209h"></script>
+<script src="armazenamento.js?v=20261209h"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -279,20 +279,32 @@ function renderIngs(){
 }
 function renderEstoque(){const L=ingList();
   $('#c-ing').innerHTML=L.map(([i,g])=>`<option value="${esc(i)}">${esc(g.nome)} (emb. ${fq(num(g.emb),g.un)})</option>`).join('');compraPrev();
-  $('#estq').innerHTML=L.map(([i,g])=>`<tr data-i="${esc(i)}"><td><b>${esc(g.nome)}</b></td>
+  const dt=s=>s?s.slice(8,10)+'/'+s.slice(5,7):'antes';
+  const lotes=(i,g)=>{const l=lotesDe(i).filter(x=>num(x.q)>0);if(!l.length)return '';const val=l.reduce((a,x)=>a+num(x.q)*num(x.pu),0);
+    return `<br><small class="note">${l.map(x=>`${fq(num(x.q),g.un)} a ${brl(num(x.pu)*num(g.emb))}/emb. (${x.ajuste?'ajuste ':''}${dt(x.data)})`).join(' · ')}${l.length>1||val?` · vale ${brl(val)}`:''}</small>`};
+  $('#estq').innerHTML=L.map(([i,g])=>`<tr data-i="${esc(i)}"><td><b>${esc(g.nome)}</b>${lotes(i,g)}</td>
   <td><input class="s-q" inputmode="decimal" value="${esc(EST[i]?String(EST[i].q).replace('.',','):'')}" placeholder="0" aria-label="Em estoque" ${low(i)?'style="border-color:var(--goi);color:var(--goi)"':''}></td><td>${esc(g.un||'g')}</td>
   <td><input class="s-m" inputmode="decimal" value="${esc(EST[i]?.min??'')}" placeholder="0" aria-label="Estoque mínimo"></td>
   <td>${low(i)?'<span style="color:var(--goi);font-weight:700">Comprar</span>':EST[i]&&num(EST[i].q)>0?'ok':'<span style="color:var(--mute)">vazio</span>'}</td></tr>`).join('')||'<tr><td colspan="5" class="empty">Nenhum ingrediente.</td></tr>'}
 function compraPrev(){const i=$('#c-ing').value,g=ING[i];if(!g){$('#c-prev').textContent='';return}const n=num($('#c-n').value);
   if(!$('#c-v').dataset.mexeu)$('#c-v').value=n>0?nf(n*num(g.preco),2):'';$('#c-prev').textContent=n>0?'Entra no estoque: '+fq(n*num(g.emb),g.un):''}
 async function compraIngrediente({i,n,valor,data}){const g=ING[i];if(!g||!(n>0))return false;const q=n*num(g.emb);
-  await setEst(i,num(EST[i]?.q)+q,EST[i]?.min);
+  await setEst(i,num(EST[i]?.q)+q,EST[i]?.min,false,{data:data||isoHoje(),pu:valor>0?valor/q:ppu(i)});
   if(valor>0&&Math.abs(valor/n-num(g.preco))>=0.005){g.preco=Math.round(valor/n*100)/100;ING[i]=g;await put('ingredientes',i,g)}
   if(window.EmelyFinanceiro&&EmelyFinanceiro.registrarCompra)await EmelyFinanceiro.registrarCompra({data,ingId:i,nome:g.nome,q,un:g.un,valor,texto:fq(q,g.un)});
   renderAll();return true}
 const low=i=>EST[i]&&num(EST[i].min)>0&&num(EST[i].q)<num(EST[i].min);
-async function setEst(i,q,min,inTable){const e={q:Math.max(0,Math.round(q*100)/100),min:num(min)};EST[i]=e;if(inTable){pend=true;renderAll(true)}else renderAll();await put('estoque',i,e)}
-async function setPronto(id,q){const v={q:Math.max(0,Math.round(q)),em:Date.now()};PRONTO[id]=v;renderProntos();await put('prontos',id,v)}
+/* Estoque em lotes: cada entrada guarda o preço que foi pago (pu = R$ por g/ml/un). Saídas tiram primeiro do lote mais antigo.
+   Devolve quanto custou o que saiu, pelo preço dos lotes. */
+const isoHoje=()=>new Date().toLocaleDateString('en-CA');
+function lotesDe(i){const e=EST[i];if(!e)return [];if(Array.isArray(e.lotes))return e.lotes.map(l=>({...l}));return num(e.q)>0?[{data:'',q:num(e.q),pu:ppu(i)}]:[]}
+async function setEst(i,q,min,inTable,lote){q=Math.max(0,Math.round(q*100)/100);const L=lotesDe(i);const tem=L.reduce((a,l)=>a+num(l.q),0);let d=Math.round((q-tem)*100)/100,custo=0;
+  if(d>0)L.push({data:lote?.data||isoHoje(),q:d,pu:lote?.pu!=null?lote.pu:ppu(i),...(lote?{}:{ajuste:true})});
+  else{let f=-d;while(f>1e-9&&L.length){const l=L[0],t=Math.min(f,num(l.q));custo+=t*num(l.pu);l.q=Math.round((num(l.q)-t)*100)/100;f-=t;if(l.q<=0.005)L.shift()}}
+  const e={q,min:num(min),lotes:L};EST[i]=e;if(inTable){pend=true;renderAll(true)}else renderAll();await put('estoque',i,e);return custo}
+async function setPronto(id,q,custoNovo){const old=PRONTO[id]||{},oq=num(old.q);q=Math.max(0,Math.round(q));let custo=old.custo;
+  if(custoNovo!=null&&q>oq){const oc=old.custo!=null&&oq>0?old.custo:custoNovo;custo=(oq*oc+(q-oq)*custoNovo)/q}
+  const v={q,em:Date.now()};if(custo!=null&&q>0)v.custo=Math.round(custo*10000)/10000;PRONTO[id]=v;renderProntos();await put('prontos',id,v)}
 const hoje=()=>{const d=new Date();d.setHours(0,0,0,0);return d.getTime()};
 function renderProntos(){const t0=hoje(),feito={};for(const h of HIST)if(h.em>=t0)for(const x of h.itens||[])if(x.id)feito[x.id]=(feito[x.id]||0)+num(x.q);
   const L=recList().filter(([id])=>num(PRONTO[id]?.q)>0||feito[id]);
@@ -303,8 +315,11 @@ function renderHist(){renderProntos();$('#hist').innerHTML=HIST.length?HIST.slic
 async function registrar(b){if(b.dataset.ok!=='1'){b.dataset.ok='1';b.textContent='Confirmar: dar baixa no estoque';return}
   b.disabled=true;const {usados,tot,cost}=calc();
   const h={em:Date.now(),custo:Math.round(cost*100)/100,itens:usados.map(([r,q,f,id])=>({id,nome:r.nome,q})),consumo:tot};
-  for(const [i,q] of Object.entries(tot)){await setEst(i,num(EST[i]?.q)-q,EST[i]?.min)}
-  for(const [r,q,f,id] of usados){await setPronto(id,num(PRONTO[id]?.q)+q)}
+  const med={};/* custo real por g/ml/un de cada ingrediente, pelos lotes usados (o que faltava no estoque vai pelo preço atual) */
+  for(const [i,q] of Object.entries(tot)){const tem=num(EST[i]?.q),usa=Math.min(tem,q);const c=await setEst(i,tem-q,EST[i]?.min);med[i]=q>0?(c+(q-usa)*ppu(i))/q:ppu(i)}
+  for(const [r,q,f,id] of usados){const ingReal=(r.itens||[]).reduce((a,x)=>a+(x.i?num(x.q)*f*(med[x.i]??ppu(x.i)):0),0);
+    const cu=window.EMELY_PRECO&&EMELY_PRECO.custoUnitDe?EMELY_PRECO.custoUnitDe(ingReal,q,r):null;
+    await setPronto(id,num(PRONTO[id]?.q)+q,cu)}
   HIST.unshift(h);if(db){try{await db.collection('producoes').add(h)}catch(e){}}
   PLAN={};savePlan();renderPlan();renderHist();msg('Produção registrada e estoque atualizado.')}
 async function saveIng(tr){const i=tr.dataset.i;const g={nome:tr.querySelector('.g-n').value.trim()||'Sem nome',emb:num(tr.querySelector('.g-e').value),un:tr.querySelector('.g-u').value,preco:num(tr.querySelector('.g-p').value)};
@@ -332,6 +347,7 @@ window.EMELY=({
   async baixaPronto(id,q){await setPronto(id,num(PRONTO[id]?.q)-num(q))},
   async baixaIngredientes(rid,fator){const r=REC[rid];const tirado={};if(!r)return tirado;
     for(const x of r.itens||[]){if(!x.i||!EST[x.i])continue;const tem=num(EST[x.i].q),t=Math.min(tem,num(x.q)*num(fator));if(t>0){tirado[x.i]=(tirado[x.i]||0)+t;await setEst(x.i,tem-t,EST[x.i].min)}}return tirado},
+  custoPronto:id=>PRONTO[id]&&num(PRONTO[id].q)>0&&PRONTO[id].custo!=null?num(PRONTO[id].custo):null,
   async devolveIngredientes(m){for(const [i,t] of Object.entries(m||{})){if(!ING[i])continue;await setEst(i,num(EST[i]?.q)+num(t),EST[i]?.min)}},receitas:()=>structuredClone(REC),
   onChange(f){LIS.push(f)},db:()=>dbP,
   async setEmb(id,v){if(!REC[id])return;REC[id].emb=num(v);renderAll();await put('receitas',id,REC[id])},custoReceita:id=>REC[id]?recCost(REC[id]):0,custoDe:r=>recCost(r),compraIngrediente,async entradaEstoque(i,q){if(!ING[i])return;await setEst(i,num(EST[i]?.q)+num(q),EST[i]?.min)},refresh:()=>renderAll(),precoPorUnidadeBase:ppu,
@@ -390,8 +406,8 @@ const timer=setTimeout(()=>msg('Carregando os dados… a conexão está lenta.')
 })();
 }
 </script>
-<script src="precificacao.js?v=20261209g" onerror="this.remove()"></script>
-<script src="financeiro.js?v=20261209g" onerror="this.remove()"></script>
+<script src="precificacao.js?v=20261209h" onerror="this.remove()"></script>
+<script src="financeiro.js?v=20261209h" onerror="this.remove()"></script>
 <script>
 (()=>{const B=window.EMELY_BACKUP,$=s=>document.querySelector(s);if(!B){$('#backup').hidden=true;return}
 const info=()=>{const u=localStorage.getItem('emely-ultimo-backup');$('#bk-info').textContent=u?'Última cópia baixada: '+new Date(u).toLocaleDateString('pt-BR'):'Você ainda não baixou nenhuma cópia.'};info();
