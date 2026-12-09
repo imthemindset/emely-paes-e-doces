@@ -281,14 +281,15 @@
     const formas = Object.keys(S.config.taxas);
     const box = h(`<div class="fin"><h2>Vendas</h2>
       <div class="fin-card">
-        <div class="fin-row">
-          <label>Data<input type="date" data-k="data" value="${UI.vendaData}"></label>
-          <label>Pagamento<select data-k="pag">${formas.map((f) => `<option>${esc(f)}</option>`).join('')}</select></label>
-        </div>
-        <h3>Quantas de cada?${info('"Vendi por" já vem com o preço da receita (o "preço que você cobra hoje" ou, se não tiver, o sugerido). Se cobrou outro valor, troque ali; vale só para esta venda.\n\nCusto/un = ingredientes + gastos incalculáveis + embalagem de 1 unidade. Sugerido é o preço pelo método da planilha. Toque no ⓘ do produto para ver como o custo e o sugerido são calculados. O lucro de cada venda aparece no ⓘ da venda na lista, já com a taxa da forma de pagamento.\n\nAo registrar, as unidades saem do estoque de prontos. Apagar uma venda devolve as unidades ao estoque. Numa venda já registrada, toque no total da lista para mudar o valor.')}</h3>
+        <h3 style="margin-top:0">Quantas de cada?${info('"Vendi por" já vem com o preço da receita (o "preço que você cobra hoje" ou, se não tiver, o sugerido). Se cobrou outro valor, troque ali; vale só para esta venda.\n\nCusto/un = ingredientes + gastos incalculáveis + embalagem de 1 unidade. Sugerido é o preço pelo método da planilha. Toque no ⓘ do produto para ver como o custo e o sugerido são calculados. O lucro de cada venda aparece no ⓘ da venda na lista, já com a taxa da forma de pagamento.\n\nAo registrar, as unidades saem do estoque de prontos. Apagar uma venda devolve as unidades ao estoque. Numa venda já registrada, toque no total da lista para mudar o valor.')}</h3>
         <div data-k="prods">${ps.map((p, i) => `<div class="fin-prod"><div><b>${esc(p.nome)}</b><br><small>${completo ? `Custo ${fmt(p.custoUnit)}/un${p.sugerido != null ? ` • Sugerido <b>${fmt(p.sugerido)}</b>` : ''}` : ''}${estoque[p.id] && estoque[p.id].q > 0 ? `${completo ? ' • ' : ''}${estoque[p.id].q} prontos` : ''} <span data-lu="${i}"></span></small></div>
           <div class="fin-qty"><label class="fin-pv">Vendi por (R$ cada)<input data-pv="${i}" value="${p.preco ? p.preco.toFixed(2).replace('.', ',') : ''}" inputmode="decimal" placeholder="0,00"></label><button data-m="-1" data-i="${i}" aria-label="menos">−</button><input data-q="${i}" inputmode="numeric" value="0"><button data-m="1" data-i="${i}" aria-label="mais">+</button></div></div>`).join('')}</div>
-        <div class="fin-row" style="justify-content:space-between;margin-top:12px"><span data-k="prev">Total: ${fmt(0)}</span><button class="fin-pri" data-k="add">Registrar venda</button></div>
+        <div style="margin-top:12px"><span data-k="prev">Total: ${fmt(0)}</span></div>
+        <div class="fin-row" style="align-items:flex-end;margin-top:8px">
+          <label>Data<input type="date" data-k="data" value="${UI.vendaData}"></label>
+          <label>Pagamento<select data-k="pag">${formas.map((f) => `<option>${esc(f)}</option>`).join('')}</select></label>
+          <button class="fin-pri" data-k="add">Registrar venda</button>
+        </div>
 
       </div>
       <div class="fin-card"><h3 data-k="tit"></h3><div data-k="lista"></div></div></div>`);
