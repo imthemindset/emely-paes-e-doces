@@ -12,7 +12,7 @@
   /* Método da planilha original: ingredientes + X% de gastos incalculáveis (gás, luz...), vezes 3 (lucro e mão de obra),
      dividido pelo rendimento, mais a embalagem. Sem contas fixas e sem tempo de trabalho. */
   const PADRAO = { incalc: 25, mult: 3, taxas: 4, metodo: 'planilha', fixos: [] };
-  let P = structuredClone(PADRAO), PR = {}, el = null;
+  let P = structuredClone(PADRAO), PR = {}, el = null, PE = {}; /* PE: embalagens mudadas e ainda não salvas */
 
   /* taxa de venda: média das taxas por forma de pagamento (Configurações), pesada pelas vendas já registradas */
   const taxaInfo = () => { try { const f = window.EmelyFinanceiro; if (f && f.taxaMedia) return f.taxaMedia(); } catch (e) {} return { pct: num(P.taxas), base: 'padrão' }; };
@@ -81,7 +81,9 @@
       <div class="f2" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:12px">
         ${f('incalc', 'Gastos incalculáveis (%)')}
         ${f('mult', 'Multiplicador (lucro e mão de obra)')}
-      </div>`;
+      </div>
+      <h3 style="margin-top:18px">Embalagem de cada produto (R$ por unidade)${info('Custo da embalagem de 1 unidade (saquinho, caixa, etiqueta). Entra no custo e no preço sugerido de Receitas e Vendas assim que você salvar.')}</h3>
+      <div id="pz-emb">${Object.entries(E.receitas()).sort((a, b) => a[1].nome.localeCompare(b[1].nome)).map(([id, r]) => `<div class="it" style="grid-template-columns:minmax(0,1fr) 110px"><span style="align-self:center">${esc(r.nome)}</span><input class="pz-emb" data-id="${esc(id)}" inputmode="decimal" value="${esc(vin(PE[id] != null ? PE[id] : r.emb))}" aria-label="Embalagem de ${esc(r.nome)}"></div>`).join('') || '<p class="note">Nenhuma receita ainda.</p>'}</div>`;
   }
   const atualizaResumo = () => {};
 
@@ -91,9 +93,12 @@
   const salvaP = () => document.dispatchEvent(new CustomEvent('emely-config-mudou'));
   async function salvarAjustes() {
     await E.store.set('precificacao.parametros', P); PS = structuredClone(P);
+    const pe = PE; PE = {};
+    for (const [id, v] of Object.entries(pe)) if (E.setEmb) await E.setEmb(id, v);
+    renderParams();
     if (window.EmelyFinanceiro && window.EmelyFinanceiro.recarregar) window.EmelyFinanceiro.recarregar();
   }
-  function descartarAjustes() { P = structuredClone(PS); const box = document.getElementById('pz-params'); if (box) box.innerHTML = ''; renderParams(); avisar(); }
+  function descartarAjustes() { P = structuredClone(PS); PE = {}; const box = document.getElementById('pz-params'); if (box) box.innerHTML = ''; renderParams(); avisar(); }
   const salvaR = () => { clearTimeout(tR); tR = setTimeout(() => E.store.set('precificacao.produtos', PR).catch(() => E.util.msg('Não foi possível salvar agora.')), 300); };
   const avisar = () => { if (E.refresh) E.refresh(); };
 
@@ -104,6 +109,7 @@
     box.addEventListener('change', e => {
       const t = e.target;
       if (t.matches('.pz-par')) { P[t.dataset.k] = num(t.value); salvaP(); avisar(); }
+      else if (t.matches('.pz-emb')) { PE[t.dataset.id] = num(t.value); salvaP(); }
     });
     box.addEventListener('focusout', () => setTimeout(() => { if (!box.contains(document.activeElement)) renderParams(); }));
   }
@@ -129,6 +135,8 @@
   }));
 
   ligar(); renderParams();
+  window.addEventListener('hashchange', () => { if (location.hash === '#config') renderParams(); });
+  if (E.onChange) E.onChange(() => { if (location.hash === '#config') renderParams(); });
   (async () => {
     try {
       const [p, pr] = await Promise.all([E.store.get('precificacao.parametros'), E.store.get('precificacao.produtos')]);

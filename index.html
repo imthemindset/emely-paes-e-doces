@@ -168,8 +168,8 @@ window.EMELY_INFO=t=>'<button type="button" class="fin-i" data-info="'+String(t)
 document.addEventListener('click',e=>{const b=e.target.closest('.fin-i');if(!b)return;e.preventDefault();e.stopPropagation();EMELY_DIALOGO({titulo:'Como funciona',texto:b.dataset.info})},true);
 window.EMELY_CONFIRMAR=async(titulo,texto,sim='Confirmar',cls='')=>(await EMELY_DIALOGO({titulo,texto,botoes:[{t:'Cancelar',v:false,cls:'ghost'},{t:sim,v:true,cls}]})).botao===true;
 </script>
-<script src="dados-iniciais.js?v=20261209c"></script>
-<script src="armazenamento.js?v=20261209c"></script>
+<script src="dados-iniciais.js?v=20261209d"></script>
+<script src="armazenamento.js?v=20261209d"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -334,7 +334,7 @@ window.EMELY=({
     for(const x of r.itens||[]){if(!x.i||!EST[x.i])continue;const tem=num(EST[x.i].q),t=Math.min(tem,num(x.q)*num(fator));if(t>0){tirado[x.i]=(tirado[x.i]||0)+t;await setEst(x.i,tem-t,EST[x.i].min)}}return tirado},
   async devolveIngredientes(m){for(const [i,t] of Object.entries(m||{})){if(!ING[i])continue;await setEst(i,num(EST[i]?.q)+num(t),EST[i]?.min)}},receitas:()=>structuredClone(REC),
   onChange(f){LIS.push(f)},db:()=>dbP,
-  custoReceita:id=>REC[id]?recCost(REC[id]):0,custoDe:r=>recCost(r),compraIngrediente,async entradaEstoque(i,q){if(!ING[i])return;await setEst(i,num(EST[i]?.q)+num(q),EST[i]?.min)},refresh:()=>renderAll(),precoPorUnidadeBase:ppu,
+  async setEmb(id,v){if(!REC[id])return;REC[id].emb=num(v);renderAll();await put('receitas',id,REC[id])},custoReceita:id=>REC[id]?recCost(REC[id]):0,custoDe:r=>recCost(r),compraIngrediente,async entradaEstoque(i,q){if(!ING[i])return;await setEst(i,num(EST[i]?.q)+num(q),EST[i]?.min)},refresh:()=>renderAll(),precoPorUnidadeBase:ppu,
   util:{esc,brl,nf,num,fq,uid,msg},
   store:{async get(k){const d=await dbP;if(!d){try{return JSON.parse(localStorage.getItem('emely.'+k))}catch(e){return null}}const x=await d.doc('store/'+k).get();return x.exists?x.data().v:null},
     async set(k,v){const d=await dbP;if(!d){try{localStorage.setItem('emely.'+k,JSON.stringify(v))}catch(e){}return}await d.doc('store/'+k).set({v})}},
@@ -390,8 +390,8 @@ const timer=setTimeout(()=>msg('Carregando os dados… a conexão está lenta.')
 })();
 }
 </script>
-<script src="precificacao.js?v=20261209c" onerror="this.remove()"></script>
-<script src="financeiro.js?v=20261209c" onerror="this.remove()"></script>
+<script src="precificacao.js?v=20261209d" onerror="this.remove()"></script>
+<script src="financeiro.js?v=20261209d" onerror="this.remove()"></script>
 <script>
 (()=>{const B=window.EMELY_BACKUP,$=s=>document.querySelector(s);if(!B){$('#backup').hidden=true;return}
 const info=()=>{const u=localStorage.getItem('emely-ultimo-backup');$('#bk-info').textContent=u?'Última cópia baixada: '+new Date(u).toLocaleDateString('pt-BR'):'Você ainda não baixou nenhuma cópia.'};info();
