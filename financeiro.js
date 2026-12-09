@@ -100,15 +100,20 @@
   }
   const totalFixasMes = () => fixasLista().reduce((a, f) => a + num(f.valor), 0);
   const totalVenda = (v) => v.qtd * v.preco - (v.desconto || 0);
-  function detVenda(v) {
-    const t = totalVenda(v), c = v.qtd * num(v.custoUnit), tx = t * (v.taxa || 0), op = t - c, liq = op - tx;
-    return 'Lucro desta venda:\n' +
-      '• Vendido: ' + v.qtd + ' × ' + fmt(v.qtd ? t / v.qtd : 0) + ' = ' + fmt(t) + '\n' +
+  function detVenda(v) { return detVendas([v]); }
+  function detVendas(vs) {
+    let t = 0, c = 0, tx = 0, q = 0;
+    for (const v of vs) { const x = totalVenda(v); t += x; c += v.qtd * num(v.custoUnit); tx += x * (v.taxa || 0); q += v.qtd; }
+    const op = t - c, liq = op - tx, um = vs.length === 1, v = vs[0];
+    const taxaLinha = um ? '• Taxa ' + v.pagamento + ' (' + (num(v.taxa) * 100).toLocaleString('pt-BR', { maximumFractionDigits: 2 }) + '%): ' : '• Taxas de cartão/app: ';
+    return (um ? 'Lucro desta venda:\n• Vendido: ' + v.qtd + ' × ' + fmt(v.qtd ? t / v.qtd : 0) + ' = ' + fmt(t) : 'Lucro das vendas do dia (' + vs.length + ' vendas, ' + q + ' un):\n• Vendido: ' + fmt(t)) + '\n' +
       '• Custo (ingredientes + incalculáveis + embalagem): ' + fmt(c) + '\n' +
       '= Lucro operacional (antes de taxas e impostos): ' + fmt(op) + '\n' +
-      '• Taxa ' + v.pagamento + ' (' + (num(v.taxa) * 100).toLocaleString('pt-BR', { maximumFractionDigits: 2 }) + '%): ' + fmt(tx) + '\n' +
+      taxaLinha + fmt(tx) + '\n' +
       '• Impostos: R$ 0,00 (MEI paga o DAS fixo por mês)\n' +
-      '= Lucro líquido: ' + fmt(liq) + (t > 0 ? ' (' + Math.round(liq / t * 100) + '% da venda)' : '');
+      '= Lucro final: ' + fmt(liq) + '\n\n' +
+      'Margem de lucro: ' + (t > 0 ? (liq / t * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + '%' : '—') + ' (de cada R$ 100 vendidos, sobram ' + (t > 0 ? fmt(liq / t * 100) : '—') + ')' +
+      (um ? '' : '\n\nGastos e perdas do dia não entram aqui; veja o "Lucro do dia" abaixo.');
   }
 
   function periodo(tipo, ref) {
@@ -314,7 +319,7 @@
       $('tit').textContent = 'Vendas de ' + dataBR(UI.vendaData);
       $('lista').innerHTML = vs.length ? `<table><tr><th>Produto</th><th class="n">Qtd</th><th class="n">Total</th><th class="fin-hide-sm">Pagamento</th><th></th></tr>
         ${vs.map((v) => `<tr><td>${esc(v.nome)}${info(detVenda(v))}</td><td class="n">${v.qtd}</td><td class="n"><input data-vf="${v.id}" value="${totalVenda(v).toFixed(2).replace('.', ',')}" inputmode="decimal" aria-label="Valor da venda" title="Toque para mudar o valor" style="width:92px;text-align:right;padding:5px 6px"></td><td class="fin-hide-sm">${esc(v.pagamento)}</td><td class="n"><button class="fin-x" data-del="${v.id}" title="Apagar">✕</button></td></tr>`).join('')}
-        <tr class="fin-tot"><td>Total do dia</td><td class="n">${r.qtd}</td><td class="n">${fmt(r.faturamento)}</td><td colspan="2"></td></tr></table>
+        <tr class="fin-tot"><td>Total do dia${info(detVendas(vs))}</td><td class="n">${r.qtd}</td><td class="n">${fmt(r.faturamento)}</td><td colspan="2"></td></tr></table>
         <p class="fin-note">Lucro do dia: <b>${fmt(r.lucro)}</b>${info('Lucro do dia = vendas − custo dos produtos − taxas de cartão − gastos e perdas lançados neste dia.' + (r.fixasRateio ? ' Inclui a parte das contas fixas que cabe a este dia (' + fmt(r.fixasRateio) + ').' : ''))}</p>`
         : '<p class="fin-empty">Nenhuma venda registrada neste dia.</p>';
       $('lista').querySelectorAll('[data-vf]').forEach((el) => { el.onfocus = () => el.select(); el.onchange = async () => {
