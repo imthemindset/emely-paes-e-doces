@@ -67,7 +67,16 @@ label{font-size:13px;color:var(--mute);font-weight:600;display:block}
 @media(max-width:600px){.it{grid-template-columns:minmax(0,1fr) auto 44px;row-gap:6px;padding-bottom:10px;border-bottom:1px solid var(--line)}.it select{grid-column:1/-1}}
 .ingt input,.ingt select{min-width:70px}
 [hidden]{display:none!important}
-@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}
+.pu tr{grid-template-columns:1fr 1fr 1fr;gap:2px 8px;border-bottom:1px solid var(--line,#e8dccb)}.pu td{padding:0}.pu td::before{float:none;display:block;width:auto;margin:0;font-size:11px;color:var(--mute,#8a7a68)}.pu td:nth-child(1){grid-column:1/4;font-weight:600}.pu td:nth-child(1)::before{content:none}
+#ings tr,#estq tr{grid-template-columns:1fr 1fr 1fr;gap:6px 8px;align-items:end;border-bottom:1px solid var(--line,#e8dccb)}
+#ings td,#estq td{padding:0}#ings td::before,#estq td::before{float:none;display:block;width:auto;margin:0 0 2px;font-size:12px;color:var(--mute,#8a7a68)}
+#ings td:nth-child(1){grid-area:1/1/2/3}#ings td:nth-child(1)::before{content:none}#ings td:nth-child(6){grid-area:1/3;justify-self:end}#ings td:nth-child(6)::before{content:none}
+#ings td:nth-child(2){grid-area:2/1}#ings td:nth-child(3){grid-area:2/2}#ings td:nth-child(4){grid-area:2/3}#ings td:nth-child(5){grid-area:3/1/4/4;font-size:12px}#ings td:nth-child(5)::before{display:inline;margin-right:6px}
+#ings input,#ings select{width:100%;min-width:0}
+#estq td:nth-child(1){grid-column:1/4}#estq td:nth-child(1)::before,#estq td:nth-child(3)::before,#estq td:nth-child(5)::before{content:none}
+#estq td:nth-child(3){align-self:center;padding-top:16px}#estq td:nth-child(5){grid-column:1/4;font-size:12px}#estq input{width:100%;min-width:0}}
+.fin-i{position:relative}.fin-i::after{content:'';position:absolute;inset:-10px}
 #login{position:fixed;inset:0;z-index:50;background:var(--bg);display:grid;place-items:center;padding:20px;overflow:auto}
 .login-card{width:min(380px,100%);display:grid;gap:12px}.login-card h1{margin:0}.login-card label{display:grid;gap:4px;font-weight:600}
 .login-card input{font:inherit;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--field);color:var(--ink)}
@@ -136,7 +145,7 @@ dialog.dlg .bar{justify-content:flex-end;margin-top:14px}
 </section>
 <section id="v-config" class="band" hidden>
 <h2>Configurações</h2>
-<p class="sub">Tudo o que vale para o app inteiro: sua hora, contas do mês, margem, taxas, meta e cópia de segurança.</p>
+<p class="sub">Tudo o que vale para o app inteiro: cálculo do preço, embalagens, meta, taxas e cópia de segurança.</p>
 <div class="cfg-card"><h3 style="margin-top:0">Preço dos produtos</h3><div id="pz-params"></div></div>
 <div id="cfg-fin"></div>
 <div class="cfg-save" id="cfg-save"><span id="cfg-st" class="note" style="margin:0;flex:1"></span><button class="btn ghost" id="cfg-desc" disabled>Descartar</button><button class="btn" id="cfg-ok" disabled>Salvar</button></div>
@@ -168,8 +177,8 @@ window.EMELY_INFO=t=>'<button type="button" class="fin-i" data-info="'+String(t)
 document.addEventListener('click',e=>{const b=e.target.closest('.fin-i');if(!b)return;e.preventDefault();e.stopPropagation();EMELY_DIALOGO({titulo:'Como funciona',texto:b.dataset.info})},true);
 window.EMELY_CONFIRMAR=async(titulo,texto,sim='Confirmar',cls='')=>(await EMELY_DIALOGO({titulo,texto,botoes:[{t:'Cancelar',v:false,cls:'ghost'},{t:sim,v:true,cls}]})).botao===true;
 </script>
-<script src="dados-iniciais.js?v=20261209m"></script>
-<script src="armazenamento.js?v=20261209m"></script>
+<script src="dados-iniciais.js?v=20261209p"></script>
+<script src="armazenamento.js?v=20261209p"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -233,7 +242,7 @@ function openEd(id){
 }
 function porUn(r){const rend=num(r.rend);const it=(r.itens||[]).filter(x=>x.i&&ING[x.i]&&num(x.q)>0);
   if(!(rend>0)||!it.length)return '<p class="note">Preencha os ingredientes e quanto a receita rende para ver quanto vai em cada unidade.</p>';
-  return `<div class="scroll"><table class="stack"><thead><tr><th>Ingrediente</th><th class="num">Na receita</th><th class="num">Em cada unidade</th><th class="num">Custo por unidade</th></tr></thead><tbody>${it.map(x=>{const q=num(x.q),u=unit(x.i);return `<tr><td>${esc(ING[x.i].nome)}</td><td class="num">${fq(q,u)}</td><td class="num"><b>${fq(q/rend,u)}</b></td><td class="num">${brl(q*ppu(x.i)/rend)}</td></tr>`}).join('')}</tbody></table></div>`}
+  return `<div class="scroll"><table class="stack pu"><thead><tr><th>Ingrediente</th><th class="num">Na receita</th><th class="num">Em cada unidade</th><th class="num">Custo por unidade</th></tr></thead><tbody>${it.map(x=>{const q=num(x.q),u=unit(x.i);return `<tr><td>${esc(ING[x.i].nome)}</td><td class="num">${fq(q,u)}</td><td class="num"><b>${fq(q/rend,u)}</b></td><td class="num">${brl(q*ppu(x.i)/rend)}</td></tr>`}).join('')}</tbody></table></div>`}
 function precoEd(r){const c=(r.itens||[]).reduce((s,x)=>s+num(x.q)*ppu(x.i),0),rend=num(r.rend);
   if(window.EMELY_PRECO)return EMELY_PRECO.bloco(r,editing.pr);
   return `<div class="kpis" style="margin-top:14px"><span>Custo da receita <b>${brl(c)}</b></span><span>Custo/un <b>${brl(rend>0?c/rend:0)}</b></span></div>`}
@@ -406,8 +415,8 @@ const timer=setTimeout(()=>msg('Carregando os dados… a conexão está lenta.')
 })();
 }
 </script>
-<script src="precificacao.js?v=20261209m" onerror="this.remove()"></script>
-<script src="financeiro.js?v=20261209m" onerror="this.remove()"></script>
+<script src="precificacao.js?v=20261209p" onerror="this.remove()"></script>
+<script src="financeiro.js?v=20261209p" onerror="this.remove()"></script>
 <script>
 (()=>{const B=window.EMELY_BACKUP,$=s=>document.querySelector(s);if(!B){$('#backup').hidden=true;return}
 const info=()=>{const u=localStorage.getItem('emely-ultimo-backup');$('#bk-info').textContent=u?'Última cópia baixada: '+new Date(u).toLocaleDateString('pt-BR'):'Você ainda não baixou nenhuma cópia.'};info();

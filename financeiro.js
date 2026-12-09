@@ -226,6 +226,7 @@
   .fin td{padding:6px 4px;border-bottom:1px solid #f4ebe2;vertical-align:middle}
   .fin td.n,.fin th.n{text-align:right;font-variant-numeric:tabular-nums}
   .fin-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+  @media(max-width:600px){.fin-kpis{grid-template-columns:1fr 1fr;gap:8px}.fin-kpi.big{grid-column:1/-1}.fin input[type=date][data-vd]{width:112px!important;font-size:13px}}
   .fin-kpi{background:#fbf5ef;border-radius:10px;padding:10px 12px}
   .fin-kpi span{display:block;font-size:.78rem;color:#7a5a45}.fin-kpi b{font-size:1.25rem;font-variant-numeric:tabular-nums}
   .fin-kpi.big{background:#8a4b24;color:#fff}.fin-kpi.big span{color:#f3dcc8}
@@ -524,7 +525,7 @@
       $('lista').innerHTML = ds.length ? `<table><tr><th>Data</th><th>Descrição</th><th class="fin-hide-sm">Tipo</th><th class="n">Valor</th><th></th></tr>
         ${ds.map((x) => `<tr><td>${dataBR(x.data).slice(0, 5)}</td><td>${esc(x.descricao)}<br><small class="fin-note">${esc(x.categoria)}${x.estoque ? ' · entrou no estoque' : ''}</small></td><td class="fin-hide-sm">${esc(x.tipo)}</td><td class="n">${fmt(num(x.valor))}</td><td class="n"><button class="fin-x" data-del="${x.id}">✕</button></td></tr>`).join('')}
         <tr class="fin-tot"><td colspan="3">Total lançado no mês</td><td class="n">${fmt(tot)}</td><td></td></tr></table>
-        <p class="fin-note">Somando as fixas mensais (${fmt(totalFixasMes())}), o mês tem ${fmt(tot + totalFixasMes())} de despesas.</p>`
+        ${totalFixasMes() ? `<p class="fin-note">Somando as fixas mensais (${fmt(totalFixasMes())}), o mês tem ${fmt(tot + totalFixasMes())} de despesas.</p>` : ''}`
         : `<p class="fin-empty">Nenhum gasto lançado neste mês. Despesas fixas do mês: ${fmt(totalFixasMes())}.</p>`;
       $('lista').querySelectorAll('[data-del]').forEach((b) => b.onclick = async () => {
         if (b.dataset.confirm !== '1') { b.dataset.confirm = '1'; b.textContent = 'Apagar?'; setTimeout(() => { b.dataset.confirm = ''; b.textContent = '✕'; }, 3000); return; }
@@ -606,9 +607,9 @@
       const p = periodo(UI.periodoTipo, UI.periodoRef); const r = resultado(p.ini, p.fim);
       $('tit').textContent = 'Resultado – ' + p.nome;
       $('kpis').innerHTML = `<div class="fin-kpis">${kpi('Vendeu', fmt(r.faturamento))}${kpi('Unidades vendidas', r.qtd.toLocaleString('pt-BR'))}
-        ${kpi('Custo dos produtos', fmt(r.custo))}${kpi('Despesas (fixas + variáveis)', fmt(r.despesas))}${kpi('Taxas de cartão', fmt(r.taxas))}${kpi('Perdas', fmt(r.perdas))}${kpi('Brindes e doações', fmt(r.doacoes))}
+        ${kpi('Custo dos produtos', fmt(r.custo))}${kpi('Despesas', fmt(r.despesas))}${kpi('Taxas de cartão', fmt(r.taxas))}${kpi('Perdas', fmt(r.perdas))}${kpi('Brindes e doações', fmt(r.doacoes))}
         ${kpi('Lucro final', fmt(r.lucro), 'big' + (r.lucro < 0 ? ' neg' : ''))}</div>
-        <p class="fin-note">Despesas fixas do período: ${fmt(r.fixas)}${UI.periodoTipo !== 'mes' ? ' (parte proporcional aos dias de trabalho)' : ''}. Variáveis: ${fmt(r.variaveis)}.${r.compras ? ' Compras de ingredientes: ' + fmt(r.compras) + ' (foram para o estoque; o custo entra no lucro quando o produto é vendido).' : ''}${r.perdas || r.doacoes ? ' Perdas e doações: ' + Object.entries(r.porTipoPerda).map(([t, v]) => esc(nomeTipo(t)) + ' ' + fmt(v)).join(', ') + ' (custo dos ingredientes, já descontado do lucro).' : ''}</p>`;
+        <p class="fin-note">${r.fixas ? 'Despesas fixas do período: ' + fmt(r.fixas) + (UI.periodoTipo !== 'mes' ? ' (parte proporcional aos dias de trabalho)' : '') + '. ' : ''}Gastos: ${fmt(r.variaveis)}.${r.compras ? ' Compras de ingredientes: ' + fmt(r.compras) + ' (foram para o estoque; o custo entra no lucro quando o produto é vendido).' : ''}${r.perdas || r.doacoes ? ' Perdas e doações: ' + Object.entries(r.porTipoPerda).map(([t, v]) => esc(nomeTipo(t)) + ' ' + fmt(v)).join(', ') + ' (custo dos ingredientes, já descontado do lucro).' : ''}</p>`;
       const pp = Object.entries(r.porProduto).sort((a, b) => b[1].total - a[1].total);
       $('prods').innerHTML = pp.length ? `<h3>Por produto${info('Lucro bruto = vendido − custo dos ingredientes e embalagem − taxas. As despesas entram só no lucro final.')}</h3><table><tr><th>Produto</th><th class="n">Qtd</th><th class="n">Vendido</th><th class="n">Lucro bruto</th></tr>
         ${pp.map(([n, x]) => `<tr><td>${esc(n)}</td><td class="n">${x.qtd}</td><td class="n">${fmt(x.total)}</td><td class="n">${fmt(x.lucro)}</td></tr>`).join('')}</table>
