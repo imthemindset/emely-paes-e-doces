@@ -168,8 +168,8 @@ window.EMELY_INFO=t=>'<button type="button" class="fin-i" data-info="'+String(t)
 document.addEventListener('click',e=>{const b=e.target.closest('.fin-i');if(!b)return;e.preventDefault();e.stopPropagation();EMELY_DIALOGO({titulo:'Como funciona',texto:b.dataset.info})},true);
 window.EMELY_CONFIRMAR=async(titulo,texto,sim='Confirmar',cls='')=>(await EMELY_DIALOGO({titulo,texto,botoes:[{t:'Cancelar',v:false,cls:'ghost'},{t:sim,v:true,cls}]})).botao===true;
 </script>
-<script src="dados-iniciais.js?v=20261209f"></script>
-<script src="armazenamento.js?v=20261209f"></script>
+<script src="dados-iniciais.js?v=20261209g"></script>
+<script src="armazenamento.js?v=20261209g"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -361,7 +361,7 @@ $('#ed').addEventListener('input',e=>{if(e.target.matches('select,.e-q,#e-r,#e-e
 $('#ings').addEventListener('change',e=>{const tr=e.target.closest('tr[data-i]');if(!tr)return;
   saveIng(tr)});
 $('#estq').addEventListener('change',e=>{const tr=e.target.closest('tr[data-i]');if(!tr||!e.target.matches('.s-q,.s-m'))return;setEst(tr.dataset.i,num(tr.querySelector('.s-q').value),tr.querySelector('.s-m').value,true).then(()=>$('#esave').textContent='Estoque salvo.')});
-$('#c-d').value=new Date().toLocaleDateString('en-CA');
+$('#c-d').value=new Date().toLocaleDateString('en-CA');{let b=$('#c-d').value;const f=()=>{const h=new Date().toLocaleDateString('en-CA');if(h!==b){if($('#c-d').value===b)$('#c-d').value=h;b=h}};document.addEventListener('visibilitychange',f);setInterval(f,60000)}
 $('#c-ing').addEventListener('change',()=>{delete $('#c-v').dataset.mexeu;compraPrev()});$('#c-n').addEventListener('input',compraPrev);$('#c-v').addEventListener('input',()=>{$('#c-v').dataset.mexeu='1'});
 $('#c-ok').onclick=async()=>{const i=$('#c-ing').value,n=num($('#c-n').value);if(!ING[i]||!(n>0)){$('#c-msg').textContent='Escolha o ingrediente e a quantidade.';return}
   const ok=await compraIngrediente({i,n,valor:num($('#c-v').value),data:$('#c-d').value||hoje()});
@@ -390,8 +390,8 @@ const timer=setTimeout(()=>msg('Carregando os dados… a conexão está lenta.')
 })();
 }
 </script>
-<script src="precificacao.js?v=20261209f" onerror="this.remove()"></script>
-<script src="financeiro.js?v=20261209f" onerror="this.remove()"></script>
+<script src="precificacao.js?v=20261209g" onerror="this.remove()"></script>
+<script src="financeiro.js?v=20261209g" onerror="this.remove()"></script>
 <script>
 (()=>{const B=window.EMELY_BACKUP,$=s=>document.querySelector(s);if(!B){$('#backup').hidden=true;return}
 const info=()=>{const u=localStorage.getItem('emely-ultimo-backup');$('#bk-info').textContent=u?'Última cópia baixada: '+new Date(u).toLocaleDateString('pt-BR'):'Você ainda não baixou nenhuma cópia.'};info();

@@ -257,6 +257,19 @@
   const refreshers = new Set();
   // espera o foco chegar no próximo campo antes de decidir se pode redesenhar
   const atualizar = () => setTimeout(() => refreshers.forEach((f) => f()), 30);
+  /* O app pode ficar aberto no celular de um dia para o outro: datas que estavam em "hoje" passam para o novo dia. */
+  UI.base = hoje();
+  function virouDia() {
+    const h = hoje(), b = UI.base; if (h === b) return false;
+    for (const k of ['vendaData', 'periodoRef', 'perFim', 'perdaData']) if (UI[k] === b) UI[k] = h;
+    for (const k of ['despMes', 'perdaMes']) if (UI[k] === mesDe(b)) UI[k] = mesDe(h);
+    UI.base = h;
+    document.querySelectorAll('.fin input[type="date"]').forEach((el) => { if (el.value === b) el.value = h; });
+    atualizar(); return true;
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) virouDia(); });
+  window.addEventListener('focus', virouDia);
+  setInterval(virouDia, 60000);
 
   function renderVendas(root) {
     root.innerHTML = '';
@@ -300,6 +313,7 @@
       const q = qs(); if (!q.some((x) => x > 0)) { alertar($('add'), 'Coloque a quantidade de pelo menos um produto'); return; }
       const pv = pvs();
       if (q.some((x, i) => x > 0 && !(pv[i] > 0))) { alertar($('add'), 'Coloque o valor de cada produto'); return; }
+      virouDia();
       const pag = $('pag').value, taxa = S.config.taxas[pag] || 0;
       q.forEach((x, i) => { if (x > 0) { const p = ps[i];
         S.vendas.push({ id: uid(), data: UI.vendaData, produtoId: p.id, nome: p.nome, qtd: x, preco: pv[i], precoNormal: p.preco, custoUnit: p.custoUnit, pagamento: pag, taxa, desconto: 0 }); } });
@@ -540,6 +554,7 @@
         <label data-k="iniw">De<input type="date" data-k="ini" value="${UI.perIni}"></label><label data-k="fimw">Até<input type="date" data-k="fim" value="${UI.perFim}"></label>
       </div></div>
       <div class="fin-card"><h3 data-k="tit" style="margin-top:0"></h3><div data-k="kpis"></div><div data-k="prods"></div></div>
+      <div class="fin-card"><h3 data-k="vtit" style="margin-top:0"></h3><div data-k="vlista"></div></div>
       <div class="fin-card"><h3 style="margin-top:0">Meta do mês${info('O tipo e o valor da meta, os dias de trabalho e as taxas de cartão ficam na engrenagem ⚙️ (Configurações), no topo.')}</h3><div data-k="meta"></div>
         <p class="fin-note"><a href="#config">Mudar a meta ⚙️</a></p></div>
       <div class="fin-card"><h3 style="margin-top:0">Investimento inicial e retorno${info('Registre aqui o que foi comprado para começar o negócio: utensílios, equipamentos, formas, batedeira, forno, embalagens de estoque e outros objetos.\n\n"Já voltou" é o lucro final somado desde a primeira compra ou venda registrada (já descontando custos, taxas, contas do mês, perdas e doações).\n\nO tempo para o investimento se pagar usa o lucro médio por mês até agora. É uma estimativa: muda conforme as vendas.')}</h3>
@@ -576,6 +591,16 @@
       $('prods').innerHTML = pp.length ? `<h3>Por produto${info('Lucro bruto = vendido − custo dos ingredientes e embalagem − taxas. As despesas entram só no lucro final.')}</h3><table><tr><th>Produto</th><th class="n">Qtd</th><th class="n">Vendido</th><th class="n">Lucro bruto</th></tr>
         ${pp.map(([n, x]) => `<tr><td>${esc(n)}</td><td class="n">${x.qtd}</td><td class="n">${fmt(x.total)}</td><td class="n">${fmt(x.lucro)}</td></tr>`).join('')}</table>
 ` : '<p class="fin-empty">Sem vendas neste período.</p>';
+      const vs = S.vendas.filter((v) => v.data >= p.ini && v.data <= p.fim).sort((a, b) => b.data.localeCompare(a.data));
+      $('vtit').innerHTML = 'Vendas – ' + esc(p.nome) + info('Todas as vendas registradas no período escolhido acima. Toque no ⓘ de cada uma para ver o lucro e a margem.\n\nSe uma venda ficou com a data errada, toque na data e corrija: ela passa para o dia certo e as contas se ajustam.');
+      $('vlista').innerHTML = vs.length ? `<table><tr><th>Data</th><th>Produto</th><th class="n">Qtd</th><th class="n">Total</th><th class="fin-hide-sm">Pagamento</th></tr>
+        ${vs.map((v) => `<tr><td><input type="date" data-vd="${v.id}" value="${v.data}" aria-label="Data da venda" style="width:128px;padding:4px"></td><td>${esc(v.nome)}${info(detVenda(v))}</td><td class="n">${v.qtd}</td><td class="n">${fmt(totalVenda(v))}</td><td class="fin-hide-sm">${esc(v.pagamento)}</td></tr>`).join('')}
+        <tr class="fin-tot"><td colspan="2">Total${info(detVendas(vs))}</td><td class="n">${vs.reduce((a, v) => a + v.qtd, 0)}</td><td class="n">${fmt(vs.reduce((a, v) => a + totalVenda(v), 0))}</td><td class="fin-hide-sm"></td></tr></table>`
+        : '<p class="fin-empty">Nenhuma venda neste período.</p>';
+      $('vlista').querySelectorAll('[data-vd]').forEach((el) => el.onchange = async () => {
+        const v = S.vendas.find((x) => x.id === el.dataset.vd); if (!v || !el.value) return;
+        v.data = el.value; await salvar('vendas'); atualizar();
+      });
       const refMeta = livre ? p.fim : UI.periodoRef;
       const m = meta(refMeta); const nomeM = periodo('mes', refMeta).nome;
       $('meta').innerHTML = `<p style="margin:0">Meta de <b>${m.tipo === 'lucro' ? 'lucro' : 'faturamento'}</b> em ${nomeM}: <b>${fmt(m.alvo)}</b>. Até agora: <b>${fmt(m.feito)}</b> (${pct(m.atingido)}).</p>
