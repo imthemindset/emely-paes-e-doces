@@ -1,7 +1,6 @@
-/* Preço dos produtos (antes era a aba Precificação; agora fica dentro de Receitas).
-   - Cada receita tem: tempo de trabalho (min) e "preço hoje", guardados em store "precificacao.produtos" ({idReceita:{min,preco}}).
-   - Ajustes gerais (sua hora, contas fixas, margem, taxas, perdas) em store "precificacao.parametros",
-     mostrados no bloco recolhível "Ajustes do preço" da aba Receitas (#pz-params).
+/* Preço dos produtos (método da planilha: ingredientes + % incalculáveis, × multiplicador, ÷ rendimento, + embalagem).
+   - Cada receita pode ter "preço que cobra hoje", em store "precificacao.produtos" ({idReceita:{preco}}).
+   - Ajustes (incalc %, mult) em store "precificacao.parametros" (fixos sempre vazio), mostrados nas Configurações (#pz-params).
    - Expõe window.EMELY_PRECO para o editor de receitas, e setProdutos para Vendas/Resultados. */
 (function () {
   const E = window.EMELY || window.EmelyApp;
@@ -10,108 +9,81 @@
   const info = t => (window.EMELY_INFO ? window.EMELY_INFO(t) : '');
   const vin = v => String(Math.round(num(v) * 100) / 100).replace('.', ','); /* sem separador de milhar */
 
-  const PADRAO = {
-    prolabore: 2500, horas: 100, margem: 25, taxas: 4, perdas: 5,
-    fixos: [
-      { nome: 'Gás', v: 130 }, { nome: 'Energia elétrica', v: 150 }, { nome: 'Água', v: 50 },
-      { nome: 'Internet / celular', v: 50 }, { nome: 'MEI (DAS)', v: 82 },
-      { nome: 'Manutenção de utensílios', v: 50 }, { nome: 'Entrega / combustível', v: 100 },
-      { nome: 'Divulgação', v: 50 }
-    ],
-    sup: true
-  };
+  /* Método da planilha original: ingredientes + X% de gastos incalculáveis (gás, luz...), vezes 3 (lucro e mão de obra),
+     dividido pelo rendimento, mais a embalagem. Sem contas fixas e sem tempo de trabalho. */
+  const PADRAO = { incalc: 25, mult: 3, taxas: 4, metodo: 'planilha', fixos: [] };
   let P = structuredClone(PADRAO), PR = {}, el = null;
 
-  const minPadrao = r => /p[aã]o/i.test(r.nome || '') ? 60 : /cuca/i.test(r.nome || '') ? 40 : 30;
   /* taxa de venda: média das taxas por forma de pagamento (Configurações), pesada pelas vendas já registradas */
   const taxaInfo = () => { try { const f = window.EmelyFinanceiro; if (f && f.taxaMedia) return f.taxaMedia(); } catch (e) {} return { pct: num(P.taxas), base: 'padrão' }; };
   const taxas = () => taxaInfo().pct;
-  const fixoTotal = () => P.fixos.reduce((s, f) => s + num(f.v), 0);
-  const valorHora = () => num(P.horas) > 0 ? num(P.prolabore) / num(P.horas) : 0;
-  const fixoHora = () => num(P.horas) > 0 ? fixoTotal() / num(P.horas) : 0;
 
-  /* r = receita (pode ser a que está sendo editada, ainda não salva); pr = {min, preco} */
+  /* r = receita (pode ser a que está sendo editada, ainda não salva); pr = {preco} */
   function calcula(r, pr) {
     pr = pr || {};
     const rend = num(r.rend);
     if (!(rend > 0)) return null;
-    const min = pr.min != null && pr.min !== '' ? num(pr.min) : minPadrao(r);
-    const custoIng = E.custoDe ? E.custoDe(r) : 0;
-    const ing = custoIng * (1 + num(P.perdas) / 100) / rend;
+    const custoIng = E.custoDe ? E.custoDe(r) : 0;          /* ingredientes da receita inteira */
+    const ing = custoIng / rend;
+    const inc = ing * num(P.incalc) / 100;
     const emb = num(r.emb);
-    const mo = min / 60 * valorHora() / rend;
-    const fx = min / 60 * fixoHora() / rend;
-    const custo = ing + emb + mo + fx;
-    const div = 1 - num(P.margem) / 100 - taxas() / 100;
-    const sugerido = div > 0 ? custo / div : NaN;
+    const custo = ing + inc + emb;                           /* custo de 1 unidade */
+    const sugerido = (ing + inc) * num(P.mult) + emb;
     const atual = pr.preco != null && pr.preco !== '' ? num(pr.preco) : null;
-    const lucroAtual = atual != null ? atual * (1 - taxas() / 100) - custo : null;
-    const antigo = custoIng * 1.25 * 3 / rend + emb;
-    return { rend, min, minSup: pr.min == null || pr.min === '', ing, emb, mo, fx, custo, direto: ing + emb, sugerido, atual, lucroAtual, antigo, div };
+    return { rend, custoIng, ing, inc, emb, custo, direto: custo, sugerido, atual, div: 1 };
+  }
+
+  /* explicação do preço de 1 unidade, vendida por "preco" (padrão: sugerido), com taxa de cartão "tx" em % */
+  function detalhe(c, preco, tx, txNome) {
+    if (!c) return '';
+    const pv = Number.isFinite(preco) && preco > 0 ? preco : c.sugerido;
+    const t = Number.isFinite(tx) ? tx : taxas();
+    const op = pv - c.custo, taxa = pv * t / 100, liq = op - taxa;
+    return 'Como é feito o cálculo (1 unidade):\n' +
+      '• Ingredientes: ' + brl(c.ing) + ' (receita inteira ' + brl(c.custoIng) + ' ÷ ' + nf(c.rend) + ' un)\n' +
+      '• Gastos incalculáveis (' + nf(num(P.incalc)) + '%: gás, luz etc.): ' + brl(c.inc) + '\n' +
+      '• Embalagem: ' + brl(c.emb) + '\n' +
+      '= Custo: ' + brl(c.custo) + '\n\n' +
+      'Preço sugerido: (ingredientes + incalculáveis) × ' + nf(num(P.mult), 1).replace(/,0$/, '') + ' + embalagem = ' + brl(c.sugerido) + '\n' +
+      (Math.abs(pv - c.sugerido) >= 0.005 ? 'Vendendo por: ' + brl(pv) + '\n' : '') + '\n' +
+      '• Lucro operacional (seu trabalho e lucro, antes de impostos): ' + brl(op) + '\n' +
+      '• Taxa de cartão/app (' + nf(t, 1) + '%' + (txNome ? ', ' + txNome : '') + '): ' + brl(taxa) + '\n' +
+      '• Impostos: R$ 0,00 (MEI paga o DAS fixo por mês)\n' +
+      '= Lucro líquido: ' + brl(liq) + (pv > 0 ? ' (' + nf(liq / pv * 100, 0) + '% do preço)' : '') + '\n\n' +
+      'Os gastos incalculáveis e o "× ' + nf(num(P.mult), 1).replace(/,0$/, '') + '" ficam na engrenagem ⚙️.';
   }
 
   /* bloco de preço mostrado no fim do editor de receita */
   function bloco(r, pr) {
     const c = calcula(r, pr);
     if (!c) return '<p class="note">Coloque quanto a receita rende para ver o custo e o preço sugerido.</p>';
-    const rd = c.rend, un = rd === 1 ? 'unidade' : 'unidades', minUn = c.min / rd;
-    const det = 'Preço sugerido por UNIDADE: ' + (c.div > 0 ? brl(c.sugerido) : '—') + '\n' +
-      'A receita rende ' + nf(rd) + ' ' + un + ', então tudo abaixo é a parte de 1 unidade:\n\n' +
-      '• Ingredientes (+' + nf(num(P.perdas)) + '% de perdas): ' + brl(c.ing) + '\n• Embalagem: ' + brl(c.emb) + '\n' +
-      '• Seu trabalho: ' + nf(c.min) + ' min na receita ÷ ' + nf(rd) + ' = ' + nf(minUn, 0) + ' min por unidade, a ' + brl(valorHora()) + '/hora: ' + brl(c.mo) + (c.minSup ? ' (tempo estimado: coloque o seu tempo real na receita)' : '') + '\n' +
-      '• Contas fixas do mês (pelo mesmo tempo): ' + brl(c.fx) + '\n' +
-      '= Custo total por unidade: ' + brl(c.custo) + '\n' +
-      '• Taxas de cartão (' + nf(taxas(), 1) + '%): ' + brl(c.div > 0 ? c.sugerido * taxas() / 100 : 0) + '\n• Lucro (' + nf(num(P.margem), 1) + '%): ' + brl(c.div > 0 ? c.sugerido * num(P.margem) / 100 : 0) + '\n\n' +
-      'Receita inteira (' + nf(rd) + ' ' + un + '): custo ' + brl(c.custo * rd) + ', vendendo tudo pelo sugerido entra ' + (c.div > 0 ? brl(c.sugerido * rd) : '—') + '.\n\n' +
-      'O que mais pesa é o seu tempo. Conte só o tempo que você está trabalhando (sem forno e descanso da massa). Sua hora, contas do mês e margem ficam na engrenagem ⚙️.';
     return `<div class="kpis" style="margin-top:14px">
-      <span>Custo para fazer 1 un <b>${brl(c.direto)}</b></span>
-      <span>Custo total/un <b>${brl(c.custo)}</b></span>
-      <span>Preço sugerido/un <b style="color:var(--goi)">${c.div > 0 ? brl(c.sugerido) : '—'}</b>${info(det)}</span>
-      <span>Receita inteira (${nf(c.rend)} un) <b>${c.div > 0 ? brl(c.sugerido * c.rend) : '—'}</b></span>
+      <span>Custo da receita <b>${brl(c.custo * c.rend)}</b></span>
+      <span>Custo/un <b>${brl(c.custo)}</b></span>
+      <span>Preço sugerido/un <b style="color:var(--goi)">${brl(c.sugerido)}</b>${info(detalhe(c, c.atual))}</span>
     </div>
-    ${c.minSup ? '<p class="note" style="margin-top:6px">O tempo de trabalho ainda é estimado (' + nf(c.min) + ' min). Coloque o seu tempo real para o preço ficar certo.</p>' : ''}
-    ${c.div > 0 ? '' : '<p class="banner">Margem + taxas passam de 100%. Corrija na engrenagem ⚙️.</p>'}
-    ${c.atual != null ? `<p class="${c.lucroAtual < 0 ? 'banner' : 'note'}" style="margin-top:8px">Cobrando ${brl(c.atual)}, você ${c.lucroAtual < 0 ? '<b>perde</b>' : 'ganha'} <b>${brl(Math.abs(c.lucroAtual))}</b> por unidade, já pagando seu trabalho e as contas.</p>` : ''}`;
+    ${c.atual != null ? `<p class="${c.atual < c.custo ? 'banner' : 'note'}" style="margin-top:8px">Cobrando ${brl(c.atual)}, ${c.atual < c.custo ? 'você <b>perde</b> <b>' + brl(c.custo - c.atual) + '</b>' : 'o lucro operacional é <b>' + brl(c.atual - c.custo) + '</b>'} por unidade.</p>` : ''}`;
   }
 
   function resumoCard(id, r) {
     const c = calcula(r, PR[id]);
     if (!c) return '';
-    return `Sugerido <b>${c.div > 0 ? brl(c.sugerido) : '—'}</b>/un${c.atual != null ? ` · cobra ${brl(c.atual)}` : ''}`;
+    return `Custo ${brl(c.custo)}/un · Sugerido <b>${brl(c.sugerido)}</b>/un${c.atual != null ? ` · cobra ${brl(c.atual)}` : ''}`;
   }
 
-  /* ---------- bloco "Ajustes do preço" ---------- */
+  /* ---------- bloco "Preço dos produtos" nas Configurações ---------- */
   function renderParams() {
     el = document.getElementById('pz-params');
     if (!el) return;
-    if (el.contains(document.activeElement)) { atualizaResumo(); return; }
+    if (el.contains(document.activeElement)) return;
     const f = (k, l) => `<div><label for="pz-${k}">${l}</label><input id="pz-${k}" data-k="${k}" class="pz-par" inputmode="decimal" value="${esc(vin(P[k]))}"></div>`;
-    el.innerHTML = `
-      ${P.sup ? '<p class="banner">Estes são valores de exemplo. Coloque os seus números: tudo se recalcula sozinho e fica salvo.</p>' : ''}
-      <div class="grid" style="margin-top:6px">
-        <div>
-          <h3>Seu trabalho e lucro</h3>
-          <div class="f2" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:12px">
-            ${f('prolabore', 'Quanto quer tirar por mês (R$)')}
-            ${f('horas', 'Horas de produção por mês')}
-            ${f('margem', 'Margem de lucro (% do preço)')}
-            ${f('perdas', 'Perdas de ingredientes (%)')}
-          </div>
-          <div class="kpis" id="pz-res" style="margin-top:14px"></div>
-        </div>
-        <div>
-          <h3>Contas fixas do mês${info('Contas que você paga mesmo sem vender. Elas entram no preço sugerido de cada receita e também nas abas Despesas e Resultados.')}</h3>
-          <div id="pz-fixos">${P.fixos.map((x, k) => `<div class="it" style="grid-template-columns:minmax(0,1fr) 120px 44px"><input class="pz-fn" data-k="${k}" value="${esc(x.nome)}" aria-label="Conta fixa"><input class="pz-fv" data-k="${k}" inputmode="decimal" value="${esc(vin(x.v))}" aria-label="Valor de ${esc(x.nome)}"><button class="x" data-fr="${k}" aria-label="Remover ${esc(x.nome)}">×</button></div>`).join('')}</div>
-          <div class="bar"><button class="btn ghost" id="pz-fadd">+ Conta fixa</button></div>
-        </div>
+    el.innerHTML = `<p class="note" style="margin-top:0">Preço sugerido = (ingredientes + gastos incalculáveis) × multiplicador ÷ rendimento + embalagem. É o método da planilha.${info('Gastos incalculáveis cobrem gás, luz, água e o que não dá para medir por receita. O multiplicador paga o seu trabalho e o lucro.\n\nPor isso não existem contas fixas separadas: elas já estão dentro desses números.')}</p>
+      <div class="f2" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:12px">
+        ${f('incalc', 'Gastos incalculáveis (%)')}
+        ${f('mult', 'Multiplicador (lucro e mão de obra)')}
       </div>`;
-    atualizaResumo();
   }
-  function atualizaResumo() {
-    const r = document.getElementById('pz-res');
-    if (r) r.innerHTML = `<span>Sua hora <b>${brl(valorHora())}</b></span><span>Contas no mês <b>${brl(fixoTotal())}</b></span><span>Contas por hora <b>${brl(fixoHora())}</b></span>`;
-  }
+  const atualizaResumo = () => {};
 
   let tP, tR;
   /* Configurações só gravam ao tocar em Salvar: as mudanças ficam em P (para ver o efeito) e PS guarda o último salvo */
@@ -129,37 +101,30 @@
     const box = document.getElementById('pz-params');
     if (!box || box.dataset.ok) return;
     box.dataset.ok = '1';
-    box.addEventListener('click', e => {
-      if (e.target.id === 'pz-fadd') { P.fixos.push({ nome: 'Nova conta', v: 0 }); salvaP(); box.innerHTML = ''; renderParams(); avisar(); return; }
-      const fr = e.target.closest('[data-fr]');
-      if (fr) { P.fixos.splice(+fr.dataset.fr, 1); salvaP(); document.activeElement.blur(); box.innerHTML = ''; renderParams(); avisar(); }
-    });
     box.addEventListener('change', e => {
       const t = e.target;
-      if (t.matches('.pz-par')) { P[t.dataset.k] = num(t.value); P.sup = false; salvaP(); atualizaResumo(); avisar(); }
-      else if (t.matches('.pz-fv')) { P.fixos[+t.dataset.k].v = num(t.value); P.sup = false; salvaP(); atualizaResumo(); avisar(); }
-      else if (t.matches('.pz-fn')) { P.fixos[+t.dataset.k].nome = t.value.trim() || 'Sem nome'; salvaP(); }
+      if (t.matches('.pz-par')) { P[t.dataset.k] = num(t.value); salvaP(); avisar(); }
     });
     box.addEventListener('focusout', () => setTimeout(() => { if (!box.contains(document.activeElement)) renderParams(); }));
   }
 
   window.EMELY_PRECO = {
-    calcula, bloco, resumoCard, salvarAjustes, descartarAjustes,
+    calcula, bloco, detalhe, resumoCard, salvarAjustes, descartarAjustes,
     get: id => Object.assign({}, PR[id] || {}),
     async set(id, pr) {
-      const v = { min: pr && pr.min != null && pr.min !== '' ? num(pr.min) : null, preco: pr && pr.preco != null && pr.preco !== '' ? num(pr.preco) : null };
-      if (v.min == null && v.preco == null) delete PR[id]; else PR[id] = v;
+      const v = { preco: pr && pr.preco != null && pr.preco !== '' ? num(pr.preco) : null };
+      if (v.preco == null) delete PR[id]; else PR[id] = v;
       salvaR();
-    },
-    minPadrao
+    }
   };
 
   if (E.setProdutos) E.setProdutos(() => Object.entries(E.receitas()).map(([id, r]) => {
     const c = calcula(r, PR[id]);
     return {
-      id, nome: r.nome, custoUnit: c ? c.custo : 0, custoDireto: c ? c.direto : 0,
-      preco: c ? (c.atual != null ? c.atual : (c.div > 0 ? Math.round(c.sugerido * 100) / 100 : null)) : null,
-      precoSugerido: c && c.div > 0 ? c.sugerido : null
+      id, nome: r.nome, custoUnit: c ? c.custo : 0, custoDireto: c ? c.custo : 0,
+      preco: c ? (c.atual != null ? c.atual : Math.round(c.sugerido * 100) / 100) : null,
+      precoSugerido: c ? c.sugerido : null,
+      detalhe: c ? (preco, tx, nome) => detalhe(c, preco, tx, nome) : null
     };
   }));
 
@@ -167,8 +132,8 @@
   (async () => {
     try {
       const [p, pr] = await Promise.all([E.store.get('precificacao.parametros'), E.store.get('precificacao.produtos')]);
-      if (p && typeof p === 'object') P = Object.assign(structuredClone(PADRAO), p);
-      else await E.store.set('precificacao.parametros', P); /* uma fonte só para as contas fixas (Saídas e Resultados leem daqui) */
+      if (p && typeof p === 'object' && p.metodo === 'planilha') P = Object.assign(structuredClone(PADRAO), p);
+      else { P = Object.assign(structuredClone(PADRAO), { taxas: p && p.taxas != null ? p.taxas : PADRAO.taxas }); await E.store.set('precificacao.parametros', P); } /* método da planilha: sem contas fixas (Saídas e Resultados leem daqui) */
       PS = structuredClone(P);
       if (pr && typeof pr === 'object') PR = pr;
       const box = document.getElementById('pz-params'); if (box) box.innerHTML = '';

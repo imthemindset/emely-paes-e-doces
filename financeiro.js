@@ -71,7 +71,7 @@
   async function carregarParametros() {
     let par = null;
     try { par = await Promise.resolve(store.get('precificacao.parametros')); } catch (e) { par = null; }
-    S.fixasExternas = par && Array.isArray(par.fixos) && par.fixos.length ? par.fixos.map((f, i) => ({ id: 'p' + i, nome: f.nome, valor: num(f.v) })) : null;
+    S.fixasExternas = par && Array.isArray(par.fixos) && (par.fixos.length || par.metodo === 'planilha') ? par.fixos.map((f, i) => ({ id: 'p' + i, nome: f.nome, valor: num(f.v) })) : null;
   }
   const fixasLista = () => S.fixasExternas || S.config.fixas;
   const salvar = (k) => Promise.resolve(store.set('financeiro.' + k, S[k]));
@@ -87,7 +87,7 @@
       // custo direto (ingredientes + perdas + embalagem); custoUnit da precificação inclui mão de obra e fixos
       const custoUnit = Number.isFinite(p.custoDireto) ? p.custoDireto : Number.isFinite(p.custoUnit) ? p.custoUnit : l.custoUnit ?? 0;
       const ehSugerido = Number.isFinite(p.precoSugerido) && Number.isFinite(p.preco) && Math.abs(Math.round(p.precoSugerido * 100) / 100 - p.preco) < 0.005;
-      return { id: p.id, nome: p.nome, preco, custoUnit, ehSugerido, semPreco: !(Number.isFinite(p.preco) && p.preco > 0) };
+      return { id: p.id, nome: p.nome, preco, custoUnit, ehSugerido, sugerido: Number.isFinite(p.precoSugerido) ? p.precoSugerido : null, detalhe: typeof p.detalhe === 'function' ? p.detalhe : null, semPreco: !(Number.isFinite(p.preco) && p.preco > 0) };
     });
   }
 
@@ -255,8 +255,8 @@
           <label>Data<input type="date" data-k="data" value="${UI.vendaData}"></label>
           <label>Pagamento<select data-k="pag">${formas.map((f) => `<option>${esc(f)}</option>`).join('')}</select></label>
         </div>
-        <h3>Quantas de cada?${info('"Vendi por" já vem com o preço da receita (o "preço que você cobra hoje" ou, se não tiver, o sugerido). Se cobrou outro valor, troque ali; vale só para esta venda.\n\nCusto/un é quanto se gasta em ingredientes e embalagem para fazer 1 unidade. "Sobra" é o valor de venda menos esse custo, antes da taxa de cartão e das contas do mês.\n\nAo registrar, as unidades saem do estoque de prontos. Apagar uma venda devolve as unidades ao estoque. Numa venda já registrada, toque no total da lista para mudar o valor.')}</h3>
-        <div data-k="prods">${ps.map((p, i) => `<div class="fin-prod"><div><b>${esc(p.nome)}</b><br><small>Custo ${fmt(p.custoUnit)}/un${estoque[p.id] && estoque[p.id].q > 0 ? ` • ${estoque[p.id].q} prontos` : ''} • <span data-lu="${i}"></span></small></div>
+        <h3>Quantas de cada?${info('"Vendi por" já vem com o preço da receita (o "preço que você cobra hoje" ou, se não tiver, o sugerido). Se cobrou outro valor, troque ali; vale só para esta venda.\n\nCusto/un = ingredientes + gastos incalculáveis + embalagem de 1 unidade. Sugerido é o preço pelo método da planilha. Toque no ⓘ de cada produto para ver a conta inteira, com lucro operacional e lucro líquido no preço que você colocou.\n\nAo registrar, as unidades saem do estoque de prontos. Apagar uma venda devolve as unidades ao estoque. Numa venda já registrada, toque no total da lista para mudar o valor.')}</h3>
+        <div data-k="prods">${ps.map((p, i) => `<div class="fin-prod"><div><b>${esc(p.nome)}</b><br><small>Custo ${fmt(p.custoUnit)}/un${p.sugerido != null ? ` • Sugerido <b>${fmt(p.sugerido)}</b>` : ''}${estoque[p.id] && estoque[p.id].q > 0 ? ` • ${estoque[p.id].q} prontos` : ''} <span data-lu="${i}"></span></small></div>
           <div class="fin-qty"><label class="fin-pv">Vendi por (R$ cada)<input data-pv="${i}" value="${p.preco ? p.preco.toFixed(2).replace('.', ',') : ''}" inputmode="decimal" placeholder="0,00"></label><button data-m="-1" data-i="${i}" aria-label="menos">−</button><input data-q="${i}" inputmode="numeric" value="0"><button data-m="1" data-i="${i}" aria-label="mais">+</button></div></div>`).join('')}</div>
         <div class="fin-row" style="justify-content:space-between;margin-top:12px"><span data-k="prev">Total: ${fmt(0)}</span><button class="fin-pri" data-k="add">Registrar venda</button></div>
 
@@ -269,9 +269,11 @@
     const prev = () => {
       const pv = pvs(), q = qs(); let t = 0, l = 0;
       q.forEach((x, i) => { t += x * pv[i]; l += x * (pv[i] - ps[i].custoUnit); });
-      root.querySelectorAll('[data-lu]').forEach((el) => { const i = +el.dataset.lu, lu = pv[i] - ps[i].custoUnit;
-        el.innerHTML = pv[i] > 0 ? `${lu < 0 ? 'prejuízo' : 'sobra'} <b style="color:${lu < 0 ? '#b0412e' : '#3f7a2a'}">${fmt(Math.abs(lu))}</b>/un` : ''; });
-      $('prev').innerHTML = `Total: <b>${fmt(t)}</b>` + (t > 0 ? ` <small class="fin-note">· sobra ${fmt(l)}</small>` : '');
+      const pag = $('pag').value, tx = num(S.config.taxas[pag]) * 100;
+      root.querySelectorAll('[data-lu]').forEach((el) => { const i = +el.dataset.lu, p = ps[i];
+        const txt = p.detalhe ? p.detalhe(pv[i], tx, pag) : 'Custo ' + fmt(p.custoUnit) + ' por unidade.' + (pv[i] > 0 ? '\nVendendo por ' + fmt(pv[i]) + ', o lucro operacional é ' + fmt(pv[i] - p.custoUnit) + '.' : '');
+        if (el.dataset.t !== txt) { el.dataset.t = txt; el.innerHTML = info(txt) + (pv[i] > 0 && pv[i] < p.custoUnit ? ' <b style="color:#b0412e">prejuízo</b>' : ''); } });
+      $('prev').innerHTML = `Total: <b>${fmt(t)}</b>` + (t > 0 ? ` <small class="fin-note">· lucro operacional ${fmt(l)}</small>` : '');
     };
     root.querySelectorAll('[data-m]').forEach((b) => b.onclick = () => { const el = root.querySelector(`[data-q="${b.dataset.i}"]`); el.value = Math.max(0, Math.round(num(el.value)) + Number(b.dataset.m)); prev(); });
     root.querySelectorAll('[data-q]').forEach((el) => { el.oninput = prev; el.onfocus = () => el.select(); });
@@ -279,6 +281,7 @@
       // produto sem preço na Precificação: o valor digitado fica guardado como preço dele
       el.onchange = async () => { const p = ps[el.dataset.pv]; if (!p.semPreco) return; p.preco = num(el.value); S.config.precos = Object.assign({}, S.config.precos, { [p.id]: p.preco }); await salvar('config'); }; });
     prev();
+    $('pag').addEventListener('change', prev);
     $('data').onchange = (e) => { UI.vendaData = e.target.value || hoje(); lista(); };
     $('add').onclick = async () => {
       const q = qs(); if (!q.some((x) => x > 0)) { alertar($('add'), 'Coloque a quantidade de pelo menos um produto'); return; }
@@ -434,6 +437,8 @@
       <div class="fin-card"><div class="fin-row" style="justify-content:space-between"><h3 style="margin:0">Gastos lançados</h3><label>Mês<input type="month" data-k="mes" value="${UI.despMes}"></label></div><div data-k="lista"></div></div></div>`));
     const $ = (k) => root.querySelector(`[data-k="${k}"]`);
     function fixas() {
+      if (S.fixasExternas && !S.fixasExternas.length) { $('fcard').style.display = 'none'; return; }
+      $('fcard').style.display = '';
       if (S.fixasExternas) {
         $('fcard').innerHTML = `<p style="margin:0">Contas fixas do mês: <b>${fmt(totalFixasMes())}</b>${info('Contas que você paga mesmo sem vender (' + S.fixasExternas.map((f) => f.nome + ' ' + fmt(f.valor)).join(', ') + '). Elas entram sozinhas no lucro, divididas pelos dias de trabalho. Para mudar, toque na engrenagem ⚙️ no topo.')} <a href="#config" class="fin-note">mudar ⚙️</a></p>`;
         return;

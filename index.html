@@ -168,8 +168,8 @@ window.EMELY_INFO=t=>'<button type="button" class="fin-i" data-info="'+String(t)
 document.addEventListener('click',e=>{const b=e.target.closest('.fin-i');if(!b)return;e.preventDefault();e.stopPropagation();EMELY_DIALOGO({titulo:'Como funciona',texto:b.dataset.info})},true);
 window.EMELY_CONFIRMAR=async(titulo,texto,sim='Confirmar',cls='')=>(await EMELY_DIALOGO({titulo,texto,botoes:[{t:'Cancelar',v:false,cls:'ghost'},{t:sim,v:true,cls}]})).botao===true;
 </script>
-<script src="dados-iniciais.js?v=20261209b"></script>
-<script src="armazenamento.js?v=20261209b"></script>
+<script src="dados-iniciais.js?v=20261209c"></script>
+<script src="armazenamento.js?v=20261209c"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -224,7 +224,7 @@ function copy(){const {rows,usados}=calc();if(!rows.length)return;
 function renderRecs(){
   const L=recList();
   $('#recs').innerHTML=L.length?L.map(([id,r])=>{const c=recCost(r);return `<button class="rc" data-ed="${esc(id)}"><h3>${esc(r.nome)}</h3><p class="note" style="margin:6px 0 0"><span class="tag" style="margin:0">${esc(r.cat||'')}</span>${r.sup?' <span class="tag sup">suposição</span>':''}</p>
-  <p style="margin:8px 0 0">Rende ${nf(num(r.rend))} un · ${(r.itens||[]).length} ingredientes</p><p class="note" style="margin:2px 0 0">Ingredientes da receita ${brl(c)} · ${brl(r.rend>0?c/r.rend:0)}/un</p>${window.EMELY_PRECO?`<p class="note" style="margin:2px 0 0">${EMELY_PRECO.resumoCard(id,r)}</p>`:''}</button>`}).join('')
+  <p style="margin:8px 0 0">Rende ${nf(num(r.rend))} un · ${(r.itens||[]).length} ingredientes</p><p class="note" style="margin:2px 0 0">Custo dos ingredientes da receita ${brl(c)}</p>${window.EMELY_PRECO?`<p class="note" style="margin:2px 0 0">${EMELY_PRECO.resumoCard(id,r)}</p>`:''}</button>`}).join('')
   :'<p class="empty">Nenhuma receita cadastrada.</p>';
 }
 function openEd(id){
@@ -246,7 +246,6 @@ function drawEd(){
   <div><label for="e-c">Categoria</label><select id="e-c">${['Pão','Doce','Salgado','Outro'].map(o=>`<option ${o===r.cat?'selected':''}>${o}</option>`).join('')}</select></div>
   <div><label for="e-r">Rende (unidades)</label><input id="e-r" inputmode="decimal" value="${esc(r.rend)}"></div>
   <div><label for="e-e">Embalagem/un (R$)</label><input id="e-e" inputmode="decimal" value="${esc(r.emb||'')}"></div>
-  <div><label for="e-min">Seu tempo trabalhando na receita inteira (min, sem forno e descanso)</label><input id="e-min" inputmode="numeric" value="${esc(editing.pr?.min??'')}" placeholder="${window.EMELY_PRECO?EMELY_PRECO.minPadrao(r):''}"></div>
   <div><label for="e-ph">Preço que você cobra hoje (R$/un)</label><input id="e-ph" inputmode="decimal" value="${editing.pr?.preco!=null?esc(String(editing.pr.preco).replace('.',',')):''}" placeholder="—"></div></div>
   <h3 style="margin-top:20px">Ingredientes de uma receita</h3>
   <div id="e-it">${(r.itens||[]).map((x,k)=>`<div class="it"><select data-k="${k}" class="e-i" aria-label="Ingrediente"><option value="">Escolha…</option>${opts.map(([i,g])=>`<option value="${esc(i)}" ${i===x.i?'selected':''}>${esc(g.nome)}</option>`).join('')}</select>
@@ -258,7 +257,7 @@ function drawEd(){
   <div id="e-k">${precoEd(r)}</div>
   <div class="bar"><button class="btn" id="e-s">Salvar</button><button class="btn ghost" id="e-x">Cancelar</button>${id?'<button class="btn ghost" id="e-dup">Duplicar receita</button><button class="btn del" id="e-d">Excluir</button>':''}</div>`;
 }
-function readEd(){const r=editing.r;r.nome=$('#e-n').value.trim();r.cat=$('#e-c').value;r.rend=num($('#e-r').value);r.emb=num($('#e-e').value);r.nota=$('#e-o').value;const em=$('#e-min'),ep=$('#e-ph');if(em&&ep)editing.pr={min:em.value.trim()===''?null:num(em.value),preco:ep.value.trim()===''?null:num(ep.value)};
+function readEd(){const r=editing.r;r.nome=$('#e-n').value.trim();r.cat=$('#e-c').value;r.rend=num($('#e-r').value);r.emb=num($('#e-e').value);r.nota=$('#e-o').value;const ep=$('#e-ph');if(ep)editing.pr={min:null,preco:ep.value.trim()===''?null:num(ep.value)};
   document.querySelectorAll('.e-i').forEach(s=>r.itens[+s.dataset.k].i=s.value);document.querySelectorAll('.e-q').forEach(s=>r.itens[+s.dataset.k].q=s.value)}
 async function saveRec(){readEd();const r=editing.r;
   if(!r.nome){msg('Dê um nome para a receita.');return}if(!(r.rend>0)){msg('O rendimento precisa ser maior que zero.');return}
@@ -358,7 +357,7 @@ $('#ed').addEventListener('click',e=>{const t=e.target;
   if(t.id==='e-add'){readEd();editing.r.itens.push({i:'',q:''});drawEd()}
   else if(t.dataset.rm){readEd();editing.r.itens.splice(+t.dataset.rm,1);drawEd()}
   else if(t.id==='e-s')saveRec();else if(t.id==='e-x'){editing=null;$('#ed').hidden=true}else if(t.id==='e-d')delRec(t);else if(t.id==='e-dup')dupRec()});
-$('#ed').addEventListener('input',e=>{if(e.target.matches('select,.e-q,#e-r,#e-e,#e-min,#e-ph'))updEd()});$('#ed').addEventListener('change',e=>{if(e.target.matches('select'))updEd()});
+$('#ed').addEventListener('input',e=>{if(e.target.matches('select,.e-q,#e-r,#e-e,#e-ph'))updEd()});$('#ed').addEventListener('change',e=>{if(e.target.matches('select'))updEd()});
 $('#ings').addEventListener('change',e=>{const tr=e.target.closest('tr[data-i]');if(!tr)return;
   saveIng(tr)});
 $('#estq').addEventListener('change',e=>{const tr=e.target.closest('tr[data-i]');if(!tr||!e.target.matches('.s-q,.s-m'))return;setEst(tr.dataset.i,num(tr.querySelector('.s-q').value),tr.querySelector('.s-m').value,true).then(()=>$('#esave').textContent='Estoque salvo.')});
@@ -391,8 +390,8 @@ const timer=setTimeout(()=>msg('Carregando os dados… a conexão está lenta.')
 })();
 }
 </script>
-<script src="precificacao.js?v=20261209b" onerror="this.remove()"></script>
-<script src="financeiro.js?v=20261209b" onerror="this.remove()"></script>
+<script src="precificacao.js?v=20261209c" onerror="this.remove()"></script>
+<script src="financeiro.js?v=20261209c" onerror="this.remove()"></script>
 <script>
 (()=>{const B=window.EMELY_BACKUP,$=s=>document.querySelector(s);if(!B){$('#backup').hidden=true;return}
 const info=()=>{const u=localStorage.getItem('emely-ultimo-backup');$('#bk-info').textContent=u?'Última cópia baixada: '+new Date(u).toLocaleDateString('pt-BR'):'Você ainda não baixou nenhuma cópia.'};info();
