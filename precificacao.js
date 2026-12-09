@@ -34,8 +34,16 @@
   }
 
   /* explicação do preço de 1 unidade, vendida por "preco" (padrão: sugerido), com taxa de cartão "tx" em % */
-  function detalhe(c, preco, tx, txNome) {
+  function detalhe(c, preco, tx, txNome, soCusto) {
     if (!c) return '';
+    const N = nf(num(P.mult), 1).replace(/,0$/, '');
+    if (soCusto) return 'Como é feito o cálculo (1 unidade):\n' +
+      '• Ingredientes: ' + brl(c.ing) + ' (receita inteira ' + brl(c.custoIng) + ' ÷ ' + nf(c.rend) + ' un)\n' +
+      '• Gastos incalculáveis (' + nf(num(P.incalc)) + '%: gás, luz etc.): ' + brl(c.inc) + '\n' +
+      '• Embalagem: ' + brl(c.emb) + '\n' +
+      '= Custo: ' + brl(c.custo) + '\n\n' +
+      'Preço sugerido: (ingredientes + incalculáveis) × ' + N + ' + embalagem = ' + brl(c.sugerido) + '\n\n' +
+      'O lucro aparece no ⓘ de cada venda registrada, porque depende da forma de pagamento.';
     const pv = Number.isFinite(preco) && preco > 0 ? preco : c.sugerido;
     const t = Number.isFinite(tx) ? tx : taxas();
     const op = pv - c.custo, taxa = pv * t / 100, liq = op - taxa;
@@ -130,7 +138,7 @@
       id, nome: r.nome, custoUnit: c ? c.custo : 0, custoDireto: c ? c.custo : 0,
       preco: c ? (c.atual != null ? c.atual : Math.round(c.sugerido * 100) / 100) : null,
       precoSugerido: c ? c.sugerido : null,
-      detalhe: c ? (preco, tx, nome) => detalhe(c, preco, tx, nome) : null
+      detalhe: c ? (preco, tx, nome, soCusto) => detalhe(c, preco, tx, nome, soCusto) : null
     };
   }));
 

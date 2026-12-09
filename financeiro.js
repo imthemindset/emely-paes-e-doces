@@ -100,6 +100,16 @@
   }
   const totalFixasMes = () => fixasLista().reduce((a, f) => a + num(f.valor), 0);
   const totalVenda = (v) => v.qtd * v.preco - (v.desconto || 0);
+  function detVenda(v) {
+    const t = totalVenda(v), c = v.qtd * num(v.custoUnit), tx = t * (v.taxa || 0), op = t - c, liq = op - tx;
+    return 'Lucro desta venda:\n' +
+      '• Vendido: ' + v.qtd + ' × ' + fmt(v.qtd ? t / v.qtd : 0) + ' = ' + fmt(t) + '\n' +
+      '• Custo (ingredientes + incalculáveis + embalagem): ' + fmt(c) + '\n' +
+      '= Lucro operacional (antes de taxas e impostos): ' + fmt(op) + '\n' +
+      '• Taxa ' + v.pagamento + ' (' + (num(v.taxa) * 100).toLocaleString('pt-BR', { maximumFractionDigits: 2 }) + '%): ' + fmt(tx) + '\n' +
+      '• Impostos: R$ 0,00 (MEI paga o DAS fixo por mês)\n' +
+      '= Lucro líquido: ' + fmt(liq) + (t > 0 ? ' (' + Math.round(liq / t * 100) + '% da venda)' : '');
+  }
 
   function periodo(tipo, ref) {
     if (tipo === 'periodo') { let a = UI.perIni || ref, b = UI.perFim || ref; if (a > b) [a, b] = [b, a]; return { ini: a, fim: b, nome: a === b ? dataBR(a) : 'de ' + dataBR(a) + ' a ' + dataBR(b) }; }
@@ -255,7 +265,7 @@
           <label>Data<input type="date" data-k="data" value="${UI.vendaData}"></label>
           <label>Pagamento<select data-k="pag">${formas.map((f) => `<option>${esc(f)}</option>`).join('')}</select></label>
         </div>
-        <h3>Quantas de cada?${info('"Vendi por" já vem com o preço da receita (o "preço que você cobra hoje" ou, se não tiver, o sugerido). Se cobrou outro valor, troque ali; vale só para esta venda.\n\nCusto/un = ingredientes + gastos incalculáveis + embalagem de 1 unidade. Sugerido é o preço pelo método da planilha. Toque no ⓘ de cada produto para ver a conta inteira, com lucro operacional e lucro líquido no preço que você colocou.\n\nAo registrar, as unidades saem do estoque de prontos. Apagar uma venda devolve as unidades ao estoque. Numa venda já registrada, toque no total da lista para mudar o valor.')}</h3>
+        <h3>Quantas de cada?${info('"Vendi por" já vem com o preço da receita (o "preço que você cobra hoje" ou, se não tiver, o sugerido). Se cobrou outro valor, troque ali; vale só para esta venda.\n\nCusto/un = ingredientes + gastos incalculáveis + embalagem de 1 unidade. Sugerido é o preço pelo método da planilha. Toque no ⓘ do produto para ver como o custo e o sugerido são calculados. O lucro de cada venda aparece no ⓘ da venda na lista, já com a taxa da forma de pagamento.\n\nAo registrar, as unidades saem do estoque de prontos. Apagar uma venda devolve as unidades ao estoque. Numa venda já registrada, toque no total da lista para mudar o valor.')}</h3>
         <div data-k="prods">${ps.map((p, i) => `<div class="fin-prod"><div><b>${esc(p.nome)}</b><br><small>Custo ${fmt(p.custoUnit)}/un${p.sugerido != null ? ` • Sugerido <b>${fmt(p.sugerido)}</b>` : ''}${estoque[p.id] && estoque[p.id].q > 0 ? ` • ${estoque[p.id].q} prontos` : ''} <span data-lu="${i}"></span></small></div>
           <div class="fin-qty"><label class="fin-pv">Vendi por (R$ cada)<input data-pv="${i}" value="${p.preco ? p.preco.toFixed(2).replace('.', ',') : ''}" inputmode="decimal" placeholder="0,00"></label><button data-m="-1" data-i="${i}" aria-label="menos">−</button><input data-q="${i}" inputmode="numeric" value="0"><button data-m="1" data-i="${i}" aria-label="mais">+</button></div></div>`).join('')}</div>
         <div class="fin-row" style="justify-content:space-between;margin-top:12px"><span data-k="prev">Total: ${fmt(0)}</span><button class="fin-pri" data-k="add">Registrar venda</button></div>
@@ -269,11 +279,10 @@
     const prev = () => {
       const pv = pvs(), q = qs(); let t = 0, l = 0;
       q.forEach((x, i) => { t += x * pv[i]; l += x * (pv[i] - ps[i].custoUnit); });
-      const pag = $('pag').value, tx = num(S.config.taxas[pag]) * 100;
       root.querySelectorAll('[data-lu]').forEach((el) => { const i = +el.dataset.lu, p = ps[i];
-        const txt = p.detalhe ? p.detalhe(pv[i], tx, pag) : 'Custo ' + fmt(p.custoUnit) + ' por unidade.' + (pv[i] > 0 ? '\nVendendo por ' + fmt(pv[i]) + ', o lucro operacional é ' + fmt(pv[i] - p.custoUnit) + '.' : '');
+        const txt = p.detalhe ? p.detalhe(pv[i], 0, '', true) : 'Custo ' + fmt(p.custoUnit) + ' por unidade.';
         if (el.dataset.t !== txt) { el.dataset.t = txt; el.innerHTML = info(txt) + (pv[i] > 0 && pv[i] < p.custoUnit ? ' <b style="color:#b0412e">prejuízo</b>' : ''); } });
-      $('prev').innerHTML = `Total: <b>${fmt(t)}</b>` + (t > 0 ? ` <small class="fin-note">· lucro operacional ${fmt(l)}</small>` : '');
+      $('prev').innerHTML = `Total: <b>${fmt(t)}</b>`;
     };
     root.querySelectorAll('[data-m]').forEach((b) => b.onclick = () => { const el = root.querySelector(`[data-q="${b.dataset.i}"]`); el.value = Math.max(0, Math.round(num(el.value)) + Number(b.dataset.m)); prev(); });
     root.querySelectorAll('[data-q]').forEach((el) => { el.oninput = prev; el.onfocus = () => el.select(); });
@@ -281,7 +290,6 @@
       // produto sem preço na Precificação: o valor digitado fica guardado como preço dele
       el.onchange = async () => { const p = ps[el.dataset.pv]; if (!p.semPreco) return; p.preco = num(el.value); S.config.precos = Object.assign({}, S.config.precos, { [p.id]: p.preco }); await salvar('config'); }; });
     prev();
-    $('pag').addEventListener('change', prev);
     $('data').onchange = (e) => { UI.vendaData = e.target.value || hoje(); lista(); };
     $('add').onclick = async () => {
       const q = qs(); if (!q.some((x) => x > 0)) { alertar($('add'), 'Coloque a quantidade de pelo menos um produto'); return; }
@@ -305,9 +313,9 @@
       const r = resultado(UI.vendaData, UI.vendaData);
       $('tit').textContent = 'Vendas de ' + dataBR(UI.vendaData);
       $('lista').innerHTML = vs.length ? `<table><tr><th>Produto</th><th class="n">Qtd</th><th class="n">Total</th><th class="fin-hide-sm">Pagamento</th><th></th></tr>
-        ${vs.map((v) => `<tr><td>${esc(v.nome)}</td><td class="n">${v.qtd}</td><td class="n"><input data-vf="${v.id}" value="${totalVenda(v).toFixed(2).replace('.', ',')}" inputmode="decimal" aria-label="Valor da venda" title="Toque para mudar o valor" style="width:92px;text-align:right;padding:5px 6px"></td><td class="fin-hide-sm">${esc(v.pagamento)}</td><td class="n"><button class="fin-x" data-del="${v.id}" title="Apagar">✕</button></td></tr>`).join('')}
+        ${vs.map((v) => `<tr><td>${esc(v.nome)}${info(detVenda(v))}</td><td class="n">${v.qtd}</td><td class="n"><input data-vf="${v.id}" value="${totalVenda(v).toFixed(2).replace('.', ',')}" inputmode="decimal" aria-label="Valor da venda" title="Toque para mudar o valor" style="width:92px;text-align:right;padding:5px 6px"></td><td class="fin-hide-sm">${esc(v.pagamento)}</td><td class="n"><button class="fin-x" data-del="${v.id}" title="Apagar">✕</button></td></tr>`).join('')}
         <tr class="fin-tot"><td>Total do dia</td><td class="n">${r.qtd}</td><td class="n">${fmt(r.faturamento)}</td><td colspan="2"></td></tr></table>
-        <p class="fin-note">Lucro do dia: <b>${fmt(r.lucro)}</b>${info('Lucro do dia = vendas − custo dos produtos − taxas de cartão − despesas e perdas do dia − a parte das contas do mês que cabe a este dia (' + fmt(r.fixasRateio) + ').')}</p>`
+        <p class="fin-note">Lucro do dia: <b>${fmt(r.lucro)}</b>${info('Lucro do dia = vendas − custo dos produtos − taxas de cartão − gastos e perdas lançados neste dia.' + (r.fixasRateio ? ' Inclui a parte das contas fixas que cabe a este dia (' + fmt(r.fixasRateio) + ').' : ''))}</p>`
         : '<p class="fin-empty">Nenhuma venda registrada neste dia.</p>';
       $('lista').querySelectorAll('[data-vf]').forEach((el) => { el.onfocus = () => el.select(); el.onchange = async () => {
         const v = S.vendas.find((x) => x.id === el.dataset.vf); if (!v) return;
