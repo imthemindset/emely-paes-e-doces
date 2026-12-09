@@ -68,6 +68,7 @@ label{font-size:13px;color:var(--mute);font-weight:600;display:block}
 .ingt input,.ingt select{min-width:70px}
 [hidden]{display:none!important}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}
+.rec tr{grid-template-columns:2fr 1fr 1fr!important;gap:6px;align-items:center}.rec td{padding:0!important}.rec td::before{content:none!important}.rec input{width:100%;min-width:0}
 .pu tr{grid-template-columns:1fr 1fr 1fr;gap:2px 8px;border-bottom:1px solid var(--line,#e8dccb)}.pu td{padding:0}.pu td::before{float:none;display:block;width:auto;margin:0;font-size:11px;color:var(--mute,#8a7a68)}.pu td:nth-child(1){grid-column:1/4;font-weight:600}.pu td:nth-child(1)::before{content:none}
 #ings tr,#estq tr{grid-template-columns:1fr 1fr 1fr;gap:6px 8px;align-items:end;border-bottom:1px solid var(--line,#e8dccb)}
 #ings td,#estq td{padding:0}#ings td::before,#estq td::before{float:none;display:block;width:auto;margin:0 0 2px;font-size:12px;color:var(--mute,#8a7a68)}
@@ -139,6 +140,12 @@ dialog.dlg .bar{justify-content:flex-end;margin-top:14px}
 <h2>Estoque<button type="button" class="fin-i" data-info="Tudo é automático:&#10;• Compra registrada aqui (ou em Saídas › Gastos, categoria &quot;Compra de ingredientes&quot;) entra no estoque e aparece nos gastos do mês.&#10;• Registrar produção (aba Produção) tira do estoque os ingredientes das receitas.&#10;• Massa que deu errado (Saídas › Perdas) também tira.&#10;&#10;Você também pode corrigir o número na mão. Em vermelho: abaixo do mínimo.&#10;&#10;A compra de ingredientes não diminui o lucro na hora: o custo entra quando o produto é vendido." aria-label="Mais informações">i</button></h2>
 <div class="seg" id="est-seg" style="margin-top:10px"><button type="button" data-e="a" class="on">Estoque total</button><button type="button" data-e="b">Compras</button></div>
 <div id="est-a">
+<div class="ticket" id="rec" hidden style="margin-top:4px"><h3>Lançar no estoque os ingredientes já cadastrados</h3>
+<p class="note" id="rec-txt"></p>
+<div class="f2" style="margin-top:8px"><div><label for="rec-d">Data da compra</label><input id="rec-d" type="date" value="2026-12-08"></div></div>
+<div style="display:grid;grid-template-columns:2fr 1fr 1fr;gap:6px;margin-top:12px;font-size:12px;font-weight:600;color:var(--mute,#8a7a68)"><span>Ingrediente</span><span>Embalagens</span><span>Valor pago (R$)</span></div>
+<div class="scroll" style="margin-top:4px"><table class="stack rec"><thead style="display:none"><tr><th>Ingrediente</th><th>Embalagens</th><th>Valor pago (R$)</th></tr></thead><tbody id="rec-l"></tbody></table></div>
+<div class="bar"><button class="btn" id="rec-ok">Lançar tudo no estoque</button><button class="btn ghost" id="rec-x">Agora não</button><span class="note" id="rec-msg"></span></div></div>
 <div class="scroll" style="margin-top:20px"><table class="stack"><thead><tr><th>Ingrediente</th><th>Em estoque</th><th>Unid.</th><th>Mínimo</th><th></th></tr></thead><tbody id="estq"></tbody></table></div>
 <p class="note" id="esave"></p>
 </div>
@@ -192,8 +199,8 @@ window.EMELY_INFO=t=>'<button type="button" class="fin-i" data-info="'+String(t)
 document.addEventListener('click',e=>{const b=e.target.closest('.fin-i');if(!b)return;e.preventDefault();e.stopPropagation();EMELY_DIALOGO({titulo:'Como funciona',texto:b.dataset.info})},true);
 window.EMELY_CONFIRMAR=async(titulo,texto,sim='Confirmar',cls='')=>(await EMELY_DIALOGO({titulo,texto,botoes:[{t:'Cancelar',v:false,cls:'ghost'},{t:sim,v:true,cls}]})).botao===true;
 </script>
-<script src="dados-iniciais.js?v=20261209w"></script>
-<script src="armazenamento.js?v=20261209w"></script>
+<script src="dados-iniciais.js?v=20261209x"></script>
+<script src="armazenamento.js?v=20261209x"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -303,7 +310,18 @@ function renderIngs(){
   <td><input class="g-p" inputmode="decimal" value="${esc(nf(num(g.preco),2))}" aria-label="Preço"></td><td class="num">${brl(p)}</td>
   <td><button class="x" data-gd="${esc(i)}" ${used.has(i)?'style="opacity:.45" title="Usado em receita"':''} aria-label="Excluir">×</button></td></tr>`}).join('')||'<tr><td colspan="6" class="empty">Nenhum ingrediente.</td></tr>';
 }
-function renderEstoque(){const L=ingList();
+function renderRec(){const F=window.EmelyFinanceiro,L=ingList();const ds=F&&F.estado&&Array.isArray(F.estado.despesas)?F.estado.despesas:null;
+  const mostra=ds&&!ds.some(x=>x.estoque)&&L.length&&!Object.values(EST).some(e=>num(e.q)>0)&&!localStorage.getItem('emely.recFeito');
+  $('#rec').hidden=!mostra;if(!mostra||busy('#rec'))return;
+  $('#rec-txt').textContent=`Seus ${L.length} ingredientes cadastrados estão salvos, mas ainda sem quantidade no estoque. Confira quantas embalagens de cada foram compradas e o valor pago, e toque em "Lançar tudo". Deixe 0 no que não foi comprado.`;
+  $('#rec-l').innerHTML=L.map(([i,g])=>`<tr data-i="${esc(i)}"><td><b>${esc(g.nome)}</b><br><small class="note">emb. ${fq(num(g.emb),g.un)}</small></td><td><input class="rec-n" inputmode="decimal" value="1"></td><td><input class="rec-v" inputmode="decimal" value="${esc(nf(num(g.preco),2))}"></td></tr>`).join('')}
+$('#rec-l').addEventListener('input',e=>{if(!e.target.matches('.rec-n'))return;const tr=e.target.closest('tr'),g=ING[tr.dataset.i];const v=tr.querySelector('.rec-v');if(!v.dataset.mexeu)v.value=nf(num(e.target.value)*num(g?.preco),2)});
+$('#rec-l').addEventListener('change',e=>{if(e.target.matches('.rec-v'))e.target.dataset.mexeu='1'});
+$('#rec-x').onclick=()=>{localStorage.setItem('emely.recFeito','1');$('#rec').hidden=true};
+$('#rec-ok').onclick=async()=>{const b=$('#rec-ok');b.disabled=true;const data=$('#rec-d').value||isoHoje();let k=0;
+  for(const tr of [...$('#rec-l').querySelectorAll('tr[data-i]')]){const i=tr.dataset.i,n=num(tr.querySelector('.rec-n').value),v=num(tr.querySelector('.rec-v').value);if(n>0&&ING[i]){await compraIngrediente({i,n,valor:v,data});k++}}
+  localStorage.setItem('emely.recFeito','1');$('#rec').hidden=true;b.disabled=false;$('#esave').textContent=k+' ingredientes lançados no estoque com data '+data.split('-').reverse().join('/')+'.';renderAll()};
+function renderEstoque(){const L=ingList();renderRec();
   {const cur=$('#c-ing').value;$('#c-ing').innerHTML=L.map(([i,g])=>`<option value="${esc(i)}">${esc(g.nome)} (emb. ${fq(num(g.emb),g.un)})</option>`).join('')+'<option value="__novo">+ Ingrediente novo…</option>';if(cur&&(cur!=='__novo'||$('#c-nn').value||!L.length)&&[...$('#c-ing').options].some(o=>o.value===cur))$('#c-ing').value=cur;}compraPrev();
   const dt=s=>s?s.slice(8,10)+'/'+s.slice(5,7):'antes';
   const lotes=(i,g)=>{const l=lotesDe(i).filter(x=>num(x.q)>0);if(!l.length)return '';const val=l.reduce((a,x)=>a+num(x.q)*num(x.pu),0);
@@ -454,8 +472,8 @@ const timer=setTimeout(()=>msg('Carregando os dados… a conexão está lenta.')
 })();
 }
 </script>
-<script src="precificacao.js?v=20261209w" onerror="this.remove()"></script>
-<script src="financeiro.js?v=20261209w" onerror="this.remove()"></script>
+<script src="precificacao.js?v=20261209x" onerror="this.remove()"></script>
+<script src="financeiro.js?v=20261209x" onerror="this.remove()"></script>
 <script>
 (()=>{const B=window.EMELY_BACKUP,$=s=>document.querySelector(s);if(!B){$('#backup').hidden=true;return}
 const info=()=>{const u=localStorage.getItem('emely-ultimo-backup');$('#bk-info').textContent=u?'Última cópia baixada: '+new Date(u).toLocaleDateString('pt-BR'):'Você ainda não baixou nenhuma cópia.'};info();
