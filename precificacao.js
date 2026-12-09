@@ -22,7 +22,7 @@
   };
   let P = structuredClone(PADRAO), PR = {}, el = null;
 
-  const minPadrao = r => /p[aã]o/i.test(r.nome || '') ? 180 : /cuca/i.test(r.nome || '') ? 120 : 60;
+  const minPadrao = r => /p[aã]o/i.test(r.nome || '') ? 60 : /cuca/i.test(r.nome || '') ? 40 : 30;
   /* taxa de venda: média das taxas por forma de pagamento (Configurações), pesada pelas vendas já registradas */
   const taxaInfo = () => { try { const f = window.EmelyFinanceiro; if (f && f.taxaMedia) return f.taxaMedia(); } catch (e) {} return { pct: num(P.taxas), base: 'padrão' }; };
   const taxas = () => taxaInfo().pct;
@@ -54,17 +54,23 @@
   function bloco(r, pr) {
     const c = calcula(r, pr);
     if (!c) return '<p class="note">Coloque quanto a receita rende para ver o custo e o preço sugerido.</p>';
-    const det = 'Como chegamos no preço sugerido de ' + (c.div > 0 ? brl(c.sugerido) : '—') + ':\n' +
+    const rd = c.rend, un = rd === 1 ? 'unidade' : 'unidades', minUn = c.min / rd;
+    const det = 'Preço sugerido por UNIDADE: ' + (c.div > 0 ? brl(c.sugerido) : '—') + '\n' +
+      'A receita rende ' + nf(rd) + ' ' + un + ', então tudo abaixo é a parte de 1 unidade:\n\n' +
       '• Ingredientes (+' + nf(num(P.perdas)) + '% de perdas): ' + brl(c.ing) + '\n• Embalagem: ' + brl(c.emb) + '\n' +
-      '• Seu trabalho (' + nf(c.min) + ' min por receita): ' + brl(c.mo) + '\n• Contas fixas do mês: ' + brl(c.fx) + '\n' +
-      '= Custo total: ' + brl(c.custo) + '\n' +
-      '• Taxas de cartão (' + nf(taxas(), 1) + '%, média ' + taxaInfo().base + '): ' + brl(c.div > 0 ? c.sugerido * taxas() / 100 : 0) + '\n• Lucro (' + nf(num(P.margem), 1) + '%): ' + brl(c.div > 0 ? c.sugerido * num(P.margem) / 100 : 0) + '\n\n' +
-      'Pelo método antigo da planilha daria ' + brl(c.antigo) + '.\n\nSua hora, contas do mês, margem e taxas ficam na engrenagem ⚙️ (Configurações).';
+      '• Seu trabalho: ' + nf(c.min) + ' min na receita ÷ ' + nf(rd) + ' = ' + nf(minUn, 0) + ' min por unidade, a ' + brl(valorHora()) + '/hora: ' + brl(c.mo) + (c.minSup ? ' (tempo estimado: coloque o seu tempo real na receita)' : '') + '\n' +
+      '• Contas fixas do mês (pelo mesmo tempo): ' + brl(c.fx) + '\n' +
+      '= Custo total por unidade: ' + brl(c.custo) + '\n' +
+      '• Taxas de cartão (' + nf(taxas(), 1) + '%): ' + brl(c.div > 0 ? c.sugerido * taxas() / 100 : 0) + '\n• Lucro (' + nf(num(P.margem), 1) + '%): ' + brl(c.div > 0 ? c.sugerido * num(P.margem) / 100 : 0) + '\n\n' +
+      'Receita inteira (' + nf(rd) + ' ' + un + '): custo ' + brl(c.custo * rd) + ', vendendo tudo pelo sugerido entra ' + (c.div > 0 ? brl(c.sugerido * rd) : '—') + '.\n\n' +
+      'O que mais pesa é o seu tempo. Conte só o tempo que você está trabalhando (sem forno e descanso da massa). Sua hora, contas do mês e margem ficam na engrenagem ⚙️.';
     return `<div class="kpis" style="margin-top:14px">
       <span>Custo para fazer 1 un <b>${brl(c.direto)}</b></span>
       <span>Custo total/un <b>${brl(c.custo)}</b></span>
       <span>Preço sugerido/un <b style="color:var(--goi)">${c.div > 0 ? brl(c.sugerido) : '—'}</b>${info(det)}</span>
+      <span>Receita inteira (${nf(c.rend)} un) <b>${c.div > 0 ? brl(c.sugerido * c.rend) : '—'}</b></span>
     </div>
+    ${c.minSup ? '<p class="note" style="margin-top:6px">O tempo de trabalho ainda é estimado (' + nf(c.min) + ' min). Coloque o seu tempo real para o preço ficar certo.</p>' : ''}
     ${c.div > 0 ? '' : '<p class="banner">Margem + taxas passam de 100%. Corrija na engrenagem ⚙️.</p>'}
     ${c.atual != null ? `<p class="${c.lucroAtual < 0 ? 'banner' : 'note'}" style="margin-top:8px">Cobrando ${brl(c.atual)}, você ${c.lucroAtual < 0 ? '<b>perde</b>' : 'ganha'} <b>${brl(Math.abs(c.lucroAtual))}</b> por unidade, já pagando seu trabalho e as contas.</p>` : ''}`;
   }
@@ -72,7 +78,7 @@
   function resumoCard(id, r) {
     const c = calcula(r, PR[id]);
     if (!c) return '';
-    return `Sugerido <b>${c.div > 0 ? brl(c.sugerido) : '—'}</b>${c.atual != null ? ` · cobra ${brl(c.atual)}` : ''}`;
+    return `Sugerido <b>${c.div > 0 ? brl(c.sugerido) : '—'}</b>/un${c.atual != null ? ` · cobra ${brl(c.atual)}` : ''}`;
   }
 
   /* ---------- bloco "Ajustes do preço" ---------- */

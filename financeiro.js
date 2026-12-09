@@ -127,7 +127,8 @@
       const p = r.porProduto[v.nome] || (r.porProduto[v.nome] = { qtd: 0, total: 0, lucro: 0 });
       p.qtd += v.qtd; p.total += tot; p.lucro += tot - v.qtd * v.custoUnit - tot * (v.taxa || 0);
     }
-    for (const x of ds) { if (x.tipo === 'Fixa') r.fixasAvulsas += num(x.valor); else r.variaveis += num(x.valor); }
+    r.compras = 0;
+    for (const x of ds) { if (x.estoque) r.compras += num(x.valor); else if (x.tipo === 'Fixa') r.fixasAvulsas += num(x.valor); else r.variaveis += num(x.valor); }
     // despesas fixas mensais divididas pelos dias de trabalho do mês
     let d = ini;
     while (d <= fim) { if (ehDiaTrabalho(d)) r.fixasRateio += totalFixasMes() / diasTrabalhoNoMes(d); d = addDias(d, 1); }
@@ -410,19 +411,22 @@
   // ---------- aba Despesas ----------
   function renderDespesas(root) {
     root.innerHTML = '';
-    const cats = ['Embalagens', 'Ingredientes extras', 'Transporte/Entrega', 'Divulgação', 'Gás', 'Energia', 'Água', 'Aluguel', 'Equipamentos', 'Impostos (MEI)', 'Outros'];
+    const COMPRA = 'Compra de ingredientes';
+    const cats = [COMPRA, 'Embalagens', 'Ingredientes extras', 'Transporte/Entrega', 'Divulgação', 'Gás', 'Energia', 'Água', 'Aluguel', 'Equipamentos', 'Impostos (MEI)', 'Outros'];
     root.appendChild(h(`<div class="fin">
       <div class="fin-card" data-k="fcard"><h3 style="margin-top:0">Despesas fixas (repetem todo mês)${info('Contas que você paga mesmo sem vender. São divididas pelos dias de trabalho para calcular o lucro do dia e da semana.')}</h3>
         <p class="fin-note" style="margin-top:0"><span data-k="fsup"><span class="fin-sup">Valores iniciais</span>, troque pelos reais.</span></p>
         <div data-k="fixas"></div>
         <div class="fin-row" style="margin-top:8px"><label style="flex:1">Nova despesa fixa<input data-k="fn" placeholder="ex.: aluguel"></label><label>Valor/mês (R$)<input data-k="fv" inputmode="decimal" style="width:110px"></label><button data-k="fadd">Adicionar</button></div>
       </div>
-      <div class="fin-card"><h3 style="margin-top:0">Lançar gasto${info('Não lance os ingredientes dos produtos vendidos: eles já entram no custo de cada venda. Lance aqui o que não está no custo (entrega, sacolas, divulgação, conserto).')}</h3>
+      <div class="fin-card"><h3 style="margin-top:0">Lançar gasto${info('Comprou ingrediente? Escolha a categoria "Compra de ingredientes": ele entra sozinho no estoque (aba Receitas › Estoque) e o preço da embalagem é atualizado. Essa compra não diminui o lucro na hora, porque o custo do ingrediente já entra em cada venda.\n\nOs outros gastos (entrega, sacolas, divulgação, conserto) entram direto nas despesas.')}</h3>
         <div class="fin-row">
           <label>Data<input type="date" data-k="data" value="${hoje()}"></label>
-          <label style="flex:1;min-width:160px">Descrição<input data-k="desc" placeholder="ex.: sacolas, gasolina"></label>
-          <label>Categoria<select data-k="cat">${cats.map((c) => `<option>${c}</option>`).join('')}</select></label>
-          <label>Tipo<select data-k="tipo"><option>Variável</option><option>Fixa</option></select></label>
+          <label>Categoria<select data-k="cat">${cats.map((c) => `<option${c === 'Outros' ? ' selected' : ''}>${c}</option>`).join('')}</select></label>
+          <label data-k="ingw" style="flex:1;min-width:160px;display:none">Ingrediente<select data-k="ing"></select></label>
+          <label data-k="nw" style="display:none">Embalagens<input data-k="n" inputmode="decimal" value="1" style="width:80px"></label>
+          <label data-k="descw" style="flex:1;min-width:160px">Descrição<input data-k="desc" placeholder="ex.: sacolas, gasolina"></label>
+          <label data-k="tipow">Tipo<select data-k="tipo"><option>Variável</option><option>Fixa</option></select></label>
           <label>Valor (R$)<input data-k="val" inputmode="decimal" style="width:110px"></label>
           <button class="fin-pri" data-k="add">Lançar</button>
         </div>
@@ -443,7 +447,32 @@
       $('fixas').querySelectorAll('[data-fdel]').forEach((b) => b.onclick = async () => { S.config.fixas = S.config.fixas.filter((f) => f.id !== b.dataset.fdel); await salvar('config'); atualizar(); });
     }
     $('fadd').onclick = async () => { const n = $('fn').value.trim(), v = num($('fv').value); if (!n || !v) return alertar($('fadd'), 'Nome e valor'); S.config.fixas.push({ id: uid(), nome: n, valor: v }); $('fn').value = $('fv').value = ''; await salvar('config'); atualizar(); };
+    const ehCompra = () => $('cat').value === COMPRA;
+    function modoCompra() {
+      const c = ehCompra();
+      $('ingw').style.display = $('nw').style.display = c ? '' : 'none';
+      $('descw').style.display = $('tipow').style.display = c ? 'none' : '';
+      if (c) {
+        const ings = Object.entries(App.ingredientes ? App.ingredientes() : {}).sort((a, b) => a[1].nome.localeCompare(b[1].nome));
+        const atual = $('ing').value;
+        $('ing').innerHTML = ings.map(([i, g]) => `<option value="${esc(i)}" data-p="${num(g.preco)}">${esc(g.nome)}</option>`).join('');
+        if (atual) $('ing').value = atual;
+        sugere();
+      }
+    }
+    function sugere() { if (!ehCompra() || $('val').dataset.mexeu) return; const o = $('ing').selectedOptions[0]; const n = num($('n').value); $('val').value = o && n > 0 ? (n * num(o.dataset.p)).toFixed(2).replace('.', ',') : ''; }
+    $('cat').onchange = () => { delete $('val').dataset.mexeu; modoCompra(); if (!ehCompra()) $('val').value = ''; };
+    $('ing').onchange = () => { delete $('val').dataset.mexeu; sugere(); };
+    $('n').oninput = sugere;
+    $('val').oninput = () => { $('val').dataset.mexeu = '1'; };
     $('add').onclick = async () => {
+      if (ehCompra()) {
+        const i = $('ing').value, n = num($('n').value);
+        if (!i || !(n > 0)) return alertar($('add'), 'Escolha o ingrediente');
+        if (!App.compraIngrediente) return alertar($('add'), 'Indisponível');
+        await App.compraIngrediente({ i, n, valor: num($('val').value), data: $('data').value || hoje() });
+        $('n').value = '1'; delete $('val').dataset.mexeu; sugere(); atualizar(); alertar($('add'), 'Lançado ✓ Entrou no estoque'); return;
+      }
       const v = num($('val').value); if (!v) return alertar($('add'), 'Coloque o valor');
       S.despesas.push({ id: uid(), data: $('data').value || hoje(), descricao: $('desc').value.trim() || $('cat').value, categoria: $('cat').value, tipo: $('tipo').value, valor: v });
       $('val').value = $('desc').value = ''; await salvar('despesas'); atualizar(); alertar($('add'), 'Lançado ✓');
@@ -453,17 +482,20 @@
       const ds = S.despesas.filter((x) => mesDe(x.data) === UI.despMes).sort((a, b) => a.data.localeCompare(b.data));
       const tot = ds.reduce((a, x) => a + num(x.valor), 0);
       $('lista').innerHTML = ds.length ? `<table><tr><th>Data</th><th>Descrição</th><th class="fin-hide-sm">Tipo</th><th class="n">Valor</th><th></th></tr>
-        ${ds.map((x) => `<tr><td>${dataBR(x.data).slice(0, 5)}</td><td>${esc(x.descricao)}<br><small class="fin-note">${esc(x.categoria)}</small></td><td class="fin-hide-sm">${esc(x.tipo)}</td><td class="n">${fmt(num(x.valor))}</td><td class="n"><button class="fin-x" data-del="${x.id}">✕</button></td></tr>`).join('')}
+        ${ds.map((x) => `<tr><td>${dataBR(x.data).slice(0, 5)}</td><td>${esc(x.descricao)}<br><small class="fin-note">${esc(x.categoria)}${x.estoque ? ' · entrou no estoque' : ''}</small></td><td class="fin-hide-sm">${esc(x.tipo)}</td><td class="n">${fmt(num(x.valor))}</td><td class="n"><button class="fin-x" data-del="${x.id}">✕</button></td></tr>`).join('')}
         <tr class="fin-tot"><td colspan="3">Total lançado no mês</td><td class="n">${fmt(tot)}</td><td></td></tr></table>
         <p class="fin-note">Somando as fixas mensais (${fmt(totalFixasMes())}), o mês tem ${fmt(tot + totalFixasMes())} de despesas.</p>`
         : `<p class="fin-empty">Nenhum gasto lançado neste mês. Despesas fixas do mês: ${fmt(totalFixasMes())}.</p>`;
       $('lista').querySelectorAll('[data-del]').forEach((b) => b.onclick = async () => {
         if (b.dataset.confirm !== '1') { b.dataset.confirm = '1'; b.textContent = 'Apagar?'; setTimeout(() => { b.dataset.confirm = ''; b.textContent = '✕'; }, 3000); return; }
-        S.despesas = S.despesas.filter((x) => x.id !== b.dataset.del); await salvar('despesas'); atualizar();
+        const g = S.despesas.find((x) => x.id === b.dataset.del);
+        S.despesas = S.despesas.filter((x) => x.id !== b.dataset.del); await salvar('despesas');
+        if (g && g.estoque && g.ingId && App.entradaEstoque) await App.entradaEstoque(g.ingId, -num(g.q));
+        atualizar();
       });
     }
-    fixas(); lista();
-    return () => { fixas(); lista(); };
+    fixas(); lista(); modoCompra();
+    return () => { fixas(); lista(); modoCompra(); };
   }
 
   // ---------- aba Saídas (gastos + perdas e doações) ----------
@@ -521,7 +553,7 @@
       $('kpis').innerHTML = `<div class="fin-kpis">${kpi('Vendeu', fmt(r.faturamento))}${kpi('Unidades vendidas', r.qtd.toLocaleString('pt-BR'))}
         ${kpi('Custo dos produtos', fmt(r.custo))}${kpi('Despesas (fixas + variáveis)', fmt(r.despesas))}${kpi('Taxas de cartão', fmt(r.taxas))}${kpi('Perdas', fmt(r.perdas))}${kpi('Brindes e doações', fmt(r.doacoes))}
         ${kpi('Lucro final', fmt(r.lucro), 'big' + (r.lucro < 0 ? ' neg' : ''))}</div>
-        <p class="fin-note">Despesas fixas do período: ${fmt(r.fixas)}${UI.periodoTipo !== 'mes' ? ' (parte proporcional aos dias de trabalho)' : ''}. Variáveis: ${fmt(r.variaveis)}.${r.perdas || r.doacoes ? ' Perdas e doações: ' + Object.entries(r.porTipoPerda).map(([t, v]) => esc(nomeTipo(t)) + ' ' + fmt(v)).join(', ') + ' (custo dos ingredientes, já descontado do lucro).' : ''}</p>`;
+        <p class="fin-note">Despesas fixas do período: ${fmt(r.fixas)}${UI.periodoTipo !== 'mes' ? ' (parte proporcional aos dias de trabalho)' : ''}. Variáveis: ${fmt(r.variaveis)}.${r.compras ? ' Compras de ingredientes: ' + fmt(r.compras) + ' (foram para o estoque; o custo entra no lucro quando o produto é vendido).' : ''}${r.perdas || r.doacoes ? ' Perdas e doações: ' + Object.entries(r.porTipoPerda).map(([t, v]) => esc(nomeTipo(t)) + ' ' + fmt(v)).join(', ') + ' (custo dos ingredientes, já descontado do lucro).' : ''}</p>`;
       const pp = Object.entries(r.porProduto).sort((a, b) => b[1].total - a[1].total);
       $('prods').innerHTML = pp.length ? `<h3>Por produto${info('Lucro bruto = vendido − custo dos ingredientes e embalagem − taxas. As despesas entram só no lucro final.')}</h3><table><tr><th>Produto</th><th class="n">Qtd</th><th class="n">Vendido</th><th class="n">Lucro bruto</th></tr>
         ${pp.map(([n, x]) => `<tr><td>${esc(n)}</td><td class="n">${x.qtd}</td><td class="n">${fmt(x.total)}</td><td class="n">${fmt(x.lucro)}</td></tr>`).join('')}</table>
@@ -629,6 +661,11 @@
       return { pct: ts.length ? ts.reduce((a, b) => a + b, 0) / ts.length * 100 : 0, base: 'simples das formas de pagamento, porque ainda não há vendas' };
     },
     salvarConfig, descartarConfig,
+    async registrarCompra({ data, ingId, nome, q, un, valor, texto }) {
+      await pronto;
+      S.despesas.push({ id: uid(), data: data || hoje(), descricao: nome + ' (' + (texto || q + ' ' + (un || '')) + ')', categoria: 'Compra de ingredientes', tipo: 'Estoque', estoque: true, ingId, q, valor: num(valor) });
+      await salvar('despesas'); atualizar();
+    },
     recarregar: async () => { if (S.ok) { await carregarParametros(); atualizar(); } } };
   { const c = document.getElementById('cfg-fin'); if (c) montar({ id: 'config', fn: renderConfig })(c); }
   window.EmelyFinanceiro = API;
