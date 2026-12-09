@@ -741,6 +741,7 @@
       return { pct: ts.length ? ts.reduce((a, b) => a + b, 0) / ts.length * 100 : 0, base: 'simples das formas de pagamento, porque ainda não há vendas' };
     },
     salvarConfig, descartarConfig,
+    async apagarCompra(id) { await pronto; const c = S.despesas.find((x) => x.id === id && x.estoque); if (!c) return null; S.despesas = S.despesas.filter((x) => x.id !== id); await salvar('despesas'); atualizar(); return c; },
     async moverCompras(de, para) { await pronto; let k = 0; for (const x of S.despesas) if (x.estoque && x.data === de) { x.data = para; k++; } if (k) { await salvar('despesas'); atualizar(); } return k; },
     async registrarCompra({ data, ingId, nome, q, un, valor, texto }) {
       await pronto;
