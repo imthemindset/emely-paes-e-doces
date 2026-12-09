@@ -43,7 +43,7 @@
       '• Embalagem: ' + brl(c.emb) + '\n' +
       '= Custo: ' + brl(c.custo) + '\n\n' +
       'Preço sugerido: (ingredientes + incalculáveis) × ' + N + ' + embalagem = ' + brl(c.sugerido) + '\n\n' +
-      'O lucro aparece no ⓘ de cada venda registrada, porque depende da forma de pagamento.';
+      'O lucro aparece no ⓘ de cada venda na lista de vendas de Resultados e metas, porque depende da forma de pagamento.';
     const pv = Number.isFinite(preco) && preco > 0 ? preco : c.sugerido;
     const t = Number.isFinite(tx) ? tx : taxas();
     const op = pv - c.custo, taxa = pv * t / 100, liq = op - taxa;

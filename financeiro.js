@@ -279,20 +279,21 @@
     let estoque = {};
     try { const e = typeof App.prontos === 'function' ? App.prontos() : null; if (e && typeof e.then !== 'function') estoque = e; } catch (e) { estoque = {}; }
     const formas = Object.keys(S.config.taxas);
-    const box = h(`<div class="fin"><h2>Vendas</h2>
+    const esc2 = completo ? ' style="display:none"' : '';
+    const box = h(`<div class="fin">${completo ? '' : '<h2>Vendas</h2>'}
       <div class="fin-card">
-        <h3 style="margin-top:0">Quantas de cada?${info('"Vendi por" já vem com o preço da receita (o "preço que você cobra hoje" ou, se não tiver, o sugerido). Se cobrou outro valor, troque ali; vale só para esta venda.\n\nCusto/un = ingredientes + gastos incalculáveis + embalagem de 1 unidade. Sugerido é o preço pelo método da planilha. Toque no ⓘ do produto para ver como o custo e o sugerido são calculados. O lucro de cada venda aparece no ⓘ da venda na lista, já com a taxa da forma de pagamento.\n\nAo registrar, as unidades saem do estoque de prontos. Apagar uma venda devolve as unidades ao estoque. Numa venda já registrada, toque no total da lista para mudar o valor.')}</h3>
+        <h3 style="margin-top:0">${completo ? 'Preço de cada produto' : 'Quantas de cada?'}${info('"Preço de venda" começa no sugerido. O valor que você colocar aqui fica salvo e vira o preço do produto na aba Vendas (lá ele aparece sem opção de mudar). As vendas são lançadas na aba Vendas.\n\nCusto/un = ingredientes + gastos incalculáveis + embalagem de 1 unidade. Sugerido é o preço pelo método da planilha. Toque no ⓘ do produto para ver como o custo e o sugerido são calculados. O lucro de cada venda aparece no ⓘ da venda, na lista de vendas em Resultados e metas, já com a taxa da forma de pagamento.')}</h3>
         <div data-k="prods">${ps.map((p, i) => `<div class="fin-prod"><div><b>${esc(p.nome)}</b><br><small>${completo ? `Custo ${fmt(p.custoUnit)}/un${p.sugerido != null ? ` • Sugerido <b>${fmt(p.sugerido)}</b>` : ''}` : ''}${estoque[p.id] && estoque[p.id].q > 0 ? `${completo ? ' • ' : ''}${estoque[p.id].q} prontos` : ''} <span data-lu="${i}"></span></small></div>
-          <div class="fin-qty"><label class="fin-pv">Vendi por (R$ cada)<input data-pv="${i}" value="${p.preco ? p.preco.toFixed(2).replace('.', ',') : ''}" inputmode="decimal" placeholder="0,00"></label><button data-m="-1" data-i="${i}" aria-label="menos">−</button><input data-q="${i}" inputmode="numeric" value="0"><button data-m="1" data-i="${i}" aria-label="mais">+</button></div></div>`).join('')}</div>
-        <div style="margin-top:12px"><span data-k="prev">Total: ${fmt(0)}</span></div>
+          <div class="fin-qty">${completo ? `<label class="fin-pv">Preço de venda (R$ cada)<input data-pv="${i}" value="${p.preco ? p.preco.toFixed(2).replace('.', ',') : ''}" inputmode="decimal" placeholder="0,00"></label>` : `<span class="fin-pv" style="align-self:center;font-weight:700">${p.preco ? fmt(p.preco) : 'sem preço'}<input type="hidden" data-pv="${i}" value="${p.preco ? p.preco.toFixed(2).replace('.', ',') : ''}"></span>`}<span${esc2}><button data-m="-1" data-i="${i}" aria-label="menos">−</button><input data-q="${i}" inputmode="numeric" value="0"><button data-m="1" data-i="${i}" aria-label="mais">+</button></span></div></div>`).join('')}</div>
+        <div${esc2}><div style="margin-top:12px"><span data-k="prev">Total: ${fmt(0)}</span></div>
         <div class="fin-row" style="align-items:flex-end;margin-top:8px">
           <label>Data<input type="date" data-k="data" value="${UI.vendaData}"></label>
           <label>Pagamento<select data-k="pag">${formas.map((f) => `<option>${esc(f)}</option>`).join('')}</select></label>
           <button class="fin-pri" data-k="add">Registrar venda</button>
-        </div>
+        </div></div>
 
       </div>
-      <div class="fin-card"><h3 data-k="tit"></h3><div data-k="lista"></div></div></div>`);
+      <div class="fin-card"${esc2}><h3 data-k="tit"></h3><div data-k="lista"></div></div></div>`);
     root.appendChild(box);
     const $ = (k) => root.querySelector(`[data-k="${k}"]`);
     const qs = () => [...root.querySelectorAll('[data-q]')].map((el) => Math.max(0, Math.round(num(el.value))));
@@ -308,8 +309,11 @@
     root.querySelectorAll('[data-m]').forEach((b) => b.onclick = () => { const el = root.querySelector(`[data-q="${b.dataset.i}"]`); el.value = Math.max(0, Math.round(num(el.value)) + Number(b.dataset.m)); prev(); });
     root.querySelectorAll('[data-q]').forEach((el) => { el.oninput = prev; el.onfocus = () => el.select(); });
     root.querySelectorAll('[data-pv]').forEach((el) => { el.oninput = prev; el.onfocus = () => el.select();
-      // produto sem preço na Precificação: o valor digitado fica guardado como preço dele
-      el.onchange = async () => { const p = ps[el.dataset.pv]; if (!p.semPreco) return; p.preco = num(el.value); S.config.precos = Object.assign({}, S.config.precos, { [p.id]: p.preco }); await salvar('config'); }; });
+      el.onchange = async () => { const p = ps[el.dataset.pv]; const v = num(el.value); if (!(v > 0)) return; p.preco = v;
+        // o preço colocado na Precificação vira o preço do produto na aba Vendas
+        if (window.EMELY_PRECO && typeof window.EMELY_PRECO.set === 'function' && !p.local) { await window.EMELY_PRECO.set(p.id, Object.assign(window.EMELY_PRECO.get(p.id), { preco: v })); if (App.refresh) App.refresh(); }
+        else { S.config.precos = Object.assign({}, S.config.precos, { [p.id]: v }); await salvar('config'); }
+        atualizar(); }; });
     prev();
     $('data').onchange = (e) => { UI.vendaData = e.target.value || hoje(); lista(); };
     $('add').onclick = async () => {
