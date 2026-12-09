@@ -253,7 +253,7 @@
   const nomeTipo = (t) => (TIPOS_PERDA[t] || { nome: t }).nome.replace(/ \(.*\)$/, '');
 
   // ---------- aba Vendas ----------
-  const UI = { vendaData: hoje(), periodoTipo: 'dia', periodoRef: hoje(), despMes: mesDe(hoje()), perIni: mesDe(hoje()) + '-01', perFim: hoje(), perdaData: hoje(), saida: 'gastos', perdaMes: mesDe(hoje()) };
+  const UI = { vendaData: hoje(), periodoTipo: 'dia', periodoRef: hoje(), despMes: mesDe(hoje()), perIni: mesDe(hoje()) + '-01', perFim: hoje(), perdaData: hoje(), saida: 'gastos', resAba: 'res', perdaMes: mesDe(hoje()) };
   const refreshers = new Set();
   // espera o foco chegar no próximo campo antes de decidir se pode redesenhar
   const atualizar = () => setTimeout(() => refreshers.forEach((f) => f()), 30);
@@ -545,10 +545,24 @@
     return () => { mostrar(); const a = fG(); if (typeof a === 'function') fG = a; const c = fP(); if (typeof c === 'function') fP = c; };
   }
 
+  // ---------- aba Resultados e metas (botões: Resultados e metas | Precificação, que é uma cópia da aba Vendas) ----------
+  function renderResultadosAba(root) {
+    root.innerHTML = '';
+    root.appendChild(h(`<div class="fin" style="padding-bottom:0"><h2>Resultados e metas</h2>
+      <div class="fin-seg" data-k="rseg"><button data-s="res">Resultados e metas</button><button data-s="prec">Precificação</button></div></div>
+      <div data-k="rr"></div><div data-k="rp"></div>`));
+    const $ = (k) => root.querySelector(`[data-k="${k}"]`);
+    let fR = renderResultados($('rr')), fV = renderVendas($('rp'));
+    const mostrar = () => { $('rr').hidden = UI.resAba !== 'res'; $('rp').hidden = UI.resAba !== 'prec'; $('rseg').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.s === UI.resAba)); };
+    $('rseg').querySelectorAll('button').forEach((b) => b.onclick = () => { UI.resAba = b.dataset.s; mostrar(); });
+    mostrar();
+    return () => { mostrar(); const a = fR(); if (typeof a === 'function') fR = a; const c = fV(); if (typeof c === 'function') fV = c; };
+  }
+
   // ---------- aba Resultados e Metas ----------
   function renderResultados(root) {
     root.innerHTML = '';
-    root.appendChild(h(`<div class="fin"><h2>Resultados e metas</h2>
+    root.appendChild(h(`<div class="fin">
       <div class="fin-card"><div class="fin-row">
         <div class="fin-seg" data-k="seg"><button data-t="dia">Dia</button><button data-t="semana">Semana</button><button data-t="mes">Mês</button><button data-t="periodo">Período</button></div>
         <label data-k="refw">Data de referência<input type="date" data-k="ref" value="${UI.periodoRef}"></label>
@@ -670,7 +684,7 @@
   const ABAS = [
     { id: 'vendas', titulo: 'Vendas', fn: renderVendas },
     { id: 'saidas', titulo: 'Saídas', fn: renderSaidas },
-    { id: 'resultados', titulo: 'Resultados e metas', fn: renderResultados },
+    { id: 'resultados', titulo: 'Resultados e metas', fn: renderResultadosAba },
   ];
   const pronto = carregar();
   pronto.then(() => { if (App.refresh) App.refresh(); });
