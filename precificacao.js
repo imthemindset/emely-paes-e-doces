@@ -141,6 +141,7 @@
       id, nome: r.nome, custoUnit: c ? c.custo : 0, custoDireto: c ? c.custo : 0,
       preco: c ? (c.atual != null ? c.atual : Math.round(c.sugerido * 100) / 100) : null,
       precoSugerido: c ? c.sugerido : null,
+      partes: c ? { ing: c.ing, inc: c.inc, emb: c.emb } : null,
       detalhe: c ? (preco, tx, nome, soCusto) => detalhe(c, preco, tx, nome, soCusto) : null
     };
   }));

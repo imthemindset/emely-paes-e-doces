@@ -87,7 +87,7 @@
       // custo direto (ingredientes + perdas + embalagem); custoUnit da precificação inclui mão de obra e fixos
       const custoUnit = Number.isFinite(p.custoDireto) ? p.custoDireto : Number.isFinite(p.custoUnit) ? p.custoUnit : l.custoUnit ?? 0;
       const ehSugerido = Number.isFinite(p.precoSugerido) && Number.isFinite(p.preco) && Math.abs(Math.round(p.precoSugerido * 100) / 100 - p.preco) < 0.005;
-      return { id: p.id, nome: p.nome, preco, custoUnit, ehSugerido, sugerido: Number.isFinite(p.precoSugerido) ? p.precoSugerido : null, detalhe: typeof p.detalhe === 'function' ? p.detalhe : null, semPreco: !(Number.isFinite(p.preco) && p.preco > 0) };
+      return { id: p.id, nome: p.nome, preco, custoUnit, ehSugerido, sugerido: Number.isFinite(p.precoSugerido) ? p.precoSugerido : null, partes: p.partes || null, detalhe: typeof p.detalhe === 'function' ? p.detalhe : null, semPreco: !(Number.isFinite(p.preco) && p.preco > 0) };
     });
   }
 
@@ -215,6 +215,7 @@
   .fin button.fin-pri{background:#8a4b24;border-color:#8a4b24;color:#fff;font-weight:600}
   .fin button.fin-x{border:none;background:none;color:#b0412e;padding:4px 8px;font-size:1.1rem}
   .fin-prod{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px dashed #ecdccd}
+  .fin-calc{grid-column:1/-1;font-size:.85rem}.fin-calc .cp{color:#7a5a45;margin:0 0 6px}.fin-calc table{width:100%;border-collapse:collapse}.fin-calc th,.fin-calc td{padding:4px 6px;text-align:right;border-bottom:1px solid #f1e6da}.fin-calc th:first-child,.fin-calc td:first-child{text-align:left}.fin-calc th{font-size:.75rem;color:#7a5a45;font-weight:600}.fin-calc .neg{color:#b0412e;font-weight:700}.fin-calc .ok{color:#3f7a2a;font-weight:700}
   .fin-prod small{color:#8c6f5c}
   .fin-qty{display:flex;align-items:center;gap:4px}.fin-qty input{width:64px;text-align:center}
   .fin-qty button{width:40px;height:40px;padding:0;font-size:1.2rem}
@@ -285,7 +286,7 @@
       <div class="fin-card">
         <h3 style="margin-top:0">${completo ? 'Preço de cada produto' : 'Quantas de cada?'}${info('"Preço de venda" começa no sugerido. O valor que você colocar aqui fica salvo e vira o preço do produto na aba Vendas (lá ele aparece sem opção de mudar). As vendas são lançadas na aba Vendas.\n\nCusto/un = ingredientes + gastos incalculáveis + embalagem de 1 unidade. Sugerido é o preço pelo método da planilha. Toque no ⓘ do produto para ver como o custo e o sugerido são calculados. O lucro de cada venda aparece no ⓘ da venda, na lista de vendas em Resultados e metas, já com a taxa da forma de pagamento.')}</h3>
         <div data-k="prods">${ps.map((p, i) => `<div class="fin-prod"><div><b>${esc(p.nome)}</b><br><small>${completo ? `Custo ${fmt(p.custoUnit)}/un${p.sugerido != null ? ` • Sugerido <b>${fmt(p.sugerido)}</b>` : ''}` : ''}${estoque[p.id] && estoque[p.id].q > 0 ? `${completo ? ' • ' : ''}${estoque[p.id].q} prontos` : ''} <span data-lu="${i}"></span></small></div>
-          <div class="fin-qty">${completo ? `<label class="fin-pv">Preço de venda (R$ cada)<input data-pv="${i}" value="${p.preco ? p.preco.toFixed(2).replace('.', ',') : ''}" inputmode="decimal" placeholder="0,00"></label>` : `<span class="fin-pv" style="align-self:center;font-weight:700">${p.preco ? fmt(p.preco) : 'sem preço'}<input type="hidden" data-pv="${i}" value="${p.preco ? p.preco.toFixed(2).replace('.', ',') : ''}"></span>`}<span${esc2}><button data-m="-1" data-i="${i}" aria-label="menos">−</button><input data-q="${i}" inputmode="numeric" value="0"><button data-m="1" data-i="${i}" aria-label="mais">+</button></span></div></div>`).join('')}</div>
+          <div class="fin-qty">${completo ? `<label class="fin-pv">Preço de venda (R$ cada)<input data-pv="${i}" value="${p.preco ? p.preco.toFixed(2).replace('.', ',') : ''}" inputmode="decimal" placeholder="0,00"></label>` : `<span class="fin-pv" style="align-self:center;font-weight:700">${p.preco ? fmt(p.preco) : 'sem preço'}<input type="hidden" data-pv="${i}" value="${p.preco ? p.preco.toFixed(2).replace('.', ',') : ''}"></span>`}<span${esc2}><button data-m="-1" data-i="${i}" aria-label="menos">−</button><input data-q="${i}" inputmode="numeric" value="0"><button data-m="1" data-i="${i}" aria-label="mais">+</button></span></div>${completo ? `<div class="fin-calc" data-calc="${i}"></div>` : ''}</div>`).join('')}</div>
         <div${esc2}><div style="margin-top:12px"><span data-k="prev">Total: ${fmt(0)}</span></div>
         <div class="fin-row" style="align-items:flex-end;margin-top:8px">
           <label>Data<input type="date" data-k="data" value="${UI.vendaData}"></label>
@@ -306,6 +307,13 @@
         const txt = p.detalhe ? p.detalhe(pv[i], 0, '', true) : 'Custo ' + fmt(p.custoUnit) + ' por unidade.';
         if (el.dataset.t !== txt) { el.dataset.t = txt; el.innerHTML = info(txt) + (completo && pv[i] > 0 && pv[i] < p.custoUnit ? ' <b style="color:#b0412e">prejuízo</b>' : ''); } });
       $('prev').innerHTML = `Total: <b>${fmt(t)}</b>`;
+      if (completo) root.querySelectorAll('[data-calc]').forEach((el) => {
+        const i = +el.dataset.calc, p = ps[i], v = pv[i], pt = p.partes;
+        const comp = pt ? `Ingredientes ${fmt(pt.ing)} + incalculáveis ${fmt(pt.inc)} + embalagem ${fmt(pt.emb)} = <b>custo ${fmt(p.custoUnit)}</b>` : `Custo <b>${fmt(p.custoUnit)}</b>`;
+        const linhas = Object.entries(S.config.taxas).map(([f, tx]) => { const taxa = v * num(tx), liq = v - p.custoUnit - taxa, mg = v > 0 ? liq / v * 100 : 0;
+          return `<tr><td>${esc(f)}${num(tx) ? ` <small>(${(num(tx) * 100).toLocaleString('pt-BR', { maximumFractionDigits: 2 })}%)</small>` : ''}</td><td>${fmt(taxa)}</td><td class="${liq < 0 ? 'neg' : 'ok'}">${fmt(liq)}</td><td class="${mg < 0 ? 'neg' : ''}">${mg.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%</td></tr>`; }).join('');
+        el.innerHTML = `<p class="cp">${comp}</p>${v > 0 ? `<table><tr><th>Vendendo a ${fmt(v)} no</th><th>Taxa</th><th>Lucro líquido</th><th>Margem</th></tr>${linhas}</table>` : '<p class="cp">Coloque o preço de venda para ver o lucro.</p>'}`;
+      });
     };
     root.querySelectorAll('[data-m]').forEach((b) => b.onclick = () => { const el = root.querySelector(`[data-q="${b.dataset.i}"]`); el.value = Math.max(0, Math.round(num(el.value)) + Number(b.dataset.m)); prev(); });
     root.querySelectorAll('[data-q]').forEach((el) => { el.oninput = prev; el.onfocus = () => el.select(); });
