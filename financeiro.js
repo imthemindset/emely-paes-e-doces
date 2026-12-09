@@ -537,7 +537,7 @@
       const ds = S.despesas.filter((x) => mesDe(x.data) === UI.despMes).sort((a, b) => a.data.localeCompare(b.data));
       const tot = ds.reduce((a, x) => a + num(x.valor), 0);
       $('lista').innerHTML = ds.length ? `<table><tr><th>Data</th><th>Descrição</th><th class="fin-hide-sm">Tipo</th><th class="n">Valor</th><th></th></tr>
-        ${ds.map((x) => `<tr><td>${dataBR(x.data).slice(0, 5)}</td><td>${esc(x.descricao)}<br><small class="fin-note">${esc(x.categoria)}${x.estoque ? ' · entrou no estoque' : ''}</small></td><td class="fin-hide-sm">${esc(x.tipo)}</td><td class="n">${fmt(num(x.valor))}</td><td class="n"><button class="fin-x" data-del="${x.id}">✕</button></td></tr>`).join('')}
+        ${ds.map((x) => `<tr><td>${dataBR(x.data).slice(0, 5)}</td><td>${esc(x.descricao)}<br><small class="fin-note">${esc(x.categoria)}${x.estoque ? ' · entrou no estoque' : ''}</small></td><td class="fin-hide-sm">${esc(x.tipo)}</td><td class="n">${fmt(num(x.valor))}</td><td class="n">${x.estoque ? '' : `<button class="fin-x" data-del="${x.id}">✕</button>`}</td></tr>`).join('')}
         <tr class="fin-tot"><td colspan="3">Total lançado no mês</td><td class="n">${fmt(tot)}</td><td></td></tr></table>
         ${totalFixasMes() ? `<p class="fin-note">Somando as fixas mensais (${fmt(totalFixasMes())}), o mês tem ${fmt(tot + totalFixasMes())} de despesas.</p>` : ''}`
         : `<p class="fin-empty">Nenhum gasto lançado neste mês. Despesas fixas do mês: ${fmt(totalFixasMes())}.</p>`;
@@ -741,6 +741,7 @@
       return { pct: ts.length ? ts.reduce((a, b) => a + b, 0) / ts.length * 100 : 0, base: 'simples das formas de pagamento, porque ainda não há vendas' };
     },
     salvarConfig, descartarConfig,
+    async moverCompras(de, para) { await pronto; let k = 0; for (const x of S.despesas) if (x.estoque && x.data === de) { x.data = para; k++; } if (k) { await salvar('despesas'); atualizar(); } return k; },
     async registrarCompra({ data, ingId, nome, q, un, valor, texto }) {
       await pronto;
       S.despesas.push({ id: uid(), data: data || hoje(), descricao: nome + ' (' + (texto || q + ' ' + (un || '')) + ')', categoria: 'Compra de ingredientes', tipo: 'Estoque', estoque: true, ingId, q, valor: num(valor) });
