@@ -256,9 +256,10 @@
   const nomeTipo = (t) => (TIPOS_PERDA[t] || { nome: t }).nome.replace(/ \(.*\)$/, '');
 
   // ---------- aba Vendas ----------
-  const UI = { vendaData: hoje(), periodoTipo: 'dia', periodoRef: hoje(), despMes: mesDe(hoje()), perIni: mesDe(hoje()) + '-01', perFim: hoje(), perdaData: hoje(), saida: 'gastos', resAba: 'res', perdaMes: mesDe(hoje()) };
+  const UI = { vendaData: hoje(), periodoTipo: 'dia', periodoRef: hoje(), despMes: mesDe(hoje()), perIni: mesDe(hoje()) + '-01', perFim: hoje(), perdaData: hoje(), saida: 'gastos', resAba: 'res', ...(() => { try { return JSON.parse(sessionStorage.getItem('emely.ui')) || {}; } catch (e) { return {}; } })(), perdaMes: mesDe(hoje()) };
   const refreshers = new Set();
   // espera o foco chegar no próximo campo antes de decidir se pode redesenhar
+  const lembrar = () => { try { sessionStorage.setItem('emely.ui', JSON.stringify({ saida: UI.saida, resAba: UI.resAba })); } catch (e) { /* sem armazenamento */ } };
   const atualizar = () => setTimeout(() => refreshers.forEach((f) => f()), 30);
   /* O app pode ficar aberto no celular de um dia para o outro: datas que estavam em "hoje" passam para o novo dia. */
   UI.base = hoje();
@@ -562,7 +563,7 @@
     const $ = (k) => root.querySelector(`[data-k="${k}"]`);
     let fG = renderDespesas($('sg')), fP = renderPerdas($('sp'));
     const mostrar = () => { $('sg').hidden = UI.saida !== 'gastos'; $('sp').hidden = UI.saida !== 'perdas'; $('sseg').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.s === UI.saida)); };
-    $('sseg').querySelectorAll('button').forEach((b) => b.onclick = () => { UI.saida = b.dataset.s; mostrar(); });
+    $('sseg').querySelectorAll('button').forEach((b) => b.onclick = () => { UI.saida = b.dataset.s; lembrar(); mostrar(); });
     mostrar();
     return () => { mostrar(); const a = fG(); if (typeof a === 'function') fG = a; const c = fP(); if (typeof c === 'function') fP = c; };
   }
@@ -576,7 +577,7 @@
     const $ = (k) => root.querySelector(`[data-k="${k}"]`);
     let fR = renderResultados($('rr')), fV = renderVendas($('rp'), true);
     const mostrar = () => { $('rr').hidden = UI.resAba !== 'res'; $('rp').hidden = UI.resAba !== 'prec'; $('rseg').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.s === UI.resAba)); };
-    $('rseg').querySelectorAll('button').forEach((b) => b.onclick = () => { UI.resAba = b.dataset.s; mostrar(); });
+    $('rseg').querySelectorAll('button').forEach((b) => b.onclick = () => { UI.resAba = b.dataset.s; lembrar(); mostrar(); });
     mostrar();
     return () => { mostrar(); const a = fR(); if (typeof a === 'function') fR = a; const c = fV(); if (typeof c === 'function') fV = c; };
   }

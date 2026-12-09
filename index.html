@@ -198,8 +198,8 @@ window.EMELY_INFO=t=>'<button type="button" class="fin-i" data-info="'+String(t)
 document.addEventListener('click',e=>{const b=e.target.closest('.fin-i');if(!b)return;e.preventDefault();e.stopPropagation();EMELY_DIALOGO({titulo:'Como funciona',texto:b.dataset.info})},true);
 window.EMELY_CONFIRMAR=async(titulo,texto,sim='Confirmar',cls='')=>(await EMELY_DIALOGO({titulo,texto,botoes:[{t:'Cancelar',v:false,cls:'ghost'},{t:sim,v:true,cls}]})).botao===true;
 </script>
-<script src="dados-iniciais.js?v=20261210c"></script>
-<script src="armazenamento.js?v=20261210c"></script>
+<script src="dados-iniciais.js?v=20261210e"></script>
+<script src="armazenamento.js?v=20261210e"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -357,7 +357,11 @@ function renderCal(){if($('#est-a').hidden)return;if(!CAL.mes)CAL.mes=isoHoje().
   $('#cal').innerHTML=h;
   const sel=CAL.dia&&CAL.dia.slice(0,7)===CAL.mes?CAL.dia:null,l=sel?porDia[sel]||[]:[];
   $('#cal-dia').innerHTML=sel?`<h3>${sel.slice(8)}/${sel.slice(5,7)}</h3>${l.length?`<div class="scroll"><table><tbody>${l.map(c=>`<tr><td>${esc(c.descricao)}</td><td class="num">${brl(num(c.valor))}</td><td class="num"><button class="x" data-cdel="${esc(c.id)}" aria-label="Excluir compra">×</button></td></tr>`).join('')}<tr><td><b>Total do dia</b></td><td class="num"><b>${brl(l.reduce((a,c)=>a+num(c.valor),0))}</b></td><td></td></tr></tbody></table></div>`:'<p class="note">Nenhuma compra neste dia.</p>'}`:(cs.length?`<h3>Todas as compras do mês</h3><div class="scroll"><table><tbody>${[...cs].sort((a,b)=>a.data.localeCompare(b.data)).map(c=>`<tr><td>${c.data.slice(8)}/${c.data.slice(5,7)}</td><td>${esc(c.descricao)}</td><td class="num">${brl(num(c.valor))}</td><td class="num"><button class="x" data-cdel="${esc(c.id)}" aria-label="Excluir compra">×</button></td></tr>`).join('')}<tr><td colspan="2"><b>Total do mês</b></td><td class="num"><b>${brl(cs.reduce((a,c)=>a+num(c.valor),0))}</b></td><td></td></tr></tbody></table></div><p class="note">Toque num dia do calendário para ver só aquele dia.</p>`:'')}
-$('#est-seg').addEventListener('click',e=>{const b=e.target.closest('[data-e]');if(!b)return;$('#est-seg').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));$('#est-a').hidden=b.dataset.e!=='a';$('#est-b').hidden=b.dataset.e!=='b';compraPrev();renderCal()});
+$('#est-seg').addEventListener('click',e=>{const b=e.target.closest('[data-e]');if(!b)return;try{sessionStorage.setItem('emely.est',b.dataset.e)}catch(x){}$('#est-seg').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));$('#est-a').hidden=b.dataset.e!=='a';$('#est-b').hidden=b.dataset.e!=='b';compraPrev();renderCal()});
+setTimeout(()=>{const v=sessionStorage.getItem('emely.est');if(v==='a'){const b=$('#est-seg [data-e="a"]');if(b)b.click()}},0);
+/* ao recarregar, volta para o mesmo ponto da página */
+addEventListener('pagehide',()=>{try{sessionStorage.setItem('emely.pos',JSON.stringify({h:location.hash,y:scrollY}))}catch(x){}});
+{let p=null;try{p=JSON.parse(sessionStorage.getItem('emely.pos'))}catch(x){}if(p&&p.y>0&&p.h===location.hash){let mexeu=false;['touchstart','wheel','keydown'].forEach(t=>addEventListener(t,()=>mexeu=true,{once:true,passive:true}));const ir=()=>{if(!mexeu&&location.hash===p.h)scrollTo(0,p.y)};[800,1800,3500,6000].forEach(t=>setTimeout(ir,t))}}
 $('#cal-ant').onclick=()=>{const [y,m]=CAL.mes.split('-').map(Number);const d=new Date(y,m-2,1);CAL.mes=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');renderCal()};
 $('#cal-prox').onclick=()=>{const [y,m]=CAL.mes.split('-').map(Number);const d=new Date(y,m,1);CAL.mes=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');renderCal()};
 $('#cal-dia').addEventListener('click',async e=>{const b=e.target.closest('[data-cdel]');if(!b)return;const F=window.EmelyFinanceiro;const c=F&&F.estado.despesas.find(x=>x.id===b.dataset.cdel);if(!c)return;
@@ -426,7 +430,7 @@ function renderAll(skipIngs){renderHist();if(!busy('#v-estoque'))renderEstoque()
 let dbReady;const dbP=new Promise(r=>dbReady=r);
 /* API para abas extras (precificacao.js, financas.js...): EMELY.addTab({id,label,mount(el)}) */
 window.EMELY=({
-  addTab({id,label,titulo,mount,render}){label=label||titulo;mount=mount||render;if(VIEWS.includes(id))return;VIEWS.push(id);const a=document.createElement('a');a.href='#'+id;a.dataset.v=id;a.textContent=label;document.querySelector('nav').append(a);
+  addTab({id,label,titulo,mount,render}){label=label||titulo;mount=mount||render;if(VIEWS.includes(id))return;VIEWS.push(id);const a=document.createElement('a');a.href='#'+id;a.dataset.v=id;a.textContent=label;if(id==='vendas')document.querySelector('nav').prepend(a);else document.querySelector('nav').append(a);
     const sec=document.createElement('section');sec.id='v-'+id;sec.className='band';sec.hidden=true;document.querySelector('main').append(sec);try{mount(sec)}catch(e){console.error(e)}route()},
   ingredientes:()=>structuredClone(ING),estoque:()=>structuredClone(EST),
   prontos:()=>structuredClone(PRONTO),
@@ -499,8 +503,8 @@ const timer=setTimeout(()=>msg('Carregando os dados… a conexão está lenta.')
 })();
 }
 </script>
-<script src="precificacao.js?v=20261210c" onerror="this.remove()"></script>
-<script src="financeiro.js?v=20261210c" onerror="this.remove()"></script>
+<script src="precificacao.js?v=20261210e" onerror="this.remove()"></script>
+<script src="financeiro.js?v=20261210e" onerror="this.remove()"></script>
 <script>
 (()=>{const B=window.EMELY_BACKUP,$=s=>document.querySelector(s);if(!B){$('#backup').hidden=true;return}
 const info=()=>{const u=localStorage.getItem('emely-ultimo-backup');$('#bk-info').textContent=u?'Última cópia baixada: '+new Date(u).toLocaleDateString('pt-BR'):'Você ainda não baixou nenhuma cópia.'};info();
