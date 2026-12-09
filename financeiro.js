@@ -312,7 +312,10 @@
         const comp = pt ? `Ingredientes ${fmt(pt.ing)} + incalculáveis ${fmt(pt.inc)} + embalagem ${fmt(pt.emb)} = <b>custo ${fmt(p.custoUnit)}</b>` : `Custo <b>${fmt(p.custoUnit)}</b>`;
         const linhas = Object.entries(S.config.taxas).map(([f, tx]) => { const taxa = v * num(tx), liq = v - p.custoUnit - taxa, mg = v > 0 ? liq / v * 100 : 0;
           return `<tr><td>${esc(f)}${num(tx) ? ` <small>(${(num(tx) * 100).toLocaleString('pt-BR', { maximumFractionDigits: 2 })}%)</small>` : ''}</td><td>${fmt(taxa)}</td><td class="${liq < 0 ? 'neg' : 'ok'}">${fmt(liq)}</td><td class="${mg < 0 ? 'neg' : ''}">${mg.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%</td></tr>`; }).join('');
-        el.innerHTML = `<p class="cp">${comp}</p>${v > 0 ? `<table><tr><th>Vendendo a ${fmt(v)} no</th><th>Taxa</th><th>Lucro líquido</th><th>Margem</th></tr>${linhas}</table>` : '<p class="cp">Coloque o preço de venda para ver o lucro.</p>'}`;
+        const ALVO = 0.45, por = {};
+        for (const [f, tx] of Object.entries(S.config.taxas)) { const d = 1 - ALVO - num(tx); const pm = d > 0 ? p.custoUnit / d : null; const k = pm != null ? pm.toFixed(2) : '—'; (por[k] = por[k] || []).push(f); }
+        const minimo = '<p class="cp" style="margin-top:6px">Preço mínimo para 45% de margem: ' + Object.entries(por).map(([k, fs]) => fs.join('/') + ' <b>' + (k === '—' ? '—' : fmt(+k)) + '</b>').join(' · ') + '</p>';
+        el.innerHTML = `<p class="cp">${comp}</p>${v > 0 ? `<table><tr><th>Vendendo a ${fmt(v)} no</th><th>Taxa</th><th>Lucro líquido</th><th>Margem</th></tr>${linhas}</table>` : '<p class="cp">Coloque o preço de venda para ver o lucro.</p>'}${minimo}`;
       });
     };
     root.querySelectorAll('[data-m]').forEach((b) => b.onclick = () => { const el = root.querySelector(`[data-q="${b.dataset.i}"]`); el.value = Math.max(0, Math.round(num(el.value)) + Number(b.dataset.m)); prev(); });
