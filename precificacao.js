@@ -74,7 +74,7 @@
     ${c.atual != null ? `<p class="${c.atual < c.custo ? 'banner' : 'note'}" style="margin-top:8px">Cobrando ${brl(c.atual)}, ${c.atual < c.custo ? 'você <b>perde</b> <b>' + brl(c.custo - c.atual) + '</b>' : 'o lucro operacional é <b>' + brl(c.atual - c.custo) + '</b>'} por unidade.</p>` : ''}`;
   }
 
-  const subiu = c => c && c.atual != null && c.atual > 0 && c.sugerido > c.atual * 1.05;
+  const subiu = () => false; /* Neto pediu (12/12) para tirar o aviso de ingredientes que subiram */
   function resumoCard(id, r) {
     const c = calcula(r, PR[id]);
     if (!c) return '';
