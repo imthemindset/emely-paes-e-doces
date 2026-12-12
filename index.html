@@ -68,6 +68,7 @@ label{font-size:13px;color:var(--mute);font-weight:600;display:block}
 .ingt input,.ingt select{min-width:70px}
 [hidden]{display:none!important}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}
+.s-u{max-width:100%;font-size:13px;padding:6px}
 .rec tr{grid-template-columns:2fr 1fr 1fr!important;gap:6px;align-items:center}.rec td{padding:0!important}.rec td::before{content:none!important}.rec input{width:100%;min-width:0}
 .cform .cgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:10px}.cform .cgrid .w{grid-column:1/-1}@media(max-width:600px){.cform .cgrid .cw{grid-column:1/-1}}.cform small{display:block;margin-top:3px;font-size:11px}.cmed{display:grid;grid-template-columns:1fr 90px;gap:6px}.cmed input,.cmed select{min-width:0;width:100%}
 .cresumo{margin-top:12px;padding:10px 12px;border-radius:10px;background:#fff;border:1px dashed var(--line);font-size:14px;line-height:1.5}.cresumo:empty{display:none}
@@ -77,8 +78,8 @@ label{font-size:13px;color:var(--mute);font-weight:600;display:block}
 #ings td:nth-child(1){grid-area:1/1/2/3}#ings td:nth-child(1)::before{content:none}#ings td:nth-child(6){grid-area:1/3;justify-self:end}#ings td:nth-child(6)::before{content:none}
 #ings td:nth-child(2){grid-area:2/1}#ings td:nth-child(3){grid-area:2/2}#ings td:nth-child(4){grid-area:2/3}#ings td:nth-child(5){grid-area:3/1/4/4;font-size:12px}#ings td:nth-child(5)::before{display:inline;margin-right:6px}
 #ings input,#ings select{width:100%;min-width:0}
-#estq td:nth-child(1){grid-column:1/4}#estq td:nth-child(1)::before,#estq td:nth-child(3)::before,#estq td:nth-child(5)::before{content:none}
-#estq td:nth-child(3){align-self:center;padding-top:16px}#estq td:nth-child(5){grid-column:1/4;font-size:12px}#estq input{width:100%;min-width:0}}
+#estq td:nth-child(1){grid-column:1/4}#estq td:nth-child(1)::before,#estq td:nth-child(5)::before{content:none}
+#estq td:nth-child(3){grid-column:1/4}#estq td:nth-child(5){grid-column:1/4;font-size:12px}#estq input{width:100%;min-width:0}}
 .fin-i{position:relative}.fin-i::after{content:'';position:absolute;inset:-10px}
 #login{position:fixed;inset:0;z-index:50;background:var(--bg);display:grid;place-items:center;padding:20px;overflow:auto}
 .login-card{width:min(380px,100%);display:grid;gap:12px}.login-card h1{margin:0}.login-card label{display:grid;gap:4px;font-weight:600}
@@ -142,7 +143,7 @@ dialog.dlg .bar{justify-content:flex-end;margin-top:14px}
 <h2>Estoque<button type="button" class="fin-i" data-info="Tudo é automático:&#10;• Compra registrada aqui (ou em Saídas › Gastos, categoria &quot;Compra de ingredientes&quot;) entra no estoque e aparece nos gastos do mês.&#10;• Registrar produção (aba Produção) tira do estoque os ingredientes das receitas.&#10;• Massa que deu errado (Saídas › Perdas) também tira.&#10;&#10;Você também pode corrigir o número na mão. Em vermelho: abaixo do mínimo.&#10;&#10;A compra de ingredientes não diminui o lucro na hora: o custo entra quando o produto é vendido." aria-label="Mais informações">i</button></h2>
 <div class="seg" id="est-seg" style="margin-top:10px"><button type="button" data-e="b" class="on">Compras</button><button type="button" data-e="a">Estoque total</button></div>
 <div id="est-a" hidden>
-<div class="scroll" style="margin-top:20px"><table class="stack"><thead><tr><th>Ingrediente</th><th>Em estoque</th><th></th><th>Avisar abaixo de</th><th></th></tr></thead><tbody id="estq"></tbody></table></div>
+<div class="scroll" style="margin-top:20px"><table class="stack"><thead><tr><th>Ingrediente</th><th>Em estoque</th><th>Medida</th><th>Avisar abaixo de</th><th></th></tr></thead><tbody id="estq"></tbody></table></div>
 <p class="note" id="esave"></p>
 <h3 style="margin-top:22px">Compras do mês</h3>
 <div class="cal-top"><button type="button" class="btn ghost" id="cal-ant" aria-label="Mês anterior">‹</button><b id="cal-mes"></b><button type="button" class="btn ghost" id="cal-prox" aria-label="Próximo mês">›</button></div>
@@ -198,8 +199,8 @@ window.EMELY_INFO=t=>'<button type="button" class="fin-i" data-info="'+String(t)
 document.addEventListener('click',e=>{const b=e.target.closest('.fin-i');if(!b)return;e.preventDefault();e.stopPropagation();EMELY_DIALOGO({titulo:'Como funciona',texto:b.dataset.info})},true);
 window.EMELY_CONFIRMAR=async(titulo,texto,sim='Confirmar',cls='')=>(await EMELY_DIALOGO({titulo,texto,botoes:[{t:'Cancelar',v:false,cls:'ghost'},{t:sim,v:true,cls}]})).botao===true;
 </script>
-<script src="dados-iniciais.js?v=20261210e"></script>
-<script src="armazenamento.js?v=20261210e"></script>
+<script src="dados-iniciais.js?v=20261212a"></script>
+<script src="armazenamento.js?v=20261212a"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -328,7 +329,7 @@ function renderEstoque(){const L=ingList();migrarIngredientes();
   const lotes=(i,g)=>{const l=lotesDe(i).filter(x=>num(x.q)>0);if(!l.length)return '';const val=l.reduce((a,x)=>a+num(x.q)*num(x.pu),0);
     return `<br><small class="note">${l.map(x=>`${fq(num(x.q),g.un)} a ${brl(num(x.pu)*num(g.emb))}/emb. (${x.ajuste?'ajuste ':''}${dt(x.data)})`).join(' · ')}${l.length>1||val?` · vale ${brl(val)}`:''}</small>`};
   $('#estq').innerHTML=L.map(([i,g])=>`<tr data-i="${esc(i)}"><td><b>${esc(g.nome)}</b></td>
-  <td><b style="font-size:1.05rem${low(i)?';color:var(--goi)':''}">${fq(num(EST[i]?.q),g.un)}</b></td><td></td>
+  <td><b style="font-size:1.05rem${low(i)?';color:var(--goi)':''}">${fq(num(EST[i]?.q),g.un)}</b></td><td><select class="s-u" aria-label="Medida de ${esc(g.nome)}">${[['g','g / kg (sólido)'],['ml','ml / L (líquido)'],['un','unidade']].map(([v,t])=>`<option value="${v}" ${v===(g.un||'g')?'selected':''}>${t}</option>`).join('')}</select></td>
   <td><input class="s-m" inputmode="decimal" value="${esc(EST[i]?.min??'')}" placeholder="0" aria-label="Estoque mínimo"></td>
   <td>${low(i)?'<span style="color:var(--goi);font-weight:700">Comprar</span>':EST[i]&&num(EST[i].q)>0?'ok':'<span style="color:var(--mute)">vazio</span>'}</td></tr>`).join('')||'<tr><td colspan="5" class="empty">Nenhum ingrediente.</td></tr>'}
 /* Formulário de compra: quantidade × conteúdo de cada (g/kg, ml/L, un). Tudo vira a unidade base do ingrediente (g, ml ou un). */
@@ -466,7 +467,12 @@ $('#ed').addEventListener('click',e=>{const t=e.target;
 $('#ed').addEventListener('input',e=>{if(e.target.matches('select,.e-q,#e-r,#e-e,#e-ph'))updEd()});$('#ed').addEventListener('change',e=>{if(e.target.matches('select'))updEd()});
 $('#ings').addEventListener('change',e=>{const tr=e.target.closest('tr[data-i]');if(!tr)return;
   saveIng(tr)});
-$('#estq').addEventListener('change',e=>{const tr=e.target.closest('tr[data-i]');if(!tr||!e.target.matches('.s-m'))return;setEst(tr.dataset.i,num(EST[tr.dataset.i]?.q),tr.querySelector('.s-m').value,true).then(()=>$('#esave').textContent='Estoque salvo.')});
+$('#estq').addEventListener('change',async e=>{const tr=e.target.closest('tr[data-i]');
+  if(tr&&e.target.matches('.s-u')){const i=tr.dataset.i,g=ING[i],de=g.un||'g',para=e.target.value;if(!g||de===para)return;
+    const nomeU={g:'gramas/quilos',ml:'ml/litros',un:'unidades'};const peso=(de==='un'||para==='un');
+    const r=await EMELY_DIALOGO({titulo:'Trocar a medida de '+g.nome+'?',texto:'De '+nomeU[de]+' para '+nomeU[para]+'. '+(peso?'Atenção: unidade não tem conversão para peso ou volume, então os números continuam os mesmos (ex.: 500 vira 500 un). Confira o estoque e as receitas depois.':'Os números continuam os mesmos (1 kg vira 1 L, 200 g viram 200 ml). Estoque, receitas, custos e preço sugerido passam a mostrar a nova medida sozinhos.'),botoes:[{t:'Cancelar',v:false,cls:'ghost'},{t:'Trocar medida',v:true}]});
+    if(!r||r.botao!==true){e.target.value=de;return}
+    g.un=para;ING[i]=g;renderAll();await put('ingredientes',i,g);$('#esave').textContent='Medida de '+g.nome+' trocada para '+nomeU[para]+'.';return}if(!tr||!e.target.matches('.s-m'))return;setEst(tr.dataset.i,num(EST[tr.dataset.i]?.q),tr.querySelector('.s-m').value,true).then(()=>$('#esave').textContent='Estoque salvo.')});
 $('#c-d').value=new Date().toLocaleDateString('en-CA');{let b=$('#c-d').value;const f=()=>{const h=new Date().toLocaleDateString('en-CA');if(h!==b){if($('#c-d').value===b)$('#c-d').value=h;b=h}};document.addEventListener('visibilitychange',f);setInterval(f,60000)}
 $('#c-ing').addEventListener('change',()=>{delete $('#c-v').dataset.mexeu;if($('#c-ing').value==='__novo'){$('#c-t').value='';setTimeout(()=>$('#c-nn').focus())}else sugereTamanho();compraPrev()});
 ['#c-n','#c-t'].forEach(k=>$(k).addEventListener('input',compraPrev));$('#c-un').addEventListener('change',compraPrev);
@@ -503,8 +509,8 @@ const timer=setTimeout(()=>msg('Carregando os dados… a conexão está lenta.')
 })();
 }
 </script>
-<script src="precificacao.js?v=20261210e" onerror="this.remove()"></script>
-<script src="financeiro.js?v=20261210e" onerror="this.remove()"></script>
+<script src="precificacao.js?v=20261212a" onerror="this.remove()"></script>
+<script src="financeiro.js?v=20261212a" onerror="this.remove()"></script>
 <script>
 (()=>{const B=window.EMELY_BACKUP,$=s=>document.querySelector(s);if(!B){$('#backup').hidden=true;return}
 const info=()=>{const u=localStorage.getItem('emely-ultimo-backup');$('#bk-info').textContent=u?'Última cópia baixada: '+new Date(u).toLocaleDateString('pt-BR'):'Você ainda não baixou nenhuma cópia.'};info();
