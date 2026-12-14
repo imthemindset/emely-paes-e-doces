@@ -58,8 +58,11 @@
     const entrega = Math.round(taxaPorEntrega() * entregas * 100) / 100;
     const q = qtdPaes(), p1 = pao(), p2 = P.tipos === 2 && P.pao2 ? pao(P.pao2) : p1;
     const semana = p1 ? q[0] * p1.preco + q[1] * (p2 || p1).preco : 0;   // preço de cada pão × quantos na semana
-    const valorPlano = Math.round(semana * C.semanasNoMes * 100) / 100;
-    return { plano: valorPlano, entrega, entregas, total: Math.round((valorPlano + entrega) * 100) / 100 };
+    const r2 = x => Math.round(x * 100) / 100;
+    const cheioPaes = r2(semana * C.semanasNoMes);                       // pães do mês pelo preço normal
+    const cheio = r2(cheioPaes + entrega);
+    const total = r2(cheio * (1 - (C.descontoAssinatura || 0) / 100));   // desconto da assinatura sobre o total
+    return { cheioPaes, plano: cheioPaes, entrega, entregas, cheio, total };
   }
 
   /* dois tipos: divide os pães da semana (2x = 1 + 1; 5x = 3 + 2) */
@@ -99,7 +102,7 @@
       <article class="plano${i === C.planos.length - 1 ? ' dest' : ''}">
         <h3>${esc(p.nome)}</h3>
         <div class="preco"><small>a partir de</small> ${brl(aPartirDe(p))} <small>/mês + entrega</small></div>
-        <ul><li>Entregas: ${esc(p.dias)}</li><li>Um tipo de pão ou dois diferentes</li><li>Troca do pão 1x por mês</li><li>Cancele quando quiser</li></ul>
+        <ul>${C.descontoAssinatura ? `<li><b style="color:var(--goi)">${C.descontoAssinatura}% de desconto</b> por ser assinatura</li>` : ''}<li>Entregas: ${esc(p.dias)}</li><li>Um tipo de pão ou dois diferentes</li><li>Troca do pão 1x por mês</li><li>Cancele quando quiser</li></ul>
         <button class="btn" type="button" data-assinar="${esc(p.id)}">Assinar ${esc(p.nome.toLowerCase())}</button>
       </article>`).join('');
     $('#lista-paes').innerHTML = C.paes.map(p => `<div class="plano"><h3>${esc(p.nome)}</h3><p style="color:var(--mute)">${esc(p.desc || '')}</p></div>`).join('');
@@ -140,7 +143,8 @@
       else h += linha('Pão', esc(pa.nome));
     }
     if (etapa === 3 && v) {
-      h += linha('Assinatura', brl(v.plano)) + linha(`Entrega (${v.entregas} no mês)`, brl(v.entrega));
+      h += linha(`Pães (${v.entregas} no mês)`, brl(v.cheioPaes)) + linha(`Entrega (${v.entregas} no mês)`, brl(v.entrega));
+      if (v.cheio > v.total) h += `<p class="cheio"><s>${brl(v.cheio)}</s></p><p class="rotulo">Assinatura</p>`;
       h += `<p class="total">${brl(v.total)}</p><p style="color:var(--mute);font-size:14px">por mês · ${esc(bairroEscolhido())}, ${esc(C.cidade)}</p>`;
     }
     $('#resumo').innerHTML = h || '<p style="color:var(--mute)">Escolha um plano.</p>';
@@ -239,7 +243,7 @@
       tiposDePao: P.tipos, pao2: P.tipos === 2 ? P.pao2 : '', paoNome2: P.tipos === 2 ? pao(P.pao2).nome : '',
       paesPorSemana: P.tipos === 2 ? `${qtdPaes()[0]}x ${pa.nome} + ${qtdPaes()[1]}x ${pao(P.pao2).nome}` : `${pl.vezes}x ${pa.nome}`,
       pagamento: document.querySelector('input[name=pag]:checked').value,
-      valorPlano: v.plano, valorEntrega: v.entrega, total: v.total, aceitouTermos: true, status: 'novo'
+      valorCheio: v.cheio, descontoAssinatura: C.descontoAssinatura || 0, valorPlano: v.plano, valorEntrega: v.entrega, total: v.total, aceitouTermos: true, status: 'novo'
     };
   }
   async function finalizar() {

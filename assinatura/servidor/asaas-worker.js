@@ -35,8 +35,9 @@ export default {
       const taxa = k ? C.taxaEntrega.bairros[k] : C.taxaEntrega.padrao;
       const entrega = Math.round(taxa * plano.vezes * C.semanasNoMes * 100) / 100;
       const n = plano.vezes, q = pao2 ? [Math.ceil(n / 2), Math.floor(n / 2)] : [n, 0];
-      const valorPlano = Math.round((q[0] * pao.preco + q[1] * (pao2 || pao).preco) * C.semanasNoMes * 100) / 100;
-      const total = Math.round((valorPlano + entrega) * 100) / 100;
+      const cheioPaes = Math.round((q[0] * pao.preco + q[1] * (pao2 || pao).preco) * C.semanasNoMes * 100) / 100;
+
+      const total = Math.round((cheioPaes + entrega) * (1 - (C.descontoAssinatura || 0) / 100) * 100) / 100;
 
       const asaas = async (metodo, caminho, corpo) => {
         const r = await fetch(env.ASAAS_BASE + caminho, {
