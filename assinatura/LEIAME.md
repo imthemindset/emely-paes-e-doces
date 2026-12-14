@@ -5,7 +5,7 @@ Endereço: https://imthemindset.github.io/emely-paes-e-doces/assinatura/
 - Página de venda com os 2 planos (2 ou 5 pães por semana), como funciona, pães e dúvidas.
 - Checkout em 3 etapas: (1) nome, e-mail, celular, CPF ou CNPJ (com CNPJ abre o CPF do responsável);
   (2) cidade Sinop fixa, CEP (preenche rua e bairro sozinho pelo ViaCEP), bairro, endereço, 2x ou 5x por semana e o pão;
-  (3) total com a taxa de entrega, cartão de crédito ou Pix, aceite dos termos e Finalizar.
+  (3) total com a taxa de entrega, cartão de crédito (Pix tirado a pedido do Neto), aceite dos termos e Finalizar.
 - Depois de finalizar: código do pedido e botão do WhatsApp com "Olá, conclui minha compra de pão recorrente".
 - Trocar meu pão (`#troca`): o assinante escolhe o novo pão e a data. A página só aceita datas com 10 dias de
   antecedência e 1 troca por mês por CPF/CNPJ; depois manda a confirmação pelo WhatsApp.
@@ -26,7 +26,6 @@ Endereço: https://imthemindset.github.io/emely-paes-e-doces/assinatura/
 | `termos` | Texto dos termos (um parágrafo por linha). **Rascunho.** |
 | `pagamento.modo` | `manual` (pedido registrado, cobrança combinada no WhatsApp) ou `asaas` (cobrança automática). |
 | `pagamento.endpoint` | Endereço do servidor de pagamento (veja abaixo). |
-| `pagamento.chavePix` | Opcional, aparece no fim do pedido em modo manual. |
 | `registrarNoFirebase` | `true` grava pedidos e trocas no Firebase. Só ligar depois de publicar as regras abaixo. |
 
 ## Guardar pedidos e trocas no Firebase

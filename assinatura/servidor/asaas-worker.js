@@ -25,7 +25,7 @@ export default {
       const so = v => String(v || '').replace(/\D/g, '');
       const pao2 = p.pao2 ? C.paes.find(x => x.id === p.pao2) : null;
       if (!plano || !pao || (p.pao2 && !pao2)) return resp({ erro: 'Plano ou pão inválido.' }, 400);
-      if (!['cartao', 'pix'].includes(p.pagamento)) return resp({ erro: 'Forma de pagamento inválida.' }, 400);
+      if (p.pagamento !== 'cartao')   // Pix desligado a pedido do Neto (14/12); o código do Pix abaixo fica para o futuro return resp({ erro: 'Forma de pagamento inválida.' }, 400);
       const doc = so(p.doc);
       if (![11, 14].includes(doc.length) || !p.nome || !p.email) return resp({ erro: 'Dados do cliente incompletos.' }, 400);
 

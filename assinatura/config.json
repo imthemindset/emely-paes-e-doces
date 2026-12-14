@@ -68,12 +68,11 @@
   },
   "pagamento": {
     "modo": "manual",
-    "endpoint": "",
-    "chavePix": ""
+    "endpoint": ""
   },
   "registrarNoFirebase": false,
   "termos": [
-    "1. Assinatura mensal com renovação automática. A cobrança acontece todo mês na mesma data da primeira compra, no cartão de crédito ou por Pix, conforme a forma escolhida.",
+    "1. Assinatura mensal com renovação automática. A cobrança acontece todo mês no cartão de crédito, na mesma data da primeira compra.",
     "2. Entregas somente em Sinop (MT), no endereço informado, nos dias do plano escolhido. Feriados podem mudar o dia da entrega; avisamos antes pelo WhatsApp.",
     "3. O valor total inclui a taxa de entrega do seu bairro.",
     "4. Troca de pão: até 1 vez por mês, pedida com pelo menos 10 dias de antecedência, pela página da assinatura (Trocar meu pão).",
