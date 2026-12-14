@@ -62,7 +62,21 @@ export default {
       const descricao = `Assinatura ${plano.nome} - ${pao.nome}${pao2 ? ' + ' + pao2.nome : ''} (${p.codigo})`;
       const endereco = { address: p.rua, addressNumber: p.numero, complement: p.complemento, province: p.bairro, postalCode: so(p.cep) };
 
-      if (p.pagamento === 'cartao') {
+      // Cartão digitado na própria página: cria cliente + assinatura no cartão (cobra o 1º mês na hora; os próximos sozinhos).
+      // Os dados do cartão só passam por aqui a caminho do Asaas; nada é gravado.
+      const cc = p.cartao;
+      if (p.pagamento === 'cartao' && cc && cc.numero) {
+        const cli = await asaas('POST', '/customers', { name: p.nome, cpfCnpj: doc, email: p.email, mobilePhone: so(p.celular), externalReference: p.codigo, ...endereco });
+        const ass = await asaas('POST', '/subscriptions', {
+          customer: cli.id, billingType: 'CREDIT_CARD', value: total, nextDueDate: hoje, cycle: 'MONTHLY', description: descricao, externalReference: p.codigo,
+          creditCard: { holderName: cc.nome, number: so(cc.numero), expiryMonth: cc.mes, expiryYear: cc.ano, ccv: so(cc.cvv) },
+          creditCardHolderInfo: { name: p.nome, email: p.email, cpfCnpj: doc, mobilePhone: so(p.celular),
+            postalCode: so(p.cep || p.titularCep), addressNumber: p.numero || p.titularNumero },
+          remoteIp: req.headers.get('CF-Connecting-IP') || ''
+        });
+        return resp({ pago: true, id: ass.id });
+      }
+      if (p.pagamento === 'cartao') {   // sem os dados do cartão: manda para a página de pagamento do Asaas
         const volta = (env.SITE || '') + '/emely-paes-e-doces/assinatura/';
         const ck = await asaas('POST', '/checkouts', {
           billingTypes: ['CREDIT_CARD'],

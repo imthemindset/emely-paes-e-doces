@@ -103,3 +103,11 @@ Precisa de:
    Guardar `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_ID` e `WHATSAPP_TEMPLATE`. A Meta cobra por conversa iniciada pela empresa.
 
 Enquanto isso não existir, a Emely manda os termos e as boas-vindas à mão quando o cliente chamar no WhatsApp.
+
+## Dados do cartão na página
+
+Na etapa de pagamento o cliente digita o cartão na própria página. Com `pagamento.modo` = `asaas`, os dados vão
+direto para o servidor (`servidor/asaas-worker.js`), que cria a assinatura no cartão no Asaas e cobra o 1º mês na
+hora; os próximos são cobrados sozinhos. O cartão **não** é salvo no Firebase, no navegador nem no pedido.
+No modo `manual` os campos do cartão ficam escondidos (não há como cobrar); no modo de teste aparecem só para ver
+e nada é enviado. Na retirada, a página pede também o CEP e o número do titular (o Asaas exige).

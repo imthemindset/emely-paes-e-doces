@@ -42,6 +42,21 @@
   const mascCpf = v => mascDoc(so(v).slice(0, 11));
   const mascCel = v => { v = so(v).slice(0, 11); return v.length > 10 ? v.replace(/(\d{2})(\d{5})(\d{0,4})/, '($1) $2-$3') : v.replace(/(\d{2})(\d{0,4})(\d{0,4})/, (m, a, b, c) => `(${a}${a.length === 2 ? ') ' : ''}${b}${c ? '-' + c : ''}`); };
   const mascCep = v => so(v).slice(0, 8).replace(/(\d{5})(\d)/, '$1-$2');
+  // cartão: só existe na memória da página até ir para a cobrança; nunca vai para o Firebase nem para o navegador
+  function cartao() {
+    const v = so($('#cc-val').value);
+    return { numero: so($('#cc-num').value), nome: $('#cc-nome').value.trim(), mes: v.slice(0, 2), ano: v.length > 2 ? '20' + v.slice(2, 4) : '', cvv: so($('#cc-cvv').value) };
+  }
+  function luhn(n) {
+    if (n.length < 13 || n.length > 19) return false;
+    let s = 0; for (let i = 0; i < n.length; i++) { let x = +n[n.length - 1 - i]; if (i % 2) { x *= 2; if (x > 9) x -= 9; } s += x; }
+    return s % 10 === 0;
+  }
+  function validadeOk(m, a) {
+    if (!/^\d{2}$/.test(m) || !/^\d{4}$/.test(a) || +m < 1 || +m > 12) return false;
+    const hoje = new Date(); return +a > hoje.getFullYear() || (+a === hoje.getFullYear() && +m >= hoje.getMonth() + 1);
+  }
+  const limparCartao = () => ['#cc-num', '#cc-nome', '#cc-val', '#cc-cvv', '#cc-cep', '#cc-numend'].forEach(s => { $(s).value = ''; });
   const emailOk = e => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e.trim());
   const mascarar = (el, f) => el.addEventListener('input', () => { el.value = f(el.value); el.removeAttribute('aria-invalid'); });
 
@@ -81,6 +96,7 @@
     $('#box-endereco').hidden = retirada();
     $('#box-retirada').hidden = !retirada();
     $('#box-retirada').innerHTML = `<b>Retirada:</b> ${esc(C.retirada.rua)}, ${esc(C.retirada.bairro)}, ${esc(C.cidade)}. O endereço completo aparece depois do pagamento.`;
+    $('#box-titcep').hidden = $('#box-titnum').hidden = !retirada();   // na retirada, o Asaas pede o endereço do titular do cartão
     $('#txt-dias').textContent = `Os dias da ${retirada() ? 'retirada' : 'entrega'} são escolhidos com você depois do pagamento.`;
   }
 
@@ -107,6 +123,9 @@
     if (C.testeSemValidacao) C.avisoPreparacao += ' Modo de teste: o checkout avança sem conferir os dados.';
     if (C.emPreparacao) { $('#prep').textContent = C.avisoPreparacao; $('#prep').hidden = false; }
     $$('[data-antec]').forEach(e => { e.textContent = C.troca.antecedenciaDias; });
+    // campos do cartão só com a cobrança online ligada (ou no modo de teste, só para ver)
+    $('#box-cartao').hidden = C.pagamento.modo !== 'asaas' && !C.testeSemValidacao;
+    if (C.testeSemValidacao && C.pagamento.modo !== 'asaas') $('#cc-nota').textContent = 'Modo de teste: os dados do cartão não são enviados nem cobrados.';
     $('#cidade').value = `${C.cidade} - ${C.uf}`;
     $('#lista-planos').innerHTML = C.planos.map((p, i) => `
       <article class="plano${i === C.planos.length - 1 ? ' dest' : ''}">
@@ -229,6 +248,13 @@
       if (P.tipos === 2 && P.pao2 === P.pao) return erro('Os dois pães precisam ser diferentes, ou escolha "Um tipo só".');
     }
     if (n === 3) {
+      const cc = cartao();
+      if (!$('#box-cartao').hidden && !luhn(cc.numero)) return erro('Confira o número do cartão.', $('#cc-num'));
+      if (!$('#box-cartao').hidden && cc.nome.split(/\s+/).length < 2) return erro('Escreva o nome como está no cartão.', $('#cc-nome'));
+      if (!$('#box-cartao').hidden && !validadeOk(cc.mes, cc.ano)) return erro('Confira a validade do cartão (MM/AA).', $('#cc-val'));
+      if (!$('#box-cartao').hidden && retirada() && so($('#cc-cep').value).length !== 8) return erro('Digite o CEP do titular do cartão.', $('#cc-cep'));
+      if (!$('#box-cartao').hidden && retirada() && !$('#cc-numend').value.trim()) return erro('Digite o número do endereço do titular.', $('#cc-numend'));
+      if (!$('#box-cartao').hidden && !/^\d{3,4}$/.test(cc.cvv)) return erro('Confira o CVV (3 ou 4 números no verso).', $('#cc-cvv'));
       if (!$('#aceite').checked) return erro('Para finalizar, marque que aceita os termos.', $('#aceite'));
     }
     return true;
@@ -303,10 +329,12 @@
     try {
       if (C.pagamento.modo === 'asaas') {
         if (!C.pagamento.endpoint) throw new Error('O pagamento online ainda não foi ligado.');
-        const r = await fetch(C.pagamento.endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(ped) });
+        // o cartão vai só nesta chamada para o servidor de pagamento, que repassa ao Asaas; não entra no pedido salvo
+        const r = await fetch(C.pagamento.endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({}, ped, { cartao: cartao(), titularCep: so($('#cc-cep').value), titularNumero: $('#cc-numend').value.trim() })) });
         const j = await r.json().catch(() => ({}));
-        if (!r.ok || !j.url) throw new Error(j.erro || 'Não conseguimos gerar o pagamento agora.');
-        pagarUrl = j.url; ped.assinaturaId = j.id || ''; ped.pagamentoUrl = j.url;
+        if (!r.ok || !(j.url || j.pago)) throw new Error(j.erro || 'Não conseguimos aprovar o cartão agora.');
+        if (j.pago) { ped.status = 'novo'; ped.assinaturaId = j.id || ''; }
+        else { pagarUrl = j.url; ped.assinaturaId = j.id || ''; ped.pagamentoUrl = j.url; pago = false; }
       }
       if (C.registrarNoFirebase) {
         try {
@@ -320,6 +348,7 @@
       erro(`${e.message} Tente de novo em instantes ou chame a gente no WhatsApp.`);
       return;
     }
+    limparCartao();
     $('#fim-cod').textContent = ped.codigo;
     try { sessionStorage.setItem('emely-receber', ped.receber); } catch (e) {}
     const pix = ped.pagamento === 'pix';
@@ -327,6 +356,9 @@
       $('#fim-pagar').href = pagarUrl; $('#fim-pagar').hidden = false;
       $('#fim-pagar').textContent = pix ? `Pagar ${brl(ped.total)} no Pix` : `Pagar ${brl(ped.total)} no cartão`;
       $('#fim-texto').textContent = pix ? 'Falta só pagar o Pix do primeiro mês. Nos próximos meses a cobrança chega no seu e-mail e celular.' : 'Falta só colocar os dados do cartão. Nos próximos meses a cobrança é automática no mesmo cartão.';
+    } else if (C.pagamento.modo === 'asaas') {
+      pago = true;
+      $('#fim-texto').textContent = `Pagamento aprovado: ${brl(ped.total)} por mês no cartão. Você vai receber os termos no e-mail e as boas-vindas no WhatsApp.`;
     } else {
       $('#fim-texto').textContent = `Total de ${brl(ped.total)} por mês no cartão de crédito. Escolha os dias abaixo e chame a gente no WhatsApp para receber o link de pagamento do primeiro mês.`;
     }
@@ -454,6 +486,10 @@
     $('#lista-planos').addEventListener('click', e => { const b = e.target.closest('[data-assinar]'); if (b) irCheckout(b.dataset.assinar); });
     mascarar($('#doc'), mascDoc); mascarar($('#docResp'), mascCpf); mascarar($('#celular'), mascCel); mascarar($('#cep'), mascCep);
     mascarar($('#t-doc'), mascDoc);
+    mascarar($('#cc-num'), v => so(v).slice(0, 19).replace(/(\d{4})(?=\d)/g, '$1 '));
+    mascarar($('#cc-val'), v => so(v).slice(0, 4).replace(/(\d{2})(\d)/, '$1/$2'));
+    mascarar($('#cc-cvv'), v => so(v).slice(0, 4));
+    mascarar($('#cc-cep'), mascCep);
     $('#doc').addEventListener('input', () => { $('#box-resp').hidden = so($('#doc').value).length <= 11; });
     $('#cep').addEventListener('input', () => { if (so($('#cep').value).length === 8) buscarCep(); else { cepFora = false; cepUltimo = ''; } });
     $('#bairro').addEventListener('change', () => { $('#box-outro').hidden = $('#bairro').value !== '__outro'; erro(''); resumo(); });

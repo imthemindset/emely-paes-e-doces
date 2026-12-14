@@ -198,6 +198,15 @@ dialog p{margin:0 0 10px;color:var(--ink)}
             <label class="opc"><input type="radio" name="pag" value="cartao" checked><span>Cartão de crédito<small>Renova sozinho todo mês</small></span></label>
           </div>
         </fieldset>
+        <div class="campos" id="box-cartao" style="margin-top:14px" autocomplete="on">
+          <label class="w">Número do cartão<input id="cc-num" inputmode="numeric" autocomplete="cc-number" placeholder="0000 0000 0000 0000"></label>
+          <label class="w">Nome impresso no cartão<input id="cc-nome" autocomplete="cc-name"></label>
+          <label>Validade<input id="cc-val" inputmode="numeric" autocomplete="cc-exp" placeholder="MM/AA"></label>
+          <label>CVV<input id="cc-cvv" inputmode="numeric" autocomplete="cc-csc" placeholder="123"></label>
+          <label id="box-titcep" hidden>CEP do titular do cartão<input id="cc-cep" inputmode="numeric" autocomplete="billing postal-code" placeholder="78550-000"></label>
+          <label id="box-titnum" hidden>Número do endereço do titular<input id="cc-numend" inputmode="numeric"></label>
+          <p class="w" id="cc-nota" style="margin:0;font-size:13px;color:var(--mute)">🔒 Os dados do cartão vão direto para a cobrança segura e não ficam salvos nesta página.</p>
+        </div>
         <label class="aceite" style="margin-top:20px"><input type="checkbox" id="aceite"><span>Li e aceito os <button type="button" class="lnk" id="ver-termos">termos da assinatura</button>, com renovação mensal automática e cancelamento quando quiser.</span></label>
       </div>
       <p class="erro" id="erro" role="alert" style="margin-top:14px"></p>
@@ -267,5 +276,5 @@ dialog p{margin:0 0 10px;color:var(--ink)}
 
 <dialog id="dlg-termos"><h3 style="margin-bottom:12px">Termos da assinatura</h3><div id="termos"></div><div class="acoes" style="justify-content:flex-end"><button class="btn" type="button" id="fechar-termos">Fechar</button></div></dialog>
 
-<script src="assinatura.js?v=20261214z"></script>
+<script src="assinatura.js?v=20261214zb"></script>
 </body></html>
