@@ -369,11 +369,14 @@
     const d = so($('#t-doc').value), email = $('#t-email').value.trim(), msg = $('#t-busca');
     const chave = d + '|' + email.toLowerCase();
     if (chave === buscaUlt) return;
-    achado = false; $('#t-resto').disabled = true; $('#t-nome').value = '';
-    if (!docOk(d) || !emailOk(email)) { buscaUlt = ''; msg.style.color = 'var(--mute)'; msg.textContent = 'Digite o CPF ou CNPJ e o e-mail usados na compra para encontrarmos a sua assinatura.'; return; }
+    achado = false; $('#t-resto').hidden = true; $('#t-nome').value = '';
+    $('#box-t-email').hidden = !docOk(d);
+    msg.style.color = 'var(--mute)';
+    if (!docOk(d)) { buscaUlt = ''; msg.textContent = 'Digite o CPF ou CNPJ usado na compra.'; return; }
+    if (!emailOk(email)) { buscaUlt = ''; msg.textContent = 'Para proteger seus dados, confirme o e-mail usado na compra.'; return; }
     buscaUlt = chave;
     if (!C.registrarNoFirebase) {   // enquanto o Firebase não está ligado, não há onde procurar: libera para testes
-      achado = true; $('#t-resto').disabled = false; $('#t-nome').readOnly = false;
+      achado = true; $('#t-resto').hidden = false; $('#t-nome').readOnly = false;
       msg.style.color = 'var(--mute)'; msg.textContent = 'Modo de teste: a busca da assinatura liga junto com o registro no Firebase.'; return;
     }
     msg.style.color = 'var(--mute)'; msg.textContent = 'Procurando sua assinatura…';
@@ -383,7 +386,7 @@
       if (chave !== buscaUlt) return;
       if (!r.exists()) { msg.style.color = 'var(--goi)'; msg.textContent = 'Não encontramos assinatura com esse CPF/CNPJ e e-mail. Confira os dados ou chame a gente no WhatsApp.'; return; }
       const a = r.data();
-      achado = true; $('#t-nome').value = a.nome || ''; $('#t-resto').disabled = false;
+      achado = true; $('#t-nome').value = a.nome || ''; $('#t-resto').hidden = false;
       const meus = (a.paes || []).filter(id => C.paes.some(p => p.id === id));
       if (meus.length) $('#t-sai').innerHTML = meus.map(id => `<option value="${esc(id)}">${esc(pao(id).nome)}</option>`).join('');
       travarNovo();
@@ -467,6 +470,7 @@
     $('#form-troca').addEventListener('submit', pedirTroca);
     $('#t-sai').addEventListener('change', travarNovo);
     ['#t-doc', '#t-email'].forEach(s => { $(s).addEventListener('change', buscarAssinatura); $(s).addEventListener('blur', buscarAssinatura); });
+    $('#t-doc').addEventListener('input', () => { if (docOk($('#t-doc').value)) buscarAssinatura(); else { $('#box-t-email').hidden = true; $('#t-resto').hidden = true; achado = false; buscaUlt = ''; } });
   }
 
   fetch('config.json?v=' + Date.now()).then(r => r.json()).then(cfg => {

@@ -89,7 +89,6 @@ legend{font-size:14px;color:var(--mute);font-weight:600;margin-bottom:4px;paddin
 .aviso.ok{border-color:var(--ok)}
 .fim{text-align:center;display:grid;gap:14px;justify-items:center;max-width:560px;margin:0 auto}
 .fim .check{width:72px;height:72px;border-radius:50%;background:var(--ok);color:#fff;display:grid;place-items:center;font-size:38px}
-#t-resto:disabled{opacity:.45}
 .pos{display:grid;gap:14px;width:100%;text-align:left}
 .dias{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .dias .opc span{min-height:48px;justify-content:center;text-align:center;align-content:center}
@@ -240,10 +239,10 @@ dialog p{margin:0 0 10px;color:var(--ink)}
   <form id="form-troca" novalidate style="max-width:620px;margin-top:20px">
     <div class="campos">
       <label>CPF ou CNPJ da assinatura<input id="t-doc" inputmode="numeric" required></label>
-      <label>E-mail da assinatura<input id="t-email" type="email" inputmode="email" autocomplete="email" required></label>
-      <p class="w" id="t-busca" style="margin:0;font-size:14px;color:var(--mute)">Digite o CPF ou CNPJ e o e-mail usados na compra para encontrarmos a sua assinatura.</p>
+      <label id="box-t-email" hidden>Confirme o e-mail da assinatura<input id="t-email" type="email" inputmode="email" autocomplete="email" required></label>
+      <p class="w" id="t-busca" style="margin:0;font-size:14px;color:var(--mute)">Digite o CPF ou CNPJ usado na compra.</p>
     </div>
-    <fieldset id="t-resto" disabled style="margin-top:14px">
+    <fieldset id="t-resto" hidden style="margin-top:14px">
       <div class="campos">
         <label class="w">Nome do assinante<input id="t-nome" readonly></label>
         <label>A partir de<input id="t-data" type="date" required></label>
@@ -268,5 +267,5 @@ dialog p{margin:0 0 10px;color:var(--ink)}
 
 <dialog id="dlg-termos"><h3 style="margin-bottom:12px">Termos da assinatura</h3><div id="termos"></div><div class="acoes" style="justify-content:flex-end"><button class="btn" type="button" id="fechar-termos">Fechar</button></div></dialog>
 
-<script src="assinatura.js?v=20261214v"></script>
+<script src="assinatura.js?v=20261214w"></script>
 </body></html>
