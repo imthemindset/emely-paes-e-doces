@@ -8,7 +8,7 @@
   "whatsappSuporte": "5566900000000",
   "mensagemWhatsapp": "Olá, conclui minha compra de pão recorrente",
   "semanasNoMes": 4,
-  "descontoAssinatura": 20,
+  "descontoAssinatura": 10,
   "planos": [
     {
       "id": "2x",
@@ -27,14 +27,14 @@
       "nome": "Pão caseiro",
       "desc": "Massa macia, casca douradinha. O pão de todo dia.",
       "foto": "",
-      "preco": 17.0
+      "preco": 18.0
     },
     {
       "id": "pao-caseiro-leite",
       "nome": "Pão caseiro com leite",
       "desc": "Feito com leite, mais fofinho e levemente adocicado.",
       "foto": "",
-      "preco": 24.5
+      "preco": 26.0
     }
   ],
   "taxaEntrega": {

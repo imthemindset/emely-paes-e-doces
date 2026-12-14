@@ -18,7 +18,7 @@ Endereço: https://imthemindset.github.io/emely-paes-e-doces/assinatura/
 | `testeSemValidacao` | `true` deixa avançar no checkout sem preencher ou conferir os dados (só para testes). **Trocar para `false` antes de vender.** |
 | `whatsappSuporte` | Número do suporte com 55 + DDD, só números (ex.: `5566999998888`). **Está de exemplo.** |
 | `planos` | Nome e vezes por semana (os dias de entrega são combinados depois do pagamento). O preço do mês sai dos pães: preço de cada pão × pães na semana × `semanasNoMes`. |
-| `descontoAssinatura` | Desconto da assinatura em % sobre o total (pães + entrega). No pagamento aparece o valor cheio riscado e embaixo o valor da assinatura. Hoje 20%. |
+| `descontoAssinatura` | Desconto da assinatura em % sobre o total (pães + entrega). No pagamento aparece o valor cheio riscado e embaixo o valor da assinatura. Hoje 10%. |
 | `paes[].preco` | Preço de venda de cada pão, o mesmo da Precificação do app da Emely. |
 | `paes` | Pães que o cliente pode escolher. |
 | `paes[].foto` | Foto do pão, que aparece quando o cliente seleciona aquele pão. Coloque a foto na pasta `assinatura/fotos/` (ex.: `fotos/pao-caseiro.jpg`, de preferência deitada e com até 300 KB) e escreva o caminho aqui. Vazio mostra "Foto em breve". |
