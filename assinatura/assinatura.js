@@ -136,7 +136,6 @@
       else h += linha('Pão', esc(pa.nome));
     }
     if (etapa < 3) {
-      h += pl ? '<p style="color:var(--mute);font-size:14px;margin-top:12px">O valor aparece na etapa de pagamento.</p>' : '';
     } else if (v) {
       h += linha('Assinatura', brl(v.plano)) + linha(`Entrega (${v.entregas} no mês)`, brl(v.entrega));
       h += `<p class="total">${brl(v.total)}</p><p style="color:var(--mute);font-size:14px">por mês · ${esc(bairroEscolhido())}, ${esc(C.cidade)}</p>`;
