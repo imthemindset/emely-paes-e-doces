@@ -163,7 +163,12 @@ dialog p{margin:0 0 10px;color:var(--ink)}
       </div>
       <!-- Etapa 2 -->
       <div data-etapa="2" hidden>
-        <div class="campos">
+        <fieldset style="margin-bottom:18px"><legend>Como quer receber?</legend><div class="opcoes" id="op-receber">
+          <label class="opc"><input type="radio" name="receber" value="entrega" checked><span>Entrega<small>Levamos no seu endereço</small></span></label>
+          <label class="opc"><input type="radio" name="receber" value="retirada"><span>Retirada<small>Você busca com a gente, sem taxa</small></span></label>
+        </div></fieldset>
+        <div class="aviso" id="box-retirada" hidden></div>
+        <div class="campos" id="box-endereco">
           <label>Cidade<input id="cidade" disabled></label>
           <label>CEP<input id="cep" inputmode="numeric" autocomplete="postal-code" placeholder="78550-000" required></label>
           <label class="w">Bairro<select id="bairro" required></select></label>
@@ -173,7 +178,7 @@ dialog p{margin:0 0 10px;color:var(--ink)}
           <label>Complemento<input id="compl" placeholder="Casa, apto, referência"></label>
         </div>
         <fieldset style="margin-top:22px"><legend>Quantas vezes por semana?</legend><div class="opcoes" id="op-planos"></div></fieldset>
-        <p class="aviso" style="margin-top:12px">Os dias da entrega são escolhidos com você depois do pagamento.</p>
+        <p class="aviso" style="margin-top:12px"><span id="txt-dias">Os dias da entrega são escolhidos com você depois do pagamento.</span></p>
         <fieldset style="margin-top:18px"><legend>Um tipo de pão ou dois diferentes?</legend><div class="opcoes" id="op-tipos">
           <label class="opc"><input type="radio" name="tipos" value="1" checked><span>Um tipo só<small>Todos os pães iguais</small></span></label>
           <label class="opc"><input type="radio" name="tipos" value="2"><span>Dois tipos<small>Dois pães diferentes na semana</small></span></label>
@@ -238,5 +243,5 @@ dialog p{margin:0 0 10px;color:var(--ink)}
 
 <dialog id="dlg-termos"><h3 style="margin-bottom:12px">Termos da assinatura</h3><div id="termos"></div><div class="acoes" style="justify-content:flex-end"><button class="btn" type="button" id="fechar-termos">Fechar</button></div></dialog>
 
-<script src="assinatura.js?v=20261214k"></script>
+<script src="assinatura.js?v=20261214l"></script>
 </body></html>

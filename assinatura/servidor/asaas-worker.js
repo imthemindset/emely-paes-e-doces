@@ -33,7 +33,7 @@ export default {
       const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
       const k = Object.keys(C.taxaEntrega.bairros).find(n => norm(n) === norm(p.bairro));
       const taxa = k ? C.taxaEntrega.bairros[k] : C.taxaEntrega.padrao;
-      const entrega = Math.round(taxa * plano.vezes * C.semanasNoMes * 100) / 100;
+      const entrega = p.receber === 'retirada' ? 0 : Math.round(taxa * plano.vezes * C.semanasNoMes * 100) / 100;
       const n = plano.vezes, q = pao2 ? [Math.ceil(n / 2), Math.floor(n / 2)] : [n, 0];
       const cheioPaes = Math.round((q[0] * pao.preco + q[1] * (pao2 || pao).preco) * C.semanasNoMes * 100) / 100;
 

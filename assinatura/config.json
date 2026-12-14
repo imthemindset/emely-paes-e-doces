@@ -60,6 +60,11 @@
       "Setor Industrial": 9.0
     }
   },
+  "retirada": {
+    "rua": "Rua das Seringueiras",
+    "bairro": "Jardim Maringá",
+    "enderecoCompleto": ""
+  },
   "troca": {
     "antecedenciaDias": 10,
     "vezesPorMes": 1
