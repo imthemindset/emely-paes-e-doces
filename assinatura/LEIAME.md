@@ -5,7 +5,7 @@ Endereço: https://imthemindset.github.io/emely-paes-e-doces/assinatura/
 - Página de venda com os 2 planos (2 ou 5 pães por semana), como funciona, pães e dúvidas.
 - Checkout em 3 etapas: (1) nome, e-mail, celular, CPF ou CNPJ (com CNPJ abre o CPF do responsável);
   (2) cidade Sinop fixa, CEP (preenche rua e bairro sozinho pelo ViaCEP), bairro, endereço, 2x ou 5x por semana e o pão;
-  (3) total com a taxa de entrega, cartão de crédito ou Pix, aceite dos termos e Finalizar.
+  (3) total com a taxa de entrega, cartão de crédito (Pix tirado a pedido do Neto), aceite dos termos e Finalizar.
 - Depois de finalizar: código do pedido e botão do WhatsApp com "Olá, conclui minha compra de pão recorrente".
 - Trocar meu pão (`#troca`): o assinante escolhe o novo pão e a data. A página só aceita datas com 10 dias de
   antecedência e 1 troca por mês por CPF/CNPJ; depois manda a confirmação pelo WhatsApp.
@@ -17,14 +17,16 @@ Endereço: https://imthemindset.github.io/emely-paes-e-doces/assinatura/
 | `emPreparacao` | `true` mostra a faixa vermelha "página em preparação". Trocar para `false` quando os valores forem reais. |
 | `testeSemValidacao` | `true` deixa avançar no checkout sem preencher ou conferir os dados (só para testes). **Trocar para `false` antes de vender.** |
 | `whatsappSuporte` | Número do suporte com 55 + DDD, só números (ex.: `5566999998888`). **Está de exemplo.** |
-| `planos` | Nome, vezes por semana, preço mensal e dias de entrega. **Preços de exemplo.** |
+| `planos` | Nome e vezes por semana (os dias de entrega são combinados depois do pagamento). O preço do mês sai dos pães: preço de cada pão × pães na semana × `semanasNoMes`. |
+| `descontoAssinatura` | Desconto da assinatura em % sobre o total (pães + entrega). No pagamento aparece o valor cheio riscado e embaixo o valor da assinatura. Hoje 20%. |
+| `paes[].preco` | Preço de venda de cada pão, o mesmo da Precificação do app da Emely. |
 | `paes` | Pães que o cliente pode escolher. |
 | `paes[].foto` | Foto do pão, que aparece quando o cliente seleciona aquele pão. Coloque a foto na pasta `assinatura/fotos/` (ex.: `fotos/pao-caseiro.jpg`, de preferência deitada e com até 300 KB) e escreva o caminho aqui. Vazio mostra "Foto em breve". |
-| `taxaEntrega` | Taxa **por entrega** de cada bairro; `padrao` vale para bairro fora da lista. Entrega do mês = taxa × vezes por semana × `semanasNoMes`. **Valores e lista de exemplo.** |
+| `taxaEntrega` | Taxa **por entrega** de cada bairro; `padrao` vale para bairro fora da lista. Entrega do mês = taxa × vezes por semana × `semanasNoMes`. Hoje: Jardim Maringá e 3 bairros vizinhos a R$ 5, o resto a R$ 9. |
+| `retirada` | Retirada sem taxa. No checkout aparece só `rua` e `bairro`; `enderecoCompleto` (com número) aparece depois do pagamento no cartão. Atenção: o que está no config.json pode ser lido por quem abrir o arquivo; para esconder de verdade, deixe vazio e mande o número pelo WhatsApp. |
 | `termos` | Texto dos termos (um parágrafo por linha). **Rascunho.** |
 | `pagamento.modo` | `manual` (pedido registrado, cobrança combinada no WhatsApp) ou `asaas` (cobrança automática). |
 | `pagamento.endpoint` | Endereço do servidor de pagamento (veja abaixo). |
-| `pagamento.chavePix` | Opcional, aparece no fim do pedido em modo manual. |
 | `registrarNoFirebase` | `true` grava pedidos e trocas no Firebase. Só ligar depois de publicar as regras abaixo. |
 
 ## Guardar pedidos e trocas no Firebase

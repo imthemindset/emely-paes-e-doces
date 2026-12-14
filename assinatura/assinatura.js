@@ -18,7 +18,8 @@
     appId: '1:313457678965:web:3d2059b93cc7cabf59f63c'
   };
   let C, etapa = 1, enviando = false;
-  const P = { plano: null, pao: null, tipos: 1, pao2: null };
+  const P = { plano: null, pao: null, tipos: 1, pao2: null, receber: 'entrega' };
+  const retirada = () => P.receber === 'retirada';
 
   /* ---------- validações e máscaras ---------- */
   function cpfOk(c) {
@@ -55,8 +56,14 @@
   function valores() {
     const pl = plano(); if (!pl) return null;
     const entregas = pl.vezes * C.semanasNoMes;
-    const entrega = Math.round(taxaPorEntrega() * entregas * 100) / 100;
-    return { plano: pl.preco, entrega, entregas, total: Math.round((pl.preco + entrega) * 100) / 100 };
+    const entrega = retirada() ? 0 : Math.round(taxaPorEntrega() * entregas * 100) / 100;
+    const q = qtdPaes(), p1 = pao(), p2 = P.tipos === 2 && P.pao2 ? pao(P.pao2) : p1;
+    const semana = p1 ? q[0] * p1.preco + q[1] * (p2 || p1).preco : 0;   // preço de cada pão × quantos na semana
+    const r2 = x => Math.round(x * 100) / 100;
+    const cheioPaes = r2(semana * C.semanasNoMes);                       // pães do mês pelo preço normal
+    const cheio = r2(cheioPaes + entrega);
+    const total = r2(cheio * (1 - (C.descontoAssinatura || 0) / 100));   // desconto da assinatura sobre o total
+    return { cheioPaes, plano: cheioPaes, entrega, entregas, cheio, total };
   }
 
   /* dois tipos: divide os pães da semana (2x = 1 + 1; 5x = 3 + 2) */
@@ -69,12 +76,20 @@
     if (!dois) { P.pao2 = null; $$('input[name=pao2]').forEach(r => { r.checked = false; }); }
   }
 
+  function mostrarReceber() {
+    $('#box-endereco').hidden = retirada();
+    $('#box-retirada').hidden = !retirada();
+    $('#box-retirada').innerHTML = `<b>Retirada:</b> ${esc(C.retirada.rua)}, ${esc(C.retirada.bairro)}, ${esc(C.cidade)}. O endereço completo aparece depois do pagamento.`;
+    $('#txt-dias').textContent = `Os dias da ${retirada() ? 'retirada' : 'entrega'} são escolhidos com você depois do pagamento.`;
+  }
+
   /* ---------- telas ---------- */
   function rota() {
     const h = location.hash;
     if (h === '#pago' && !$('#fim-cod').textContent) {   // volta do pagamento no cartão (Asaas)
       $('#fim-cod').parentElement.hidden = true;
-      $('#fim-texto').textContent = 'Pagamento recebido. Agora é só chamar a gente no WhatsApp para combinar a primeira entrega.';
+      let ret = ''; try { ret = sessionStorage.getItem('emely-receber') === 'retirada' ? C.retirada.enderecoCompleto : ''; } catch (e) {}
+      $('#fim-texto').textContent = ret ? `Pagamento recebido. Endereço da retirada: ${ret}. Chame a gente no WhatsApp para combinar o dia.` : 'Pagamento recebido. Agora é só chamar a gente no WhatsApp para combinar a primeira entrega.';
       $('#fim-cod').textContent = '-';
     }
     const v = h === '#pago' ? 'fim' :h === '#checkout' ? 'checkout' : h === '#troca' ? 'troca' : h === '#concluido' && $('#fim-cod').textContent ? 'fim' : 'venda';
@@ -95,12 +110,12 @@
     $('#lista-planos').innerHTML = C.planos.map((p, i) => `
       <article class="plano${i === C.planos.length - 1 ? ' dest' : ''}">
         <h3>${esc(p.nome)}</h3>
-        <div class="preco">${brl(p.preco)} <small>/mês + entrega</small></div>
-        <ul><li>Entregas: ${esc(p.dias)}</li><li>Um tipo de pão ou dois diferentes</li><li>Troca do pão 1x por mês</li><li>Cancele quando quiser</li></ul>
+        <div class="preco"><small>a partir de</small> ${brl(aPartirDe(p))} <small>/mês + entrega</small></div>
+        <ul>${C.descontoAssinatura ? `<li><b style="color:var(--goi)">${C.descontoAssinatura}% de desconto</b> por ser assinatura</li>` : ''}<li>Você escolhe os dias de entrega</li><li>Um tipo de pão ou dois diferentes</li><li>Troca do pão 1x por mês</li><li>Cancele quando quiser</li></ul>
         <button class="btn" type="button" data-assinar="${esc(p.id)}">Assinar ${esc(p.nome.toLowerCase())}</button>
       </article>`).join('');
     $('#lista-paes').innerHTML = C.paes.map(p => `<div class="plano"><h3>${esc(p.nome)}</h3><p style="color:var(--mute)">${esc(p.desc || '')}</p></div>`).join('');
-    $('#op-planos').innerHTML = C.planos.map(p => `<label class="opc"><input type="radio" name="plano" value="${esc(p.id)}"><span>${p.vezes}x por semana<small>${esc(p.dias)}</small></span></label>`).join('');
+    $('#op-planos').innerHTML = C.planos.map(p => `<label class="opc"><input type="radio" name="plano" value="${esc(p.id)}"><span>${p.vezes} pães por semana</span></label>`).join('');
     const opPaes = nome => C.paes.map((p, i) => `<label class="opc"><input type="radio" name="${nome}" value="${esc(p.id)}"${nome === 't-pao' && i === 0 ? ' checked' : ''}><span>${esc(p.nome)}<small>${esc(p.desc || '')}</small>${foto(p)}</span></label>`).join('');
     $('#op-paes').innerHTML = opPaes('pao');
     $('#op-paes2').innerHTML = opPaes('pao2');
@@ -114,6 +129,7 @@
   }
   // foto do pão: aparece só quando o pão está selecionado; sem foto no config, mostra "foto em breve"
   const foto = p => p.foto ? `<img class="foto" src="${esc(p.foto)}" alt="${esc(p.nome)}" loading="lazy">` : '<i class="foto vazia">Foto em breve</i>';
+  const aPartirDe = pl => Math.min(...C.paes.map(x => x.preco)) * pl.vezes * C.semanasNoMes;
   const zap = msg => `https://wa.me/${so(C.whatsappSuporte)}?text=${encodeURIComponent(msg)}`;
   function marcarPlano() { $$('input[name=plano]').forEach(r => { r.checked = r.value === P.plano; }); }
 
@@ -129,16 +145,16 @@
   function resumo() {
     const pl = plano(), pa = pao(), v = valores();
     let h = '';
-    if (pl) h += linha('Plano', esc(pl.nome)) + linha('Entregas', esc(pl.dias));
+    if (pl) h += linha('Plano', esc(pl.nome));
     if (pa) {
       const q = qtdPaes();
       if (P.tipos === 2 && P.pao2) h += linha('Pães', `${esc(pa.nome)} (${q[0]}x)<br>${esc(pao(P.pao2).nome)} (${q[1]}x)`);
       else h += linha('Pão', esc(pa.nome));
     }
-    if (etapa < 3) {
-    } else if (v) {
-      h += linha('Assinatura', brl(v.plano)) + linha(`Entrega (${v.entregas} no mês)`, brl(v.entrega));
-      h += `<p class="total">${brl(v.total)}</p><p style="color:var(--mute);font-size:14px">por mês · ${esc(bairroEscolhido())}, ${esc(C.cidade)}</p>`;
+    if (etapa === 3 && v) {
+      h += linha(`Pães (${v.entregas} no mês)`, brl(v.cheioPaes)) + (retirada() ? linha('Retirada', 'sem taxa') : linha(`Entrega (${v.entregas} no mês)`, brl(v.entrega)));
+      if (v.cheio > v.total) h += `<p class="cheio"><s>${brl(v.cheio)}</s></p><p class="rotulo">Assinatura</p>`;
+      h += `<p class="total">${brl(v.total)}</p><p style="color:var(--mute);font-size:14px">por mês · ${retirada() ? 'retirada no ' + esc(C.retirada.bairro) : esc(bairroEscolhido())}, ${esc(C.cidade)}</p>`;
     }
     $('#resumo').innerHTML = h || '<p style="color:var(--mute)">Escolha um plano.</p>';
   }
@@ -166,14 +182,16 @@
       if (!docOk(d)) return erro(d.length === 14 ? 'Esse CNPJ não é válido.' : 'Esse CPF não é válido.', $('#doc'));
       if (d.length === 14 && !cpfOk($('#docResp').value)) return erro('Digite um CPF válido do responsável.', $('#docResp'));
     }
-    if (n === 2) {
+    if (n === 2 && !retirada()) {
       if (so($('#cep').value).length !== 8) return erro('Digite o CEP com 8 números.', $('#cep'));
       if (cepFora) return erro(`Esse CEP não é de ${C.cidade}. Por enquanto entregamos só em ${C.cidade}.`, $('#cep'));
       if (!$('#bairro').value) return erro('Escolha o bairro.', $('#bairro'));
       if ($('#bairro').value === '__outro' && !$('#bairroOutro').value.trim()) return erro('Escreva o nome do bairro.', $('#bairroOutro'));
       if (!$('#rua').value.trim()) return erro('Escreva a rua.', $('#rua'));
       if (!$('#numero').value.trim()) return erro('Escreva o número (ou S/N).', $('#numero'));
-      if (!P.plano) return erro('Escolha 2 ou 5 vezes por semana.');
+    }
+    if (n === 2) {
+      if (!P.plano) return erro('Escolha 2 ou 5 pães por semana.');
       if (!P.pao) return erro(P.tipos === 2 ? 'Escolha o primeiro pão.' : 'Escolha o pão.');
       if (P.tipos === 2 && !P.pao2) return erro('Escolha o segundo pão.');
       if (P.tipos === 2 && P.pao2 === P.pao) return erro('Os dois pães precisam ser diferentes, ou escolha "Um tipo só".');
@@ -230,13 +248,14 @@
       codigo: 'EM-' + Date.now().toString(36).slice(-4).toUpperCase() + Math.random().toString(36).slice(2, 4).toUpperCase(),
       nome: $('#nome').value.trim(), email: $('#email').value.trim().toLowerCase(), celular: so($('#celular').value),
       doc: d, tipoDoc: d.length === 14 ? 'cnpj' : 'cpf', cpfResponsavel: d.length === 14 ? so($('#docResp').value) : '',
-      cidade: C.cidade, uf: C.uf, cep: so($('#cep').value), bairro: bairroEscolhido(), rua: $('#rua').value.trim(),
-      numero: $('#numero').value.trim(), complemento: $('#compl').value.trim(),
-      plano: pl.id, vezesPorSemana: pl.vezes, dias: pl.dias, pao: pa.id, paoNome: pa.nome,
+      receber: P.receber,
+      cidade: C.cidade, uf: C.uf, cep: retirada() ? '' : so($('#cep').value), bairro: retirada() ? '' : bairroEscolhido(), rua: retirada() ? '' : $('#rua').value.trim(),
+      numero: retirada() ? '' : $('#numero').value.trim(), complemento: retirada() ? '' : $('#compl').value.trim(),
+      plano: pl.id, vezesPorSemana: pl.vezes, pao: pa.id, paoNome: pa.nome,
       tiposDePao: P.tipos, pao2: P.tipos === 2 ? P.pao2 : '', paoNome2: P.tipos === 2 ? pao(P.pao2).nome : '',
       paesPorSemana: P.tipos === 2 ? `${qtdPaes()[0]}x ${pa.nome} + ${qtdPaes()[1]}x ${pao(P.pao2).nome}` : `${pl.vezes}x ${pa.nome}`,
       pagamento: document.querySelector('input[name=pag]:checked').value,
-      valorPlano: v.plano, valorEntrega: v.entrega, total: v.total, aceitouTermos: true, status: 'novo'
+      valorCheio: v.cheio, descontoAssinatura: C.descontoAssinatura || 0, valorPlano: v.plano, valorEntrega: v.entrega, total: v.total, aceitouTermos: true, status: 'novo'
     };
   }
   async function finalizar() {
@@ -261,13 +280,14 @@
       return;
     }
     $('#fim-cod').textContent = ped.codigo;
+    try { sessionStorage.setItem('emely-receber', ped.receber); } catch (e) {}
     const pix = ped.pagamento === 'pix';
     if (pagarUrl) {
       $('#fim-pagar').href = pagarUrl; $('#fim-pagar').hidden = false;
       $('#fim-pagar').textContent = pix ? `Pagar ${brl(ped.total)} no Pix` : `Pagar ${brl(ped.total)} no cartão`;
       $('#fim-texto').textContent = pix ? 'Falta só pagar o Pix do primeiro mês. Nos próximos meses a cobrança chega no seu e-mail e celular.' : 'Falta só colocar os dados do cartão. Nos próximos meses a cobrança é automática no mesmo cartão.';
     } else {
-      $('#fim-texto').textContent = `Total de ${brl(ped.total)} por mês (${pix ? 'Pix' : 'cartão de crédito'}). Chame a gente no WhatsApp para receber o pagamento do primeiro mês e combinar a primeira entrega.` +
+      $('#fim-texto').textContent = `Total de ${brl(ped.total)} por mês (${pix ? 'Pix' : 'cartão de crédito'}). Chame a gente no WhatsApp para receber o pagamento do primeiro mês e combinar ${ped.receber === 'retirada' ? 'a primeira retirada. O endereço completo da retirada vai pelo WhatsApp depois do pagamento.' : 'a primeira entrega.'}` +
         (pix && C.pagamento.chavePix ? ` Chave Pix: ${C.pagamento.chavePix}` : '');
     }
     location.hash = '#concluido';
@@ -324,6 +344,7 @@
     $('#op-planos').addEventListener('change', e => { P.plano = e.target.value; erro(''); resumo(); });
     $('#op-paes').addEventListener('change', e => { P.pao = e.target.value; erro(''); resumo(); });
     $('#op-paes2').addEventListener('change', e => { P.pao2 = e.target.value; erro(''); resumo(); });
+    $('#op-receber').addEventListener('change', e => { P.receber = e.target.value; mostrarReceber(); erro(''); resumo(); });
     $('#op-tipos').addEventListener('change', e => { P.tipos = +e.target.value; rotulosPao(); erro(''); resumo(); });
     $('#op-planos').addEventListener('change', rotulosPao);
     $$('#form input').forEach(i => i.addEventListener('input', () => i.removeAttribute('aria-invalid')));

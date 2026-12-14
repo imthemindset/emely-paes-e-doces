@@ -1,51 +1,82 @@
 {
   "emPreparacao": true,
   "testeSemValidacao": true,
-  "avisoPreparacao": "Página em preparação: preços, bairros, taxas e termos ainda são de exemplo.",
+  "avisoPreparacao": "Página em teste: preços dos pães são de exemplo.",
   "marca": "Dourá Pães e Doces",
   "cidade": "Sinop",
   "uf": "MT",
   "whatsappSuporte": "5566900000000",
   "mensagemWhatsapp": "Olá, conclui minha compra de pão recorrente",
   "semanasNoMes": 4,
+  "descontoAssinatura": 20,
   "planos": [
-    { "id": "2x", "vezes": 2, "nome": "2 pães por semana", "preco": 89.90, "dias": "Terça e sexta" },
-    { "id": "5x", "vezes": 5, "nome": "5 pães por semana", "preco": 199.90, "dias": "Segunda a sexta" }
+    {
+      "id": "2x",
+      "vezes": 2,
+      "nome": "2 pães por semana"
+    },
+    {
+      "id": "5x",
+      "vezes": 5,
+      "nome": "5 pães por semana"
+    }
   ],
   "paes": [
-    { "id": "pao-caseiro", "nome": "Pão caseiro", "desc": "Massa macia, casca douradinha. O pão de todo dia.", "foto": "" },
-    { "id": "pao-caseiro-leite", "nome": "Pão caseiro com leite", "desc": "Feito com leite, mais fofinho e levemente adocicado.", "foto": "" }
+    {
+      "id": "pao-caseiro",
+      "nome": "Pão caseiro",
+      "desc": "Massa macia, casca douradinha. O pão de todo dia.",
+      "foto": "",
+      "preco": 12.0
+    },
+    {
+      "id": "pao-caseiro-leite",
+      "nome": "Pão caseiro com leite",
+      "desc": "Feito com leite, mais fofinho e levemente adocicado.",
+      "foto": "",
+      "preco": 14.0
+    }
   ],
   "taxaEntrega": {
-    "explicacao": "Valor por entrega. O mês conta 'semanasNoMes' semanas. Bairro que não está na lista usa 'padrao'.",
-    "padrao": 4.00,
+    "explicacao": "Valor por entrega. Entrega do mês = taxa × vezes por semana × semanasNoMes. Bairro fora da lista paga 'padrao'.",
+    "padrao": 9.0,
     "bairros": {
-      "Centro": 2.00,
-      "Setor Comercial": 2.00,
-      "Setor Residencial Norte": 2.50,
-      "Setor Residencial Sul": 2.50,
-      "Jardim Botânico": 3.00,
-      "Jardim Imperial": 3.00,
-      "Jardim Maringá": 3.00,
-      "Jardim Paraíso": 3.00,
-      "Jardim das Itaúbas": 3.00,
-      "Jardim Primaveras": 3.50,
-      "Jardim Jacarandás": 3.50,
-      "Jardim Celeste": 3.50,
-      "Residencial Aquarela das Artes": 4.00,
-      "Setor Industrial": 4.00
+      "Jardim Maringá": 5.0,
+      "Jardim Paraíso": 5.0,
+      "Jardim Belo Horizonte": 5.0,
+      "Residencial Nossa Senhora Aparecida": 5.0,
+      "Centro": 9.0,
+      "Setor Comercial": 9.0,
+      "Setor Residencial Norte": 9.0,
+      "Setor Residencial Sul": 9.0,
+      "Jardim Botânico": 9.0,
+      "Jardim Imperial": 9.0,
+      "Jardim das Itaúbas": 9.0,
+      "Jardim Primaveras": 9.0,
+      "Jardim Jacarandás": 9.0,
+      "Jardim Celeste": 9.0,
+      "Jardim das Nações": 9.0,
+      "Residencial Aquarela das Artes": 9.0,
+      "Setor Industrial": 9.0
     }
   },
-  "troca": { "antecedenciaDias": 10, "vezesPorMes": 1 },
+  "retirada": {
+    "rua": "Rua das Seringueiras",
+    "bairro": "Jardim Maringá",
+    "enderecoCompleto": ""
+  },
+  "troca": {
+    "antecedenciaDias": 10,
+    "vezesPorMes": 1
+  },
   "pagamento": {
     "modo": "manual",
-    "endpoint": "",
-    "chavePix": ""
+    "endpoint": ""
   },
   "registrarNoFirebase": false,
   "termos": [
-    "1. Assinatura mensal com renovação automática. A cobrança acontece todo mês na mesma data da primeira compra, no cartão de crédito ou por Pix, conforme a forma escolhida.",
-    "2. Entregas somente em Sinop (MT), no endereço informado, nos dias do plano escolhido. Feriados podem mudar o dia da entrega; avisamos antes pelo WhatsApp.",
+    "1. Assinatura mensal com renovação automática. A cobrança acontece todo mês no cartão de crédito, na mesma data da primeira compra.",
+    "2. Entregas somente em Sinop (MT), no endereço informado. Os dias da entrega são combinados com você depois do pagamento. Feriados podem mudar o dia da entrega; avisamos antes pelo WhatsApp.",
     "3. O valor total inclui a taxa de entrega do seu bairro.",
     "4. Troca de pão: até 1 vez por mês, pedida com pelo menos 10 dias de antecedência, pela página da assinatura (Trocar meu pão).",
     "5. Cancele quando quiser pelo WhatsApp de suporte. O cancelamento vale para as próximas cobranças; o mês já pago segue com as entregas até o fim.",

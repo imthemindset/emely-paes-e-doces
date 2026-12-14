@@ -66,6 +66,8 @@ input[aria-invalid=true]{border-color:var(--goi)}
 @media(max-width:820px){.ticket{position:static}}
 .linha{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
 .linha span:first-child{color:var(--mute)}
+.cheio{margin:14px 0 0;font:600 22px Figtree,sans-serif;color:var(--mute)}.cheio s{text-decoration-thickness:3px;text-decoration-color:var(--goi)}
+.rotulo{margin:6px 0 0;font-weight:700;color:var(--car);text-transform:uppercase;letter-spacing:.06em;font-size:13px}
 .total{font:400 clamp(36px,6vw,48px)/1 "Young Serif",Georgia,serif;color:var(--goi);margin:12px 0 2px}
 .opcoes{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
 .opc{position:relative}
@@ -124,7 +126,7 @@ dialog p{margin:0 0 10px;color:var(--ink)}
     <div class="como">
       <div><b>1</b>Escolha o plano: 2 ou 5 pães por semana.</div>
       <div><b>2</b>Escolha um tipo de pão ou dois diferentes e informe o endereço em Sinop.</div>
-      <div><b>3</b>Pague no cartão de crédito ou Pix. Todo mês renova sozinho.</div>
+      <div><b>3</b>Pague no cartão de crédito. Todo mês renova sozinho.</div>
       <div><b>4</b>Quer outro pão? Troque 1 vez por mês, avisando com <span data-antec>10</span> dias de antecedência.</div>
     </div>
   </section>
@@ -139,7 +141,7 @@ dialog p{margin:0 0 10px;color:var(--ink)}
     <details><summary>Posso cancelar quando quiser?</summary><p>Sim. É só chamar no WhatsApp. O cancelamento vale para as próximas cobranças e você recebe as entregas do mês que já pagou.</p></details>
     <details><summary>Como troco o meu pão?</summary><p>Em "Trocar meu pão", no topo desta página. Pode trocar 1 vez por mês, com pelo menos <span data-antec>10</span> dias de antecedência.</p></details>
     <details><summary>Entregam em qual cidade?</summary><p>Por enquanto, só em Sinop (MT). A taxa de entrega depende do bairro e já vem somada no total.</p></details>
-    <details><summary>Como é a cobrança?</summary><p>Mensal. No cartão de crédito, renova sozinho todo mês. No Pix, você recebe a cobrança do mês para pagar.</p></details>
+    <details><summary>Como é a cobrança?</summary><p>Mensal, no cartão de crédito. Renova sozinho todo mês, até você cancelar.</p></details>
   </section>
 </div>
 
@@ -161,7 +163,12 @@ dialog p{margin:0 0 10px;color:var(--ink)}
       </div>
       <!-- Etapa 2 -->
       <div data-etapa="2" hidden>
-        <div class="campos">
+        <fieldset style="margin-bottom:18px"><legend>Como quer receber?</legend><div class="opcoes" id="op-receber">
+          <label class="opc"><input type="radio" name="receber" value="entrega" checked><span>Entrega<small>Levamos no seu endereço</small></span></label>
+          <label class="opc"><input type="radio" name="receber" value="retirada"><span>Retirada<small>Você busca com a gente, sem taxa</small></span></label>
+        </div></fieldset>
+        <div class="aviso" id="box-retirada" hidden></div>
+        <div class="campos" id="box-endereco">
           <label>Cidade<input id="cidade" disabled></label>
           <label>CEP<input id="cep" inputmode="numeric" autocomplete="postal-code" placeholder="78550-000" required></label>
           <label class="w">Bairro<select id="bairro" required></select></label>
@@ -170,7 +177,8 @@ dialog p{margin:0 0 10px;color:var(--ink)}
           <label>Número<input id="numero" inputmode="numeric" required></label>
           <label>Complemento<input id="compl" placeholder="Casa, apto, referência"></label>
         </div>
-        <fieldset style="margin-top:22px"><legend>Quantas vezes por semana?</legend><div class="opcoes" id="op-planos"></div></fieldset>
+        <fieldset style="margin-top:22px"><legend>Quantos pães por semana?</legend><div class="opcoes" id="op-planos"></div></fieldset>
+        <p class="aviso" style="margin-top:12px"><span id="txt-dias">Os dias da entrega são escolhidos com você depois do pagamento.</span></p>
         <fieldset style="margin-top:18px"><legend>Um tipo de pão ou dois diferentes?</legend><div class="opcoes" id="op-tipos">
           <label class="opc"><input type="radio" name="tipos" value="1" checked><span>Um tipo só<small>Todos os pães iguais</small></span></label>
           <label class="opc"><input type="radio" name="tipos" value="2"><span>Dois tipos<small>Dois pães diferentes na semana</small></span></label>
@@ -183,7 +191,6 @@ dialog p{margin:0 0 10px;color:var(--ink)}
         <fieldset><legend>Forma de pagamento</legend>
           <div class="opcoes">
             <label class="opc"><input type="radio" name="pag" value="cartao" checked><span>Cartão de crédito<small>Renova sozinho todo mês</small></span></label>
-            <label class="opc"><input type="radio" name="pag" value="pix"><span>Pix<small>Cobrança enviada todo mês</small></span></label>
           </div>
         </fieldset>
         <label class="aceite" style="margin-top:20px"><input type="checkbox" id="aceite"><span>Li e aceito os <button type="button" class="lnk" id="ver-termos">termos da assinatura</button>, com renovação mensal automática e cancelamento quando quiser.</span></label>
@@ -236,5 +243,5 @@ dialog p{margin:0 0 10px;color:var(--ink)}
 
 <dialog id="dlg-termos"><h3 style="margin-bottom:12px">Termos da assinatura</h3><div id="termos"></div><div class="acoes" style="justify-content:flex-end"><button class="btn" type="button" id="fechar-termos">Fechar</button></div></dialog>
 
-<script src="assinatura.js?v=20261214g2"></script>
+<script src="assinatura.js?v=20261214m"></script>
 </body></html>

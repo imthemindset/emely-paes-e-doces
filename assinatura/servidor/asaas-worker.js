@@ -25,7 +25,7 @@ export default {
       const so = v => String(v || '').replace(/\D/g, '');
       const pao2 = p.pao2 ? C.paes.find(x => x.id === p.pao2) : null;
       if (!plano || !pao || (p.pao2 && !pao2)) return resp({ erro: 'Plano ou pão inválido.' }, 400);
-      if (!['cartao', 'pix'].includes(p.pagamento)) return resp({ erro: 'Forma de pagamento inválida.' }, 400);
+      if (p.pagamento !== 'cartao')   // Pix desligado a pedido do Neto (14/12); o código do Pix abaixo fica para o futuro return resp({ erro: 'Forma de pagamento inválida.' }, 400);
       const doc = so(p.doc);
       if (![11, 14].includes(doc.length) || !p.nome || !p.email) return resp({ erro: 'Dados do cliente incompletos.' }, 400);
 
@@ -33,8 +33,11 @@ export default {
       const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
       const k = Object.keys(C.taxaEntrega.bairros).find(n => norm(n) === norm(p.bairro));
       const taxa = k ? C.taxaEntrega.bairros[k] : C.taxaEntrega.padrao;
-      const entrega = Math.round(taxa * plano.vezes * C.semanasNoMes * 100) / 100;
-      const total = Math.round((plano.preco + entrega) * 100) / 100;
+      const entrega = p.receber === 'retirada' ? 0 : Math.round(taxa * plano.vezes * C.semanasNoMes * 100) / 100;
+      const n = plano.vezes, q = pao2 ? [Math.ceil(n / 2), Math.floor(n / 2)] : [n, 0];
+      const cheioPaes = Math.round((q[0] * pao.preco + q[1] * (pao2 || pao).preco) * C.semanasNoMes * 100) / 100;
+
+      const total = Math.round((cheioPaes + entrega) * (1 - (C.descontoAssinatura || 0) / 100) * 100) / 100;
 
       const asaas = async (metodo, caminho, corpo) => {
         const r = await fetch(env.ASAAS_BASE + caminho, {
