@@ -27,14 +27,14 @@
       "nome": "Pão caseiro",
       "desc": "Massa macia, casca douradinha. O pão de todo dia.",
       "foto": "",
-      "preco": 16.0
+      "preco": 17.0
     },
     {
       "id": "pao-caseiro-leite",
       "nome": "Pão caseiro com leite",
       "desc": "Feito com leite, mais fofinho e levemente adocicado.",
       "foto": "",
-      "preco": 22.0
+      "preco": 24.5
     }
   ],
   "taxaEntrega": {
