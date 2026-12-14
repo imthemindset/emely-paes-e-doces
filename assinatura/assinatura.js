@@ -115,7 +115,7 @@
         <button class="btn" type="button" data-assinar="${esc(p.id)}">Assinar ${esc(p.nome.toLowerCase())}</button>
       </article>`).join('');
     $('#lista-paes').innerHTML = C.paes.map(p => `<div class="plano"><h3>${esc(p.nome)}</h3><p style="color:var(--mute)">${esc(p.desc || '')}</p></div>`).join('');
-    $('#op-planos').innerHTML = C.planos.map(p => `<label class="opc"><input type="radio" name="plano" value="${esc(p.id)}"><span>${p.vezes}x por semana<small>${p.vezes} pães por semana</small></span></label>`).join('');
+    $('#op-planos').innerHTML = C.planos.map(p => `<label class="opc"><input type="radio" name="plano" value="${esc(p.id)}"><span>${p.vezes} pães por semana</span></label>`).join('');
     const opPaes = nome => C.paes.map((p, i) => `<label class="opc"><input type="radio" name="${nome}" value="${esc(p.id)}"${nome === 't-pao' && i === 0 ? ' checked' : ''}><span>${esc(p.nome)}<small>${esc(p.desc || '')}</small>${foto(p)}</span></label>`).join('');
     $('#op-paes').innerHTML = opPaes('pao');
     $('#op-paes2').innerHTML = opPaes('pao2');
@@ -191,7 +191,7 @@
       if (!$('#numero').value.trim()) return erro('Escreva o número (ou S/N).', $('#numero'));
     }
     if (n === 2) {
-      if (!P.plano) return erro('Escolha 2 ou 5 vezes por semana.');
+      if (!P.plano) return erro('Escolha 2 ou 5 pães por semana.');
       if (!P.pao) return erro(P.tipos === 2 ? 'Escolha o primeiro pão.' : 'Escolha o pão.');
       if (P.tipos === 2 && !P.pao2) return erro('Escolha o segundo pão.');
       if (P.tipos === 2 && P.pao2 === P.pao) return erro('Os dois pães precisam ser diferentes, ou escolha "Um tipo só".');
