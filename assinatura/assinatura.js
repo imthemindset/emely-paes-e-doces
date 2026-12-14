@@ -95,7 +95,7 @@
     if (h === '#pago' || h === '#concluido') posPagamento();
     const v = h === '#pago' ? 'fim' : h === '#checkout' ? 'checkout' : h === '#troca' ? 'troca' : h === '#concluido' && $('#fim-cod').textContent ? 'fim' : 'venda';
     ['venda', 'checkout', 'troca', 'fim'].forEach(n => { $('#v-' + n).hidden = n !== v; });
-    $('#lk-troca').hidden = v === 'troca';
+    $('#lk-troca').hidden = v !== 'venda';   // "Trocar meu pão" só na página de venda
     if (v === 'checkout' && !P.plano) { P.plano = C.planos[0].id; }
     if (v === 'checkout') { rotulosPao(); mostrarEtapa(etapa); }
     if (v === 'venda' && h.length > 1) { const alvo = document.getElementById(h.slice(1)); if (alvo) alvo.scrollIntoView(); }
