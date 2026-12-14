@@ -1,7 +1,7 @@
 {
   "emPreparacao": true,
   "testeSemValidacao": true,
-  "avisoPreparacao": "Página em teste: preços dos pães são de exemplo.",
+  "avisoPreparacao": "Página em teste: termos e bairros ainda em conferência.",
   "marca": "Dourá Pães e Doces",
   "cidade": "Sinop",
   "uf": "MT",
@@ -27,14 +27,14 @@
       "nome": "Pão caseiro",
       "desc": "Massa macia, casca douradinha. O pão de todo dia.",
       "foto": "",
-      "preco": 12.0
+      "preco": 16.0
     },
     {
       "id": "pao-caseiro-leite",
       "nome": "Pão caseiro com leite",
       "desc": "Feito com leite, mais fofinho e levemente adocicado.",
       "foto": "",
-      "preco": 14.0
+      "preco": 22.0
     }
   ],
   "taxaEntrega": {
