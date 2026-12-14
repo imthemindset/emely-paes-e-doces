@@ -23,6 +23,7 @@ Endereço: https://imthemindset.github.io/emely-paes-e-doces/assinatura/
 | `paes` | Pães que o cliente pode escolher. |
 | `paes[].foto` | Foto do pão, que aparece quando o cliente seleciona aquele pão. Coloque a foto na pasta `assinatura/fotos/` (ex.: `fotos/pao-caseiro.jpg`, de preferência deitada e com até 300 KB) e escreva o caminho aqui. Vazio mostra "Foto em breve". |
 | `diasDisponiveis` | Dias que o cliente pode escolher depois do pagamento (escolhe 2 ou 5, conforme o plano). |
+| `entregaAtiva` | `false` deixa a Entrega bloqueada (aparece como "Em breve") e a Retirada como única opção. `true` religa a entrega com as taxas abaixo. |
 | `taxaEntrega` | Taxa **por entrega** de cada bairro; `padrao` vale para bairro fora da lista. Entrega do mês = taxa × vezes por semana × `semanasNoMes`. Hoje: Jardim Maringá e 3 bairros vizinhos a R$ 5, o resto a R$ 9. |
 | `retirada` | Retirada sem taxa. No checkout aparece só `rua` e `bairro`; `enderecoCompleto` (com número) aparece depois do pagamento no cartão. Atenção: o que está no config.json pode ser lido por quem abrir o arquivo; para esconder de verdade, deixe vazio e mande o número pelo WhatsApp. |
 | `termos` | Texto dos termos (um parágrafo por linha). **Rascunho.** |

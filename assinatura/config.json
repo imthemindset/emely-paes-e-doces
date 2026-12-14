@@ -47,6 +47,7 @@
       "preco": 26.0
     }
   ],
+  "entregaAtiva": false,
   "taxaEntrega": {
     "explicacao": "Valor por entrega. Entrega do mês = taxa × vezes por semana × semanasNoMes. Bairro fora da lista paga 'padrao'.",
     "padrao": 9.0,

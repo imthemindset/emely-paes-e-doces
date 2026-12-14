@@ -92,6 +92,13 @@
     if (!dois) { P.pao2 = null; $$('input[name=pao2]').forEach(r => { r.checked = false; }); }
   }
 
+  // entrega desligada por enquanto (config entregaAtiva=false): fica visível mas bloqueada, como a cidade; taxas continuam no config
+  function travarEntrega() {
+    if (C.entregaAtiva !== false) return;
+    const ent = document.querySelector('input[name=receber][value=entrega]'), ret = document.querySelector('input[name=receber][value=retirada]');
+    ent.disabled = true; ent.checked = false; ret.checked = true; P.receber = 'retirada';
+    ent.nextElementSibling.querySelector('small').textContent = 'Em breve';
+  }
   function mostrarReceber() {
     $('#box-endereco').hidden = retirada();
     $('#box-retirada').hidden = !retirada();
@@ -522,6 +529,6 @@
   }
 
   fetch('config.json?v=' + Date.now()).then(r => r.json()).then(cfg => {
-    C = cfg; montar(); ligar(); restaurar(); rota();
+    C = cfg; montar(); ligar(); restaurar(); travarEntrega(); mostrarReceber(); rota();
   }).catch(e => { console.error(e); document.body.insertAdjacentHTML('afterbegin', '<p class="prep">Não conseguimos carregar a página. Atualize em instantes.</p>'); });
 })();
