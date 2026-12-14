@@ -138,8 +138,8 @@
       <article class="plano${i === C.planos.length - 1 ? ' dest' : ''}">
         <h3>${esc(p.nome)}</h3>
         ${desc(p) ? `<div class="de">a partir de <s>${brl(aPartirDe(p))}</s></div>` : ''}
-        <div class="preco"><small>${desc(p) ? 'por' : 'a partir de'}</small> ${brl(aPartirDe(p) * (1 - desc(p) / 100))} <small>/mês + entrega</small></div>
-        <ul>${desc(p) ? `<li><b style="color:var(--goi)">${desc(p)}% de desconto</b> na assinatura</li>` : ''}<li>Você escolhe os dias de entrega</li><li>Um tipo de pão ou dois diferentes</li><li>Troca do pão 1x por mês</li><li>Cancele quando quiser</li></ul>
+        <div class="preco"><small>${desc(p) ? 'por' : 'a partir de'}</small> ${brl(aPartirDe(p) * (1 - desc(p) / 100))} <small>/mês${C.entregaAtiva === false ? '' : ' + entrega'}</small></div>
+        <ul>${desc(p) ? `<li><b style="color:var(--goi)">${desc(p)}% de desconto</b> na assinatura</li>` : ''}<li>Você escolhe os dias de ${C.entregaAtiva === false ? 'retirada' : 'entrega'}</li><li>Um tipo de pão ou dois diferentes</li><li>Troca do pão 1x por mês</li><li>Cancele quando quiser</li></ul>
         <button class="btn" type="button" data-assinar="${esc(p.id)}">Assinar ${esc(p.nome.toLowerCase())}</button>
       </article>`).join('');
     $('#lista-paes').innerHTML = C.paes.map(p => `<div class="plano"><h3>${esc(p.nome)}</h3><p style="color:var(--mute)">${esc(p.desc || '')}</p></div>`).join('');

@@ -2,7 +2,7 @@
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#a8661f">
 <title>Assinatura de pães · Dourá Pães e Doces</title>
-<meta name="description" content="Pão caseiro fresquinho toda semana na sua porta em Sinop. Assinatura mensal, cancele quando quiser.">
+<meta name="description" content="Pão caseiro fresquinho toda semana, pronto para você buscar em Sinop. Assinatura mensal, cancele quando quiser.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2216%22 fill=%22%23a8661f%22/%3E%3Ctext x=%2232%22 y=%2245%22 font-size=%2238%22 font-family=%22Georgia,serif%22 text-anchor=%22middle%22 fill=%22%23fff%22%3ED%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Figtree:wght@400;600;700&display=swap" rel="stylesheet">
@@ -113,8 +113,8 @@ dialog p{margin:0 0 10px;color:var(--ink)}
   <section class="band hero">
     <div>
       <span class="selo">Assinatura de pães · Sinop (MT)</span>
-      <h1>Pão caseiro fresquinho, toda semana na sua porta</h1>
-      <p class="sub">Você escolhe o pão e quantas vezes por semana. A gente assa e entrega. Assinatura mensal, cancele quando quiser.</p>
+      <h1>Pão caseiro fresquinho, toda semana, pronto para você buscar</h1>
+      <p class="sub">Você escolhe o pão e quantas vezes por semana. A gente assa e você retira no Jardim Maringá, em Sinop. Assinatura mensal, cancele quando quiser.</p>
       <div class="acoes" style="justify-content:flex-start"><a class="btn" href="#planos">Ver os planos</a></div>
     </div>
     <div class="pao-art" role="img" aria-label="Pão caseiro"></div>
@@ -122,7 +122,7 @@ dialog p{margin:0 0 10px;color:var(--ink)}
 
   <section class="band" id="planos">
     <h2>Escolha seu plano</h2>
-    <p class="sub">Preço mensal do plano. A taxa de entrega do seu bairro aparece no total, antes de pagar.</p>
+    <p class="sub">Preço mensal do plano. A retirada é sem taxa.</p>
     <div class="planos" id="lista-planos"></div>
   </section>
 
@@ -130,7 +130,7 @@ dialog p{margin:0 0 10px;color:var(--ink)}
     <h2>Como funciona</h2>
     <div class="como">
       <div><b>1</b>Escolha o plano: 2 ou 5 pães por semana.</div>
-      <div><b>2</b>Escolha um tipo de pão ou dois diferentes e informe o endereço em Sinop.</div>
+      <div><b>2</b>Escolha um tipo de pão ou dois diferentes.</div>
       <div><b>3</b>Pague no cartão de crédito. Todo mês renova sozinho.</div>
       <div><b>4</b>Quer outro pão? Troque 1 vez por mês, avisando com <span data-antec>10</span> dias de antecedência.</div>
     </div>
@@ -143,9 +143,9 @@ dialog p{margin:0 0 10px;color:var(--ink)}
 
   <section class="band">
     <h2>Dúvidas</h2>
-    <details><summary>Posso cancelar quando quiser?</summary><p>Sim. É só chamar no WhatsApp. O cancelamento vale para as próximas cobranças e você recebe as entregas do mês que já pagou.</p></details>
+    <details><summary>Posso cancelar quando quiser?</summary><p>Sim. É só chamar no WhatsApp. O cancelamento vale para as próximas cobranças e você continua retirando os pães do mês que já pagou.</p></details>
     <details><summary>Como troco o meu pão?</summary><p>Em "Trocar meu pão", no topo desta página. Pode trocar 1 vez por mês, com pelo menos <span data-antec>10</span> dias de antecedência.</p></details>
-    <details><summary>Entregam em qual cidade?</summary><p>Por enquanto, só em Sinop (MT). A taxa de entrega depende do bairro e já vem somada no total.</p></details>
+    <details><summary>Onde eu pego os pães?</summary><p>Por enquanto, só por retirada na Rua das Seringueiras, Jardim Maringá, em Sinop (MT), sem taxa. O endereço completo aparece depois do pagamento.</p></details>
     <details><summary>Como é a cobrança?</summary><p>Mensal, no cartão de crédito. Renova sozinho todo mês, até você cancelar.</p></details>
   </section>
 </div>
@@ -153,7 +153,7 @@ dialog p{margin:0 0 10px;color:var(--ink)}
 <!-- ============ CHECKOUT ============ -->
 <section class="band" id="v-checkout" hidden>
   <h2>Finalizar assinatura</h2>
-  <ol class="passos" aria-label="Etapas"><li data-p="1">Seus dados</li><li data-p="2">Entrega e pão</li><li data-p="3">Pagamento</li></ol>
+  <ol class="passos" aria-label="Etapas"><li data-p="1">Seus dados</li><li data-p="2">Retirada e pão</li><li data-p="3">Pagamento</li></ol>
   <div class="grid">
     <form id="form" novalidate>
       <!-- Etapa 1 -->
@@ -183,7 +183,7 @@ dialog p{margin:0 0 10px;color:var(--ink)}
           <label>Complemento<input id="compl" placeholder="Casa, apto, referência"></label>
         </div>
         <fieldset style="margin-top:14px"><legend>Quantos pães por semana?</legend><div class="opcoes" id="op-planos"></div></fieldset>
-        <p class="aviso" style="margin-top:8px"><span id="txt-dias">Os dias da entrega são escolhidos com você depois do pagamento.</span></p>
+        <p class="aviso" style="margin-top:8px"><span id="txt-dias">Os dias da retirada são escolhidos com você depois do pagamento.</span></p>
         <fieldset style="margin-top:14px"><legend>Um tipo de pão ou dois diferentes?</legend><div class="opcoes" id="op-tipos">
           <label class="opc"><input type="radio" name="tipos" value="1" checked><span>Um tipo só<small>Todos os pães iguais</small></span></label>
           <label class="opc"><input type="radio" name="tipos" value="2"><span>Dois tipos<small>Dois pães diferentes na semana</small></span></label>
@@ -276,5 +276,5 @@ dialog p{margin:0 0 10px;color:var(--ink)}
 
 <dialog id="dlg-termos"><h3 style="margin-bottom:12px">Termos da assinatura</h3><div id="termos"></div><div class="acoes" style="justify-content:flex-end"><button class="btn" type="button" id="fechar-termos">Fechar</button></div></dialog>
 
-<script src="assinatura.js?v=20261214zc"></script>
+<script src="assinatura.js?v=20261214zd"></script>
 </body></html>
