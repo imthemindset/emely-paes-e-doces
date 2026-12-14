@@ -141,6 +141,33 @@
     $('#voltar').textContent = n === 1 ? 'Voltar aos planos' : 'Voltar';
     erro('');
     resumo();
+    guardar();
+  }
+
+  /* ---------- manter tudo ao recarregar a página (só nesta aba) ---------- */
+  const CHAVE = 'emely-assinatura-estado';
+  const CAMPOS = ['nome', 'email', 'celular', 'doc', 'docResp', 'cep', 'bairro', 'bairroOutro', 'rua', 'numero', 'compl', 't-nome', 't-doc', 't-data', 't-sai'];
+  function guardar() {
+    const f = {}; CAMPOS.forEach(id => { f[id] = $('#' + id).value; });
+    const radios = {}; $$('input[type=radio]:checked').forEach(r => { radios[r.name] = r.value; });
+    const fim = { cod: $('#fim-cod').textContent, texto: $('#fim-texto').textContent, pagar: $('#fim-pagar').hidden ? '' : $('#fim-pagar').href, pagarTxt: $('#fim-pagar').textContent };
+    try { sessionStorage.setItem(CHAVE, JSON.stringify({ P, etapa, f, radios, aceite: $('#aceite').checked, fim })); } catch (e) {}
+  }
+  function restaurar() {
+    let e; try { e = JSON.parse(sessionStorage.getItem(CHAVE)); } catch (x) {}
+    if (!e) return;
+    Object.assign(P, e.P || {}); etapa = e.etapa || 1;
+    CAMPOS.forEach(id => { if (e.f && e.f[id] != null) $('#' + id).value = e.f[id]; });
+    Object.entries(e.radios || {}).forEach(([n, v]) => { const r = document.querySelector(`input[name="${n}"][value="${CSS.escape(v)}"]`); if (r) r.checked = true; });
+    $('#aceite').checked = !!e.aceite;
+    $('#box-resp').hidden = so($('#doc').value).length <= 11;
+    $('#box-outro').hidden = $('#bairro').value !== '__outro';
+    cepUltimo = so($('#cep').value);
+    mostrarReceber(); rotulosPao(); marcarPlano();
+    if (e.fim && e.fim.cod) {
+      $('#fim-cod').textContent = e.fim.cod; $('#fim-texto').textContent = e.fim.texto;
+      if (e.fim.pagar) { $('#fim-pagar').href = e.fim.pagar; $('#fim-pagar').textContent = e.fim.pagarTxt; $('#fim-pagar').hidden = false; }
+    }
   }
   function resumo() {
     const pl = plano(), pa = pao(), v = valores();
@@ -290,6 +317,7 @@
       $('#fim-texto').textContent = `Total de ${brl(ped.total)} por mês (${pix ? 'Pix' : 'cartão de crédito'}). Chame a gente no WhatsApp para receber o pagamento do primeiro mês e combinar ${ped.receber === 'retirada' ? 'a primeira retirada. O endereço completo da retirada vai pelo WhatsApp depois do pagamento.' : 'a primeira entrega.'}` +
         (pix && C.pagamento.chavePix ? ` Chave Pix: ${C.pagamento.chavePix}` : '');
     }
+    guardar();
     location.hash = '#concluido';
   }
 
@@ -334,6 +362,8 @@
   /* ---------- eventos ---------- */
   function ligar() {
     addEventListener('hashchange', rota);
+    document.addEventListener('input', () => guardar());
+    document.addEventListener('change', () => setTimeout(guardar, 0));
     $('#lista-planos').addEventListener('click', e => { const b = e.target.closest('[data-assinar]'); if (b) irCheckout(b.dataset.assinar); });
     mascarar($('#doc'), mascDoc); mascarar($('#docResp'), mascCpf); mascarar($('#celular'), mascCel); mascarar($('#cep'), mascCep);
     mascarar($('#t-doc'), mascDoc);
@@ -364,6 +394,6 @@
   }
 
   fetch('config.json?v=' + Date.now()).then(r => r.json()).then(cfg => {
-    C = cfg; montar(); ligar(); rota();
+    C = cfg; montar(); ligar(); restaurar(); rota();
   }).catch(e => { console.error(e); document.body.insertAdjacentHTML('afterbegin', '<p class="prep">Não conseguimos carregar a página. Atualize em instantes.</p>'); });
 })();
