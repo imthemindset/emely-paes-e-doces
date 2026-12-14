@@ -1,0 +1,67 @@
+# Assinatura de pães: página de venda
+
+Endereço: https://imthemindset.github.io/emely-paes-e-doces/assinatura/
+
+- Página de venda com os 2 planos (2 ou 5 pães por semana), como funciona, pães e dúvidas.
+- Checkout em 3 etapas: (1) nome, e-mail, celular, CPF ou CNPJ (com CNPJ abre o CPF do responsável);
+  (2) cidade Sinop fixa, CEP (preenche rua e bairro sozinho pelo ViaCEP), bairro, endereço, 2x ou 5x por semana e o pão;
+  (3) total com a taxa de entrega, cartão de crédito ou Pix, aceite dos termos e Finalizar.
+- Depois de finalizar: código do pedido e botão do WhatsApp com "Olá, conclui minha compra de pão recorrente".
+- Trocar meu pão (`#troca`): o assinante escolhe o novo pão e a data. A página só aceita datas com 10 dias de
+  antecedência e 1 troca por mês por CPF/CNPJ; depois manda a confirmação pelo WhatsApp.
+
+## O que mudar em `config.json`
+
+| Campo | O que é |
+|---|---|
+| `emPreparacao` | `true` mostra a faixa vermelha "página em preparação". Trocar para `false` quando os valores forem reais. |
+| `whatsappSuporte` | Número do suporte com 55 + DDD, só números (ex.: `5566999998888`). **Está de exemplo.** |
+| `planos` | Nome, vezes por semana, preço mensal e dias de entrega. **Preços de exemplo.** |
+| `paes` | Pães que o cliente pode escolher. |
+| `taxaEntrega` | Taxa **por entrega** de cada bairro; `padrao` vale para bairro fora da lista. Entrega do mês = taxa × vezes por semana × `semanasNoMes`. **Valores e lista de exemplo.** |
+| `termos` | Texto dos termos (um parágrafo por linha). **Rascunho.** |
+| `pagamento.modo` | `manual` (pedido registrado, cobrança combinada no WhatsApp) ou `asaas` (cobrança automática). |
+| `pagamento.endpoint` | Endereço do servidor de pagamento (veja abaixo). |
+| `pagamento.chavePix` | Opcional, aparece no fim do pedido em modo manual. |
+| `registrarNoFirebase` | `true` grava pedidos e trocas no Firebase. Só ligar depois de publicar as regras abaixo. |
+
+## Guardar pedidos e trocas no Firebase
+
+Os pedidos ficam em `emely/assinaturas/pedidos/<código>` e as trocas em `emely/assinaturas/trocas/<cpf>-<ano>-<mês>`.
+No console do Firebase (projeto `financial-planner-e90e2`), Firestore Database > Regras, adicione dentro de
+`match /databases/{database}/documents { ... }`, junto do bloco da Emely que já existe:
+
+```
+match /emely/assinaturas/pedidos/{id} {
+  allow create: if id.matches('EM-[A-Z0-9]{4,10}')
+    && request.resource.data.criadoEm == request.time
+    && request.resource.data.status == 'novo'
+    && request.resource.data.size() <= 40;
+}
+match /emely/assinaturas/trocas/{id} {
+  allow create: if request.resource.data.criadoEm == request.time
+    && request.resource.data.doc.matches('[0-9]{11}|[0-9]{14}')
+    && request.resource.data.mes == string(request.time.year()) + '-' + string(request.time.month())
+    && id == request.resource.data.doc + '-' + request.resource.data.mes;
+}
+```
+
+Qualquer pessoa pode **criar** um pedido, mas ninguém de fora consegue ler nem mudar; só o Neto e a Emely leem
+(pelo bloco `/emely/{document=**}` que já existe). Como a troca usa o CPF + mês como nome, uma segunda troca no
+mesmo mês é recusada pelo próprio Firebase. Depois de publicar as regras, troque `registrarNoFirebase` para `true`.
+
+## Ligar o pagamento automático (Asaas)
+
+Cartão recorrente e Pix precisam de uma conta num gateway. O caminho preparado é o **Asaas** (conta PJ/MEI, aceita
+assinatura no cartão e no Pix):
+
+1. Criar a conta no Asaas e, no cadastro, informar o site `imthemindset.github.io` (o Asaas só volta para sites cadastrados).
+2. Em Integrações, gerar a **chave de API** (primeiro dá para testar com uma conta Sandbox).
+3. Criar uma conta grátis na Cloudflare > Workers > Create, colar `servidor/asaas-worker.js` e preencher as variáveis
+   que estão no começo do arquivo (`ASAAS_API_KEY` como segredo).
+4. No `config.json`: `pagamento.modo` = `asaas` e `pagamento.endpoint` = endereço do Worker (ex.: `https://emely-pagamento.SEU-USUARIO.workers.dev`).
+
+Com isso: no cartão, o cliente digita o cartão na página segura do Asaas e os próximos meses são cobrados sozinhos;
+no Pix, o 1º Pix abre na hora e os próximos chegam por e-mail/SMS do Asaas. O servidor recalcula o preço com o
+`config.json` publicado, então o cliente não consegue mudar o valor. A chave do Asaas nunca fica no GitHub.
+Cancelamento: a Emely cancela a assinatura no painel do Asaas quando o cliente pedir no WhatsApp.

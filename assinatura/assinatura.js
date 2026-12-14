@@ -1,0 +1,314 @@
+/* Emely Pães e Doces: página de venda da assinatura de pães.
+   Tudo que muda (preços, pães, bairros e taxas, WhatsApp, termos, pagamento) fica em config.json.
+   Pagamento: modo "manual" (pedido registrado, cobrança combinada pelo WhatsApp) ou
+   modo "asaas" (envia o pedido para o servidor em servidor/asaas-worker.js, que cria a assinatura no Asaas
+   e devolve o link de pagamento do cartão ou Pix). */
+(function () {
+  'use strict';
+  const $ = s => document.querySelector(s);
+  const $$ = s => [...document.querySelectorAll(s)];
+  const brl = v => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  const so = v => String(v || '').replace(/\D/g, '');
+  const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const FIREBASE = {
+    apiKey: 'AIzaSyCdLPPg0DNm99j5sL02QGONqa_LQZ4Ns7M',
+    authDomain: 'financial-planner-e90e2.firebaseapp.com',
+    projectId: 'financial-planner-e90e2',
+    appId: '1:313457678965:web:3d2059b93cc7cabf59f63c'
+  };
+  let C, etapa = 1, enviando = false;
+  const P = { plano: null, pao: null };
+
+  /* ---------- validações e máscaras ---------- */
+  function cpfOk(c) {
+    c = so(c); if (c.length !== 11 || /^(\d)\1+$/.test(c)) return false;
+    for (let t = 9; t < 11; t++) { let s = 0; for (let i = 0; i < t; i++) s += +c[i] * (t + 1 - i); if (((s * 10) % 11) % 10 !== +c[t]) return false; }
+    return true;
+  }
+  function cnpjOk(c) {
+    c = so(c); if (c.length !== 14 || /^(\d)\1+$/.test(c)) return false;
+    const dv = n => { let s = 0, p = n - 7; for (let i = 0; i < n; i++) { s += +c[i] * p--; if (p < 2) p = 9; } const r = s % 11; return r < 2 ? 0 : 11 - r; };
+    return dv(12) === +c[12] && dv(13) === +c[13];
+  }
+  const docOk = d => so(d).length === 14 ? cnpjOk(d) : cpfOk(d);
+  function mascDoc(v) {
+    v = so(v).slice(0, 14);
+    if (v.length <= 11) return v.replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d{1,2})$/, '$1-$2');
+    return v.replace(/^(\d{2})(\d)/, '$1.$2').replace(/^(\d{2})\.(\d{3})(\d)/, '$1.$2.$3').replace(/\.(\d{3})(\d)/, '.$1/$2').replace(/(\d{4})(\d)/, '$1-$2');
+  }
+  const mascCpf = v => mascDoc(so(v).slice(0, 11));
+  const mascCel = v => { v = so(v).slice(0, 11); return v.length > 10 ? v.replace(/(\d{2})(\d{5})(\d{0,4})/, '($1) $2-$3') : v.replace(/(\d{2})(\d{0,4})(\d{0,4})/, (m, a, b, c) => `(${a}${a.length === 2 ? ') ' : ''}${b}${c ? '-' + c : ''}`); };
+  const mascCep = v => so(v).slice(0, 8).replace(/(\d{5})(\d)/, '$1-$2');
+  const emailOk = e => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e.trim());
+  const mascarar = (el, f) => el.addEventListener('input', () => { el.value = f(el.value); el.removeAttribute('aria-invalid'); });
+
+  /* ---------- números ---------- */
+  const plano = () => C.planos.find(p => p.id === P.plano);
+  const pao = id => C.paes.find(p => p.id === (id || P.pao));
+  function bairroEscolhido() { const v = $('#bairro').value; return v === '__outro' ? $('#bairroOutro').value.trim() : v; }
+  function taxaPorEntrega() {
+    const b = bairroEscolhido(), t = C.taxaEntrega.bairros;
+    const k = Object.keys(t).find(n => norm(n) === norm(b));
+    return k ? t[k] : C.taxaEntrega.padrao;
+  }
+  function valores() {
+    const pl = plano(); if (!pl) return null;
+    const entregas = pl.vezes * C.semanasNoMes;
+    const entrega = Math.round(taxaPorEntrega() * entregas * 100) / 100;
+    return { plano: pl.preco, entrega, entregas, total: Math.round((pl.preco + entrega) * 100) / 100 };
+  }
+
+  /* ---------- telas ---------- */
+  function rota() {
+    const h = location.hash;
+    if (h === '#pago' && !$('#fim-cod').textContent) {   // volta do pagamento no cartão (Asaas)
+      $('#fim-cod').parentElement.hidden = true;
+      $('#fim-texto').textContent = 'Pagamento recebido. Agora é só chamar a gente no WhatsApp para combinar a primeira entrega.';
+      $('#fim-cod').textContent = '-';
+    }
+    const v = h === '#pago' ? 'fim' :h === '#checkout' ? 'checkout' : h === '#troca' ? 'troca' : h === '#concluido' && $('#fim-cod').textContent ? 'fim' : 'venda';
+    ['venda', 'checkout', 'troca', 'fim'].forEach(n => { $('#v-' + n).hidden = n !== v; });
+    $('#lk-troca').hidden = v === 'troca';
+    if (v === 'checkout' && !P.plano) { P.plano = C.planos[0].id; }
+    if (v === 'checkout') { mostrarEtapa(etapa); }
+    if (v === 'venda' && h.length > 1) { const alvo = document.getElementById(h.slice(1)); if (alvo) alvo.scrollIntoView(); }
+    else scrollTo(0, 0);
+  }
+  function irCheckout(id) { P.plano = id; etapa = 1; marcarPlano(); location.hash = '#checkout'; }
+
+  function montar() {
+    if (C.emPreparacao) { $('#prep').textContent = C.avisoPreparacao; $('#prep').hidden = false; }
+    $$('[data-antec]').forEach(e => { e.textContent = C.troca.antecedenciaDias; });
+    $('#cidade').value = `${C.cidade} - ${C.uf}`;
+    $('#lista-planos').innerHTML = C.planos.map((p, i) => `
+      <article class="plano${i === C.planos.length - 1 ? ' dest' : ''}">
+        <h3>${esc(p.nome)}</h3>
+        <div class="preco">${brl(p.preco)} <small>/mês + entrega</small></div>
+        <ul><li>Entregas: ${esc(p.dias)}</li><li>Você escolhe o pão</li><li>Troca do pão 1x por mês</li><li>Cancele quando quiser</li></ul>
+        <button class="btn" type="button" data-assinar="${esc(p.id)}">Assinar ${esc(p.nome.toLowerCase())}</button>
+      </article>`).join('');
+    $('#lista-paes').innerHTML = C.paes.map(p => `<div class="plano"><h3>${esc(p.nome)}</h3><p style="color:var(--mute)">${esc(p.desc || '')}</p></div>`).join('');
+    $('#op-planos').innerHTML = C.planos.map(p => `<label class="opc"><input type="radio" name="plano" value="${esc(p.id)}"><span>${p.vezes}x por semana<small>${esc(p.dias)} · ${brl(p.preco)}/mês</small></span></label>`).join('');
+    const opPaes = nome => C.paes.map((p, i) => `<label class="opc"><input type="radio" name="${nome}" value="${esc(p.id)}"${nome === 't-pao' && i === 0 ? ' checked' : ''}><span>${esc(p.nome)}<small>${esc(p.desc || '')}</small></span></label>`).join('');
+    $('#op-paes').innerHTML = opPaes('pao');
+    $('#t-paes').innerHTML = opPaes('t-pao');
+    $('#bairro').innerHTML = '<option value="">Selecione o bairro</option>' +
+      Object.keys(C.taxaEntrega.bairros).sort((a, b) => a.localeCompare(b, 'pt-BR')).map(b => `<option>${esc(b)}</option>`).join('') +
+      '<option value="__outro">Outro bairro</option>';
+    $('#termos').innerHTML = C.termos.map(t => `<p>${esc(t)}</p>`).join('');
+    $('#fim-zap').href = zap(C.mensagemWhatsapp);
+  }
+  const zap = msg => `https://wa.me/${so(C.whatsappSuporte)}?text=${encodeURIComponent(msg)}`;
+  function marcarPlano() { $$('input[name=plano]').forEach(r => { r.checked = r.value === P.plano; }); }
+
+  function mostrarEtapa(n) {
+    etapa = n;
+    $$('[data-etapa]').forEach(d => { d.hidden = +d.dataset.etapa !== n; });
+    $$('.passos li').forEach(li => { const p = +li.dataset.p; li.className = p === n ? 'on' : p < n ? 'ok' : ''; li.toggleAttribute('aria-current', p === n); });
+    $('#avancar').textContent = n === 3 ? 'Finalizar compra' : 'Continuar';
+    $('#voltar').textContent = n === 1 ? 'Voltar aos planos' : 'Voltar';
+    erro('');
+    resumo();
+  }
+  function resumo() {
+    const pl = plano(), pa = pao(), v = valores();
+    let h = '';
+    if (pl) h += linha('Plano', esc(pl.nome)) + linha('Entregas', esc(pl.dias));
+    if (pa) h += linha('Pão', esc(pa.nome));
+    if (etapa < 3) {
+      h += pl ? `<p class="total">${brl(pl.preco)}</p><p style="color:var(--mute);font-size:14px">por mês, sem a entrega</p>` : '';
+    } else if (v) {
+      h += linha('Assinatura', brl(v.plano)) + linha(`Entrega (${v.entregas} no mês)`, brl(v.entrega));
+      h += `<p class="total">${brl(v.total)}</p><p style="color:var(--mute);font-size:14px">por mês · ${esc(bairroEscolhido())}, ${esc(C.cidade)}</p>`;
+    }
+    $('#resumo').innerHTML = h || '<p style="color:var(--mute)">Escolha um plano.</p>';
+  }
+  const linha = (a, b) => `<div class="linha"><span>${a}</span><span>${b}</span></div>`;
+  function erro(t, campo) {
+    $('#erro').textContent = t;
+    if (campo) { campo.setAttribute('aria-invalid', 'true'); campo.focus(); }
+    return !t;
+  }
+
+  /* ---------- validação por etapa ---------- */
+  function validar(n) {
+    if (n === 1) {
+      if ($('#nome').value.trim().split(/\s+/).length < 2) return erro('Escreva o nome completo.', $('#nome'));
+      if (!emailOk($('#email').value)) return erro('Confira o e-mail.', $('#email'));
+      if (so($('#celular').value).length !== 11) return erro('Confira o celular com DDD (11 números).', $('#celular'));
+      const d = so($('#doc').value);
+      if (d.length !== 11 && d.length !== 14) return erro('Digite o CPF (11 números) ou o CNPJ (14 números).', $('#doc'));
+      if (!docOk(d)) return erro(d.length === 14 ? 'Esse CNPJ não é válido.' : 'Esse CPF não é válido.', $('#doc'));
+      if (d.length === 14 && !cpfOk($('#docResp').value)) return erro('Digite um CPF válido do responsável.', $('#docResp'));
+    }
+    if (n === 2) {
+      if (so($('#cep').value).length !== 8) return erro('Digite o CEP com 8 números.', $('#cep'));
+      if (cepFora) return erro(`Esse CEP não é de ${C.cidade}. Por enquanto entregamos só em ${C.cidade}.`, $('#cep'));
+      if (!$('#bairro').value) return erro('Escolha o bairro.', $('#bairro'));
+      if ($('#bairro').value === '__outro' && !$('#bairroOutro').value.trim()) return erro('Escreva o nome do bairro.', $('#bairroOutro'));
+      if (!$('#rua').value.trim()) return erro('Escreva a rua.', $('#rua'));
+      if (!$('#numero').value.trim()) return erro('Escreva o número (ou S/N).', $('#numero'));
+      if (!P.plano) return erro('Escolha 2 ou 5 vezes por semana.');
+      if (!P.pao) return erro('Escolha o pão.');
+    }
+    if (n === 3) {
+      if (!$('#aceite').checked) return erro('Para finalizar, marque que aceita os termos.', $('#aceite'));
+    }
+    return true;
+  }
+
+  /* ---------- CEP (ViaCEP) ---------- */
+  let cepFora = false, cepUltimo = '';
+  async function buscarCep() {
+    const cep = so($('#cep').value);
+    if (cep.length !== 8 || cep === cepUltimo) return;
+    cepUltimo = cep; cepFora = false;
+    try {
+      const ctl = new AbortController(); setTimeout(() => ctl.abort(), 6000);
+      const r = await fetch(`https://viacep.com.br/ws/${cep}/json/`, { signal: ctl.signal });
+      const j = await r.json();
+      if (j.erro) { erro('Não achamos esse CEP. Confira os números ou preencha o endereço.'); return; }
+      if (norm(j.localidade) !== norm(C.cidade)) { cepFora = true; erro(`Esse CEP é de ${j.localidade}. Por enquanto entregamos só em ${C.cidade}.`, $('#cep')); return; }
+      erro('');
+      if (j.logradouro && !$('#rua').value.trim()) $('#rua').value = j.logradouro;
+      if (j.bairro) {
+        const op = [...$('#bairro').options].find(o => norm(o.value) === norm(j.bairro));
+        if (op) { $('#bairro').value = op.value; $('#box-outro').hidden = true; }
+        else { $('#bairro').value = '__outro'; $('#box-outro').hidden = false; $('#bairroOutro').value = j.bairro; }
+      }
+      ($('#rua').value ? $('#numero') : $('#rua')).focus();
+      resumo();
+    } catch (e) { /* sem internet ou ViaCEP fora do ar: a pessoa preenche à mão */ }
+  }
+
+  /* ---------- Firebase (opcional) ---------- */
+  let fbp;
+  function firebase() {
+    if (!fbp) fbp = (async () => {
+      const b = 'https://www.gstatic.com/firebasejs/10.12.0/';
+      const [app, fs] = await Promise.all([import(b + 'firebase-app.js'), import(b + 'firebase-firestore.js')]);
+      return { fs, db: fs.getFirestore(app.initializeApp(FIREBASE, 'emely-assinatura')) };
+    })();
+    return fbp;
+  }
+  async function gravar(colecao, id, dados) {
+    const { fs, db } = await firebase();
+    await fs.setDoc(fs.doc(db, 'emely', 'assinaturas', colecao, id), Object.assign({}, dados, { criadoEm: fs.serverTimestamp() }));
+  }
+
+  /* ---------- finalizar ---------- */
+  function pedido() {
+    const pl = plano(), pa = pao(), v = valores(), d = so($('#doc').value);
+    return {
+      codigo: 'EM-' + Date.now().toString(36).slice(-4).toUpperCase() + Math.random().toString(36).slice(2, 4).toUpperCase(),
+      nome: $('#nome').value.trim(), email: $('#email').value.trim().toLowerCase(), celular: so($('#celular').value),
+      doc: d, tipoDoc: d.length === 14 ? 'cnpj' : 'cpf', cpfResponsavel: d.length === 14 ? so($('#docResp').value) : '',
+      cidade: C.cidade, uf: C.uf, cep: so($('#cep').value), bairro: bairroEscolhido(), rua: $('#rua').value.trim(),
+      numero: $('#numero').value.trim(), complemento: $('#compl').value.trim(),
+      plano: pl.id, vezesPorSemana: pl.vezes, dias: pl.dias, pao: pa.id, paoNome: pa.nome,
+      pagamento: document.querySelector('input[name=pag]:checked').value,
+      valorPlano: v.plano, valorEntrega: v.entrega, total: v.total, aceitouTermos: true, status: 'novo'
+    };
+  }
+  async function finalizar() {
+    if (enviando) return; enviando = true;
+    const btn = $('#avancar'); btn.disabled = true; btn.textContent = 'Finalizando…';
+    const ped = pedido();
+    let pagarUrl = '';
+    try {
+      if (C.pagamento.modo === 'asaas') {
+        if (!C.pagamento.endpoint) throw new Error('O pagamento online ainda não foi ligado.');
+        const r = await fetch(C.pagamento.endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(ped) });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok || !j.url) throw new Error(j.erro || 'Não conseguimos gerar o pagamento agora.');
+        pagarUrl = j.url; ped.assinaturaId = j.id || ''; ped.pagamentoUrl = j.url;
+      }
+      if (C.registrarNoFirebase) {
+        try { await gravar('pedidos', ped.codigo, ped); } catch (e) { console.error('Pedido não gravado no Firebase', e); if (C.pagamento.modo !== 'asaas') throw new Error('Não conseguimos registrar o pedido agora.'); }
+      }
+    } catch (e) {
+      enviando = false; btn.disabled = false; btn.textContent = 'Finalizar compra';
+      erro(`${e.message} Tente de novo em instantes ou chame a gente no WhatsApp.`);
+      return;
+    }
+    $('#fim-cod').textContent = ped.codigo;
+    const pix = ped.pagamento === 'pix';
+    if (pagarUrl) {
+      $('#fim-pagar').href = pagarUrl; $('#fim-pagar').hidden = false;
+      $('#fim-pagar').textContent = pix ? `Pagar ${brl(ped.total)} no Pix` : `Pagar ${brl(ped.total)} no cartão`;
+      $('#fim-texto').textContent = pix ? 'Falta só pagar o Pix do primeiro mês. Nos próximos meses a cobrança chega no seu e-mail e celular.' : 'Falta só colocar os dados do cartão. Nos próximos meses a cobrança é automática no mesmo cartão.';
+    } else {
+      $('#fim-texto').textContent = `Total de ${brl(ped.total)} por mês (${pix ? 'Pix' : 'cartão de crédito'}). Chame a gente no WhatsApp para receber o pagamento do primeiro mês e combinar a primeira entrega.` +
+        (pix && C.pagamento.chavePix ? ` Chave Pix: ${C.pagamento.chavePix}` : '');
+    }
+    location.hash = '#concluido';
+  }
+
+  /* ---------- troca de pão ---------- */
+  const dataISO = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  function minTroca() { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + C.troca.antecedenciaDias); return d; }
+  async function pedirTroca(ev) {
+    ev.preventDefault();
+    const er = t => { $('#t-erro').textContent = t; return false; };
+    er(''); $('#t-ok').hidden = true;
+    const nome = $('#t-nome').value.trim(), d = so($('#t-doc').value), data = $('#t-data').value;
+    const novo = document.querySelector('input[name=t-pao]:checked');
+    if (nome.length < 3) return er('Escreva o nome do assinante.');
+    if (!docOk(d)) return er('Confira o CPF ou CNPJ da assinatura.');
+    if (!data) return er('Escolha a data.');
+    if (data < dataISO(minTroca())) return er(`A troca precisa de ${C.troca.antecedenciaDias} dias de antecedência: a partir de ${minTroca().toLocaleDateString('pt-BR')}.`);
+    if (!novo) return er('Escolha o novo pão.');
+    const agora = new Date(), mes = `${agora.getUTCFullYear()}-${agora.getUTCMonth() + 1}`;
+    const id = `${d}-${mes}`, chaveLocal = 'emely-troca-' + id;
+    if (localStorage.getItem(chaveLocal)) return er('Você já pediu uma troca este mês. A próxima pode ser no mês que vem.');
+    const pa = pao(novo.value), dataBR = data.split('-').reverse().join('/');
+    const btn = $('#t-enviar'); btn.disabled = true;
+    try {
+      if (C.registrarNoFirebase) await gravar('trocas', id, { nome, doc: d, mes, pao: pa.id, paoNome: pa.nome, aPartirDe: data });
+    } catch (e) {
+      btn.disabled = false;
+      const negado = e && e.code === 'permission-denied';
+      $('#t-erro').innerHTML = (negado ? 'Já existe um pedido de troca para essa assinatura neste mês (vale 1 por mês).' : 'Não conseguimos registrar agora.') +
+        ` Se precisar, <a class="lk" target="_blank" rel="noopener" href="${zap(`Olá, sou ${nome} e quero falar sobre a troca do meu pão.`)}">fale no WhatsApp</a>.`;
+      return;
+    }
+    try { localStorage.setItem(chaveLocal, '1'); } catch (e) {}
+    btn.disabled = false;
+    const msg = `Olá, sou ${nome} e pedi a troca do meu pão da assinatura para ${pa.nome} a partir de ${dataBR}.`;
+    $('#t-ok').innerHTML = `${C.registrarNoFirebase ? 'Pedido de troca registrado.' : ''} Para confirmar, envie no WhatsApp: <div class="acoes" style="justify-content:flex-start;margin-top:10px"><a class="btn zap" target="_blank" rel="noopener" href="${zap(msg)}">Confirmar no WhatsApp</a></div>`;
+    $('#t-ok').hidden = false;
+  }
+
+  /* ---------- eventos ---------- */
+  function ligar() {
+    addEventListener('hashchange', rota);
+    $('#lista-planos').addEventListener('click', e => { const b = e.target.closest('[data-assinar]'); if (b) irCheckout(b.dataset.assinar); });
+    mascarar($('#doc'), mascDoc); mascarar($('#docResp'), mascCpf); mascarar($('#celular'), mascCel); mascarar($('#cep'), mascCep);
+    mascarar($('#t-doc'), mascDoc);
+    $('#doc').addEventListener('input', () => { $('#box-resp').hidden = so($('#doc').value).length <= 11; });
+    $('#cep').addEventListener('input', () => { if (so($('#cep').value).length === 8) buscarCep(); else { cepFora = false; cepUltimo = ''; } });
+    $('#bairro').addEventListener('change', () => { $('#box-outro').hidden = $('#bairro').value !== '__outro'; erro(''); resumo(); });
+    $('#bairroOutro').addEventListener('input', resumo);
+    $('#op-planos').addEventListener('change', e => { P.plano = e.target.value; erro(''); resumo(); });
+    $('#op-paes').addEventListener('change', e => { P.pao = e.target.value; erro(''); resumo(); });
+    $$('#form input').forEach(i => i.addEventListener('input', () => i.removeAttribute('aria-invalid')));
+    $('#aceite').addEventListener('change', () => { $('#aceite').removeAttribute('aria-invalid'); erro(''); });
+    $('#form').addEventListener('submit', e => {
+      e.preventDefault();
+      if (!validar(etapa)) return;
+      if (etapa < 3) { mostrarEtapa(etapa + 1); $('#v-checkout').scrollIntoView({ block: 'start' }); const f = $(`[data-etapa="${etapa}"] input:not([disabled])`); if (f && etapa === 2) f.focus(); }
+      else finalizar();
+    });
+    $('#voltar').addEventListener('click', () => { if (etapa > 1) mostrarEtapa(etapa - 1); else location.hash = '#planos'; });
+    const dlg = $('#dlg-termos');
+    [$('#ver-termos'), $('#ver-termos2')].forEach(b => b.addEventListener('click', () => dlg.showModal()));
+    $('#fechar-termos').addEventListener('click', () => dlg.close());
+    $('#t-data').min = dataISO(minTroca());
+    $('#form-troca').addEventListener('submit', pedirTroca);
+  }
+
+  fetch('config.json?v=' + Date.now()).then(r => r.json()).then(cfg => {
+    C = cfg; montar(); ligar(); rota();
+  }).catch(e => { console.error(e); document.body.insertAdjacentHTML('afterbegin', '<p class="prep">Não conseguimos carregar a página. Atualize em instantes.</p>'); });
+})();

@@ -26,6 +26,10 @@ match /emely/{document=**} {
 }
 ```
 
+## Assinatura de pães
+
+Página de venda pública em `assinatura/` (https://imthemindset.github.io/emely-paes-e-doces/assinatura/). Veja `assinatura/LEIAME.md`.
+
 ## Arquivos
 
 - `index.html`: Produção, Receitas, Ingredientes e a cópia de segurança.

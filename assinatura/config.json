@@ -1,0 +1,54 @@
+{
+  "emPreparacao": true,
+  "avisoPreparacao": "Página em preparação: preços, bairros, taxas e termos ainda são de exemplo.",
+  "marca": "Emely Pães e Doces",
+  "cidade": "Sinop",
+  "uf": "MT",
+  "whatsappSuporte": "5566900000000",
+  "mensagemWhatsapp": "Olá, conclui minha compra de pão recorrente",
+  "semanasNoMes": 4,
+  "planos": [
+    { "id": "2x", "vezes": 2, "nome": "2 pães por semana", "preco": 89.90, "dias": "Terça e sexta" },
+    { "id": "5x", "vezes": 5, "nome": "5 pães por semana", "preco": 199.90, "dias": "Segunda a sexta" }
+  ],
+  "paes": [
+    { "id": "pao-caseiro", "nome": "Pão caseiro", "desc": "Massa macia, casca douradinha. O pão de todo dia." },
+    { "id": "pao-caseiro-leite", "nome": "Pão caseiro com leite", "desc": "Feito com leite, mais fofinho e levemente adocicado." }
+  ],
+  "taxaEntrega": {
+    "explicacao": "Valor por entrega. O mês conta 'semanasNoMes' semanas. Bairro que não está na lista usa 'padrao'.",
+    "padrao": 4.00,
+    "bairros": {
+      "Centro": 2.00,
+      "Setor Comercial": 2.00,
+      "Setor Residencial Norte": 2.50,
+      "Setor Residencial Sul": 2.50,
+      "Jardim Botânico": 3.00,
+      "Jardim Imperial": 3.00,
+      "Jardim Maringá": 3.00,
+      "Jardim Paraíso": 3.00,
+      "Jardim das Itaúbas": 3.00,
+      "Jardim Primaveras": 3.50,
+      "Jardim Jacarandás": 3.50,
+      "Jardim Celeste": 3.50,
+      "Residencial Aquarela das Artes": 4.00,
+      "Setor Industrial": 4.00
+    }
+  },
+  "troca": { "antecedenciaDias": 10, "vezesPorMes": 1 },
+  "pagamento": {
+    "modo": "manual",
+    "endpoint": "",
+    "chavePix": ""
+  },
+  "registrarNoFirebase": false,
+  "termos": [
+    "1. Assinatura mensal com renovação automática. A cobrança acontece todo mês na mesma data da primeira compra, no cartão de crédito ou por Pix, conforme a forma escolhida.",
+    "2. Entregas somente em Sinop (MT), no endereço informado, nos dias do plano escolhido. Feriados podem mudar o dia da entrega; avisamos antes pelo WhatsApp.",
+    "3. O valor total inclui a taxa de entrega do seu bairro.",
+    "4. Troca de pão: até 1 vez por mês, pedida com pelo menos 10 dias de antecedência, pela página da assinatura (Trocar meu pão).",
+    "5. Cancele quando quiser pelo WhatsApp de suporte. O cancelamento vale para as próximas cobranças; o mês já pago segue com as entregas até o fim.",
+    "6. Seus dados são usados só para entregas, cobrança e contato sobre a assinatura.",
+    "TEXTO DE EXEMPLO: revisar antes de começar a vender."
+  ]
+}
