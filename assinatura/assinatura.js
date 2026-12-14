@@ -112,7 +112,7 @@
         <h3>${esc(p.nome)}</h3>
         ${C.descontoAssinatura ? `<div class="de">a partir de <s>${brl(aPartirDe(p))}</s></div>` : ''}
         <div class="preco"><small>${C.descontoAssinatura ? 'por' : 'a partir de'}</small> ${brl(aPartirDe(p) * (1 - (C.descontoAssinatura || 0) / 100))} <small>/mês + entrega</small></div>
-        <ul>${C.descontoAssinatura ? `<li><b style="color:var(--goi)">${C.descontoAssinatura}% de desconto</b> por ser assinatura</li>` : ''}<li>Você escolhe os dias de entrega</li><li>Um tipo de pão ou dois diferentes</li><li>Troca do pão 1x por mês</li><li>Cancele quando quiser</li></ul>
+        <ul>${C.descontoAssinatura ? `<li><b style="color:var(--goi)">${C.descontoAssinatura}% de desconto</b> na assinatura</li>` : ''}<li>Você escolhe os dias de entrega</li><li>Um tipo de pão ou dois diferentes</li><li>Troca do pão 1x por mês</li><li>Cancele quando quiser</li></ul>
         <button class="btn" type="button" data-assinar="${esc(p.id)}">Assinar ${esc(p.nome.toLowerCase())}</button>
       </article>`).join('');
     $('#lista-paes').innerHTML = C.paes.map(p => `<div class="plano"><h3>${esc(p.nome)}</h3><p style="color:var(--mute)">${esc(p.desc || '')}</p></div>`).join('');
