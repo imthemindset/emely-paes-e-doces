@@ -19,6 +19,7 @@ Endereço: https://imthemindset.github.io/emely-paes-e-doces/assinatura/
 | `whatsappSuporte` | Número do suporte com 55 + DDD, só números (ex.: `5566999998888`). **Está de exemplo.** |
 | `planos` | Nome, vezes por semana, preço mensal e dias de entrega. **Preços de exemplo.** |
 | `paes` | Pães que o cliente pode escolher. |
+| `paes[].foto` | Foto do pão, que aparece quando o cliente seleciona aquele pão. Coloque a foto na pasta `assinatura/fotos/` (ex.: `fotos/pao-caseiro.jpg`, de preferência deitada e com até 300 KB) e escreva o caminho aqui. Vazio mostra "Foto em breve". |
 | `taxaEntrega` | Taxa **por entrega** de cada bairro; `padrao` vale para bairro fora da lista. Entrega do mês = taxa × vezes por semana × `semanasNoMes`. **Valores e lista de exemplo.** |
 | `termos` | Texto dos termos (um parágrafo por linha). **Rascunho.** |
 | `pagamento.modo` | `manual` (pedido registrado, cobrança combinada no WhatsApp) ou `asaas` (cobrança automática). |

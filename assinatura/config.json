@@ -13,8 +13,8 @@
     { "id": "5x", "vezes": 5, "nome": "5 pães por semana", "preco": 199.90, "dias": "Segunda a sexta" }
   ],
   "paes": [
-    { "id": "pao-caseiro", "nome": "Pão caseiro", "desc": "Massa macia, casca douradinha. O pão de todo dia." },
-    { "id": "pao-caseiro-leite", "nome": "Pão caseiro com leite", "desc": "Feito com leite, mais fofinho e levemente adocicado." }
+    { "id": "pao-caseiro", "nome": "Pão caseiro", "desc": "Massa macia, casca douradinha. O pão de todo dia.", "foto": "" },
+    { "id": "pao-caseiro-leite", "nome": "Pão caseiro com leite", "desc": "Feito com leite, mais fofinho e levemente adocicado.", "foto": "" }
   ],
   "taxaEntrega": {
     "explicacao": "Valor por entrega. O mês conta 'semanasNoMes' semanas. Bairro que não está na lista usa 'padrao'.",

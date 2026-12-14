@@ -101,7 +101,7 @@
       </article>`).join('');
     $('#lista-paes').innerHTML = C.paes.map(p => `<div class="plano"><h3>${esc(p.nome)}</h3><p style="color:var(--mute)">${esc(p.desc || '')}</p></div>`).join('');
     $('#op-planos').innerHTML = C.planos.map(p => `<label class="opc"><input type="radio" name="plano" value="${esc(p.id)}"><span>${p.vezes}x por semana<small>${esc(p.dias)} · ${brl(p.preco)}/mês</small></span></label>`).join('');
-    const opPaes = nome => C.paes.map((p, i) => `<label class="opc"><input type="radio" name="${nome}" value="${esc(p.id)}"${nome === 't-pao' && i === 0 ? ' checked' : ''}><span>${esc(p.nome)}<small>${esc(p.desc || '')}</small></span></label>`).join('');
+    const opPaes = nome => C.paes.map((p, i) => `<label class="opc"><input type="radio" name="${nome}" value="${esc(p.id)}"${nome === 't-pao' && i === 0 ? ' checked' : ''}><span>${esc(p.nome)}<small>${esc(p.desc || '')}</small>${foto(p)}</span></label>`).join('');
     $('#op-paes').innerHTML = opPaes('pao');
     $('#op-paes2').innerHTML = opPaes('pao2');
     $('#t-sai').innerHTML = '<option value="">Selecione</option>' + C.paes.map(p => `<option value="${esc(p.id)}">${esc(p.nome)}</option>`).join('');
@@ -112,6 +112,8 @@
     $('#termos').innerHTML = C.termos.map(t => `<p>${esc(t)}</p>`).join('');
     $('#fim-zap').href = zap(C.mensagemWhatsapp);
   }
+  // foto do pão: aparece só quando o pão está selecionado; sem foto no config, mostra "foto em breve"
+  const foto = p => p.foto ? `<img class="foto" src="${esc(p.foto)}" alt="${esc(p.nome)}" loading="lazy">` : '<i class="foto vazia">Foto em breve</i>';
   const zap = msg => `https://wa.me/${so(C.whatsappSuporte)}?text=${encodeURIComponent(msg)}`;
   function marcarPlano() { $$('input[name=plano]').forEach(r => { r.checked = r.value === P.plano; }); }
 

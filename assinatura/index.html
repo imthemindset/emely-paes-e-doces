@@ -73,6 +73,9 @@ input[aria-invalid=true]{border-color:var(--goi)}
 .opc span{display:grid;gap:2px;border:1px solid var(--line);border-radius:12px;padding:14px;cursor:pointer;min-height:56px;color:var(--ink);font-weight:600;font-size:16px}
 .opc span small{color:var(--mute);font-weight:400;font-size:14px}
 .opc input:checked+span{border:2px solid var(--car);background:var(--card);padding:13px}
+.opc .foto{display:none;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;margin-top:10px}
+.opc .foto.vazia{place-items:center;background:radial-gradient(circle at 35% 30%,#f2c68a,#c98a3e 60%,#8a5220);color:#fff;font:600 14px Figtree,sans-serif;font-style:normal}
+.opc input:checked+span .foto{display:block}.opc input:checked+span .foto.vazia{display:grid}
 .opc input:focus-visible+span{outline:3px solid var(--car);outline-offset:1px}
 fieldset{border:0;padding:0;margin:0;display:grid;gap:8px}
 legend{font-size:14px;color:var(--mute);font-weight:600;margin-bottom:6px;padding:0}
@@ -233,5 +236,5 @@ dialog p{margin:0 0 10px;color:var(--ink)}
 
 <dialog id="dlg-termos"><h3 style="margin-bottom:12px">Termos da assinatura</h3><div id="termos"></div><div class="acoes" style="justify-content:flex-end"><button class="btn" type="button" id="fechar-termos">Fechar</button></div></dialog>
 
-<script src="assinatura.js?v=20261214d"></script>
+<script src="assinatura.js?v=20261214e"></script>
 </body></html>
