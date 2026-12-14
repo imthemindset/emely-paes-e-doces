@@ -100,7 +100,7 @@
         <button class="btn" type="button" data-assinar="${esc(p.id)}">Assinar ${esc(p.nome.toLowerCase())}</button>
       </article>`).join('');
     $('#lista-paes').innerHTML = C.paes.map(p => `<div class="plano"><h3>${esc(p.nome)}</h3><p style="color:var(--mute)">${esc(p.desc || '')}</p></div>`).join('');
-    $('#op-planos').innerHTML = C.planos.map(p => `<label class="opc"><input type="radio" name="plano" value="${esc(p.id)}"><span>${p.vezes}x por semana<small>${esc(p.dias)} · ${brl(p.preco)}/mês</small></span></label>`).join('');
+    $('#op-planos').innerHTML = C.planos.map(p => `<label class="opc"><input type="radio" name="plano" value="${esc(p.id)}"><span>${p.vezes}x por semana<small>${esc(p.dias)}</small></span></label>`).join('');
     const opPaes = nome => C.paes.map((p, i) => `<label class="opc"><input type="radio" name="${nome}" value="${esc(p.id)}"${nome === 't-pao' && i === 0 ? ' checked' : ''}><span>${esc(p.nome)}<small>${esc(p.desc || '')}</small>${foto(p)}</span></label>`).join('');
     $('#op-paes').innerHTML = opPaes('pao');
     $('#op-paes2').innerHTML = opPaes('pao2');
@@ -136,7 +136,7 @@
       else h += linha('Pão', esc(pa.nome));
     }
     if (etapa < 3) {
-      h += pl ? `<p class="total">${brl(pl.preco)}</p><p style="color:var(--mute);font-size:14px">por mês, sem a entrega</p>` : '';
+      h += pl ? '<p style="color:var(--mute);font-size:14px;margin-top:12px">O valor aparece na etapa de pagamento.</p>' : '';
     } else if (v) {
       h += linha('Assinatura', brl(v.plano)) + linha(`Entrega (${v.entregas} no mês)`, brl(v.entrega));
       h += `<p class="total">${brl(v.total)}</p><p style="color:var(--mute);font-size:14px">por mês · ${esc(bairroEscolhido())}, ${esc(C.cidade)}</p>`;
