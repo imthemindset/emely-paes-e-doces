@@ -150,7 +150,7 @@
 
   /* ---------- manter tudo ao recarregar a página (só nesta aba) ---------- */
   const CHAVE = 'emely-assinatura-estado';
-  const CAMPOS = ['nome', 'email', 'celular', 'doc', 'docResp', 'cep', 'bairro', 'bairroOutro', 'rua', 'numero', 'compl', 't-nome', 't-doc', 't-data', 't-sai'];
+  const CAMPOS = ['nome', 'email', 'celular', 'doc', 'docResp', 'cep', 'bairro', 'bairroOutro', 'rua', 'numero', 'compl', 't-doc', 't-email', 't-data'];
   function guardar() {
     const f = {}; CAMPOS.forEach(id => { f[id] = $('#' + id).value; });
     const radios = {}; $$('input[type=radio]:checked').forEach(r => { radios[r.name] = r.value; });
@@ -168,6 +168,7 @@
     $('#box-outro').hidden = $('#bairro').value !== '__outro';
     cepUltimo = so($('#cep').value);
     mostrarReceber(); rotulosPao(); marcarPlano();
+    buscarAssinatura();
     if (e.fim && e.fim.cod) {
       $('#fim-cod').textContent = e.fim.cod; $('#fim-texto').textContent = e.fim.texto;
       if (e.fim.pagar) { $('#fim-pagar').href = e.fim.pagar; $('#fim-pagar').textContent = e.fim.pagarTxt; $('#fim-pagar').hidden = false; }
@@ -267,6 +268,11 @@
     })();
     return fbp;
   }
+  // chave da assinatura: CPF/CNPJ + e-mail embaralhados (SHA-256). Sem os dois juntos não dá para achar ninguém.
+  async function chaveAssinante(doc, email) {
+    const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(so(doc) + '|' + String(email).trim().toLowerCase()));
+    return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+  }
   async function gravar(colecao, id, dados) {
     const { fs, db } = await firebase();
     await fs.setDoc(fs.doc(db, 'emely', 'assinaturas', colecao, id), Object.assign({}, dados, { criadoEm: fs.serverTimestamp() }));
@@ -303,7 +309,11 @@
         pagarUrl = j.url; ped.assinaturaId = j.id || ''; ped.pagamentoUrl = j.url;
       }
       if (C.registrarNoFirebase) {
-        try { await gravar('pedidos', ped.codigo, ped); } catch (e) { console.error('Pedido não gravado no Firebase', e); if (C.pagamento.modo !== 'asaas') throw new Error('Não conseguimos registrar o pedido agora.'); }
+        try {
+          await gravar('pedidos', ped.codigo, ped);
+          const paes = [ped.pao].concat(ped.pao2 ? [ped.pao2] : []);
+          gravar('assinantes', await chaveAssinante(ped.doc, ped.email), { nome: ped.nome, paes }).catch(() => {});   // já existe = cliente que voltou
+        } catch (e) { console.error('Pedido não gravado no Firebase', e); if (C.pagamento.modo !== 'asaas') throw new Error('Não conseguimos registrar o pedido agora.'); }
       }
     } catch (e) {
       enviando = false; btn.disabled = false; btn.textContent = 'Finalizar compra';
@@ -354,14 +364,46 @@
   /* ---------- troca de pão ---------- */
   const dataISO = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   function minTroca() { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + C.troca.antecedenciaDias); return d; }
+  let achado = false, buscaUlt = '';
+  async function buscarAssinatura() {
+    const d = so($('#t-doc').value), email = $('#t-email').value.trim(), msg = $('#t-busca');
+    const chave = d + '|' + email.toLowerCase();
+    if (chave === buscaUlt) return;
+    achado = false; $('#t-resto').disabled = true; $('#t-nome').value = '';
+    if (!docOk(d) || !emailOk(email)) { buscaUlt = ''; msg.style.color = 'var(--mute)'; msg.textContent = 'Digite o CPF ou CNPJ e o e-mail usados na compra para encontrarmos a sua assinatura.'; return; }
+    buscaUlt = chave;
+    if (!C.registrarNoFirebase) {   // enquanto o Firebase não está ligado, não há onde procurar: libera para testes
+      achado = true; $('#t-resto').disabled = false; $('#t-nome').readOnly = false;
+      msg.style.color = 'var(--mute)'; msg.textContent = 'Modo de teste: a busca da assinatura liga junto com o registro no Firebase.'; return;
+    }
+    msg.style.color = 'var(--mute)'; msg.textContent = 'Procurando sua assinatura…';
+    try {
+      const { fs, db } = await firebase();
+      const r = await fs.getDoc(fs.doc(db, 'emely', 'assinaturas', 'assinantes', await chaveAssinante(d, email)));
+      if (chave !== buscaUlt) return;
+      if (!r.exists()) { msg.style.color = 'var(--goi)'; msg.textContent = 'Não encontramos assinatura com esse CPF/CNPJ e e-mail. Confira os dados ou chame a gente no WhatsApp.'; return; }
+      const a = r.data();
+      achado = true; $('#t-nome').value = a.nome || ''; $('#t-resto').disabled = false;
+      const meus = (a.paes || []).filter(id => C.paes.some(p => p.id === id));
+      if (meus.length) $('#t-sai').innerHTML = meus.map(id => `<option value="${esc(id)}">${esc(pao(id).nome)}</option>`).join('');
+      travarNovo();
+      msg.style.color = 'var(--ok)';
+      msg.textContent = `Assinatura encontrada. Olá, ${(a.nome || '').split(' ')[0]}!` + (meus.length ? ` Seus pães hoje: ${meus.map(id => pao(id).nome).join(' e ')}. Escolha abaixo qual quer trocar.` : '');
+    } catch (e) { console.error(e); buscaUlt = ''; msg.style.color = 'var(--goi)'; msg.textContent = 'Não conseguimos procurar agora. Tente de novo em instantes.'; }
+  }
+  function travarNovo() {   // o pão que sai não aparece como opção de novo pão
+    const sai = $('#t-sai').value;
+    $$('input[name=t-pao]').forEach(r => { r.disabled = r.value === sai; if (r.disabled) r.checked = false; });
+    if (!document.querySelector('input[name=t-pao]:checked')) { const r = document.querySelector('input[name=t-pao]:not(:disabled)'); if (r) r.checked = true; }
+  }
   async function pedirTroca(ev) {
     ev.preventDefault();
     const er = t => { $('#t-erro').textContent = t; return false; };
-    er(''); $('#t-ok').hidden = true;
+    er('');
     const nome = $('#t-nome').value.trim(), d = so($('#t-doc').value), data = $('#t-data').value;
     const novo = document.querySelector('input[name=t-pao]:checked');
-    if (nome.length < 3) return er('Escreva o nome do assinante.');
     if (!docOk(d)) return er('Confira o CPF ou CNPJ da assinatura.');
+    if (!achado) return er('Primeiro encontre a sua assinatura com o CPF ou CNPJ e o e-mail.');
     if (!data) return er('Escolha a data.');
     if (data < dataISO(minTroca())) return er(`A troca precisa de ${C.troca.antecedenciaDias} dias de antecedência: a partir de ${minTroca().toLocaleDateString('pt-BR')}.`);
     if (!novo) return er('Escolha o novo pão.');
@@ -385,8 +427,9 @@
     try { localStorage.setItem(chaveLocal, '1'); } catch (e) {}
     btn.disabled = false;
     const msg = `Olá, sou ${nome} e pedi a troca do meu pão da assinatura: sai ${paSai.nome}, entra ${pa.nome}, a partir de ${dataBR}.`;
-    $('#t-ok').innerHTML = `${C.registrarNoFirebase ? 'Pedido de troca registrado.' : ''} Para confirmar, envie no WhatsApp: <div class="acoes" style="justify-content:flex-start;margin-top:10px"><a class="btn zap" target="_blank" rel="noopener" href="${zap(msg)}">Confirmar no WhatsApp</a></div>`;
-    $('#t-ok').hidden = false;
+    $('#t-fim-texto').textContent = `Sai ${paSai.nome}, entra ${pa.nome}, a partir de ${dataBR}. Para confirmar, envie a mensagem no WhatsApp.`;
+    $('#t-zap').href = zap(msg);
+    $('#form-troca').hidden = true; $('#t-fim').hidden = false; scrollTo(0, 0);
   }
 
   /* ---------- eventos ---------- */
@@ -422,6 +465,8 @@
     $('#fechar-termos').addEventListener('click', () => dlg.close());
     $('#t-data').min = dataISO(minTroca());
     $('#form-troca').addEventListener('submit', pedirTroca);
+    $('#t-sai').addEventListener('change', travarNovo);
+    ['#t-doc', '#t-email'].forEach(s => { $(s).addEventListener('change', buscarAssinatura); $(s).addEventListener('blur', buscarAssinatura); });
   }
 
   fetch('config.json?v=' + Date.now()).then(r => r.json()).then(cfg => {

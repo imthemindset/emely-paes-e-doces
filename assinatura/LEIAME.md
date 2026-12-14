@@ -7,7 +7,7 @@ Endereço: https://imthemindset.github.io/emely-paes-e-doces/assinatura/
   (2) cidade Sinop fixa, CEP (preenche rua e bairro sozinho pelo ViaCEP), bairro, endereço, 2x ou 5x por semana e o pão;
   (3) total com a taxa de entrega, cartão de crédito (Pix tirado a pedido do Neto), aceite dos termos e Finalizar.
 - Depois de finalizar: código do pedido e botão do WhatsApp com "Olá, conclui minha compra de pão recorrente".
-- Trocar meu pão (`#troca`): o assinante escolhe o novo pão e a data. A página só aceita datas com 10 dias de
+- Trocar meu pão (`#troca`): o assinante digita o CPF/CNPJ e o e-mail da compra; a página procura a assinatura (pelo código embaralhado dos dois juntos, em `emely/assinaturas/assinantes`), mostra o nome e só então libera a troca. Ninguém consegue achar um cliente só pelo CPF. Depois escolhe o novo pão e a data. A página só aceita datas com 10 dias de
   antecedência e 1 troca por mês por CPF/CNPJ; depois manda a confirmação pelo WhatsApp.
 
 ## O que mudar em `config.json`
@@ -42,6 +42,12 @@ match /emely/assinaturas/pedidos/{id} {
     && request.resource.data.criadoEm == request.time
     && request.resource.data.status == 'novo'
     && request.resource.data.size() <= 40;
+}
+match /emely/assinaturas/assinantes/{id} {
+  allow get: if id.matches('[a-f0-9]{64}');
+  allow create: if id.matches('[a-f0-9]{64}')
+    && request.resource.data.keys().hasOnly(['nome', 'paes', 'criadoEm'])
+    && request.resource.data.criadoEm == request.time;
 }
 match /emely/assinaturas/dias/{id} {
   allow create: if request.resource.data.criadoEm == request.time
