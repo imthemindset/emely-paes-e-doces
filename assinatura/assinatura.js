@@ -152,7 +152,7 @@
     $('#bairro').innerHTML = '<option value="">Selecione o bairro</option>' +
       Object.keys(C.taxaEntrega.bairros).sort((a, b) => a.localeCompare(b, 'pt-BR')).map(b => `<option>${esc(b)}</option>`).join('') +
       '<option value="__outro">Outro bairro</option>';
-    $('#termos').innerHTML = C.termos.map(t => `<p>${esc(t)}</p>`).join('');
+    $('#termos').innerHTML = C.termos.map(t => t.startsWith('## ') ? `<h4>${esc(t.slice(3))}</h4>` : `<p>${esc(t)}</p>`).join('');
     $('#fim-zap').href = zap(C.mensagemWhatsapp);
     $('#op-dias').innerHTML = C.diasDisponiveis.map(d => `<label class="opc"><input type="checkbox" name="dia" value="${esc(d)}"><span>${esc(d)}</span></label>`).join('');
   }

@@ -126,7 +126,7 @@ async function webhook(req, env) {
         body: JSON.stringify({
           from: env.EMAIL_FROM, to: [cli.email], subject: 'Sua assinatura de pães Dourá: termos',
           html: `<p>Olá, ${esc(nome)}! Parabéns pela escolha e bem-vindo(a) à assinatura de pães Dourá.</p><p>Seguem os termos da sua assinatura:</p>` +
-            C.termos.map(t => `<p>${esc(t)}</p>`).join('') + '<p>Qualquer dúvida, é só chamar no WhatsApp.</p>'
+            C.termos.map(t => t.startsWith('## ') ? `<h4>${esc(t.slice(3))}</h4>` : `<p>${esc(t)}</p>`).join('') + '<p>Qualquer dúvida, é só chamar no WhatsApp.</p>'
         })
       }));
     }
