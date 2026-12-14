@@ -15,6 +15,7 @@ Endereço: https://imthemindset.github.io/emely-paes-e-doces/assinatura/
 | Campo | O que é |
 |---|---|
 | `emPreparacao` | `true` mostra a faixa vermelha "página em preparação". Trocar para `false` quando os valores forem reais. |
+| `testeSemValidacao` | `true` deixa avançar no checkout sem preencher ou conferir os dados (só para testes). **Trocar para `false` antes de vender.** |
 | `whatsappSuporte` | Número do suporte com 55 + DDD, só números (ex.: `5566999998888`). **Está de exemplo.** |
 | `planos` | Nome, vezes por semana, preço mensal e dias de entrega. **Preços de exemplo.** |
 | `paes` | Pães que o cliente pode escolher. |

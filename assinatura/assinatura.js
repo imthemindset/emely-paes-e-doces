@@ -78,6 +78,7 @@
   function irCheckout(id) { P.plano = id; etapa = 1; marcarPlano(); location.hash = '#checkout'; }
 
   function montar() {
+    if (C.testeSemValidacao) C.avisoPreparacao += ' Modo de teste: o checkout avança sem conferir os dados.';
     if (C.emPreparacao) { $('#prep').textContent = C.avisoPreparacao; $('#prep').hidden = false; }
     $$('[data-antec]').forEach(e => { e.textContent = C.troca.antecedenciaDias; });
     $('#cidade').value = `${C.cidade} - ${C.uf}`;
@@ -133,6 +134,11 @@
 
   /* ---------- validação por etapa ---------- */
   function validar(n) {
+    if (C.testeSemValidacao) {   // modo de teste: avança sem conferir os dados
+      if (!P.plano) P.plano = C.planos[0].id;
+      if (!P.pao) P.pao = C.paes[0].id;
+      return erro('');
+    }
     if (n === 1) {
       if ($('#nome').value.trim().split(/\s+/).length < 2) return erro('Escreva o nome completo.', $('#nome'));
       if (!emailOk($('#email').value)) return erro('Confira o e-mail.', $('#email'));

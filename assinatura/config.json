@@ -1,5 +1,6 @@
 {
   "emPreparacao": true,
+  "testeSemValidacao": true,
   "avisoPreparacao": "Página em preparação: preços, bairros, taxas e termos ainda são de exemplo.",
   "marca": "Emely Pães e Doces",
   "cidade": "Sinop",
