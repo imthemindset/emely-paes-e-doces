@@ -63,7 +63,7 @@
     const r2 = x => Math.round(x * 100) / 100;
     const cheioPaes = r2(semana * C.semanasNoMes);                       // pães do mês pelo preço normal
     const cheio = r2(cheioPaes + entrega);
-    const total = r2(cheio * (1 - (C.descontoAssinatura || 0) / 100));   // desconto da assinatura sobre o total
+    const total = r2(cheio * (1 - desc(pl) / 100));   // desconto da assinatura (de cada plano) sobre o total
     return { cheioPaes, plano: cheioPaes, entrega, entregas, cheio, total };
   }
 
@@ -111,9 +111,9 @@
     $('#lista-planos').innerHTML = C.planos.map((p, i) => `
       <article class="plano${i === C.planos.length - 1 ? ' dest' : ''}">
         <h3>${esc(p.nome)}</h3>
-        ${C.descontoAssinatura ? `<div class="de">a partir de <s>${brl(aPartirDe(p))}</s></div>` : ''}
-        <div class="preco"><small>${C.descontoAssinatura ? 'por' : 'a partir de'}</small> ${brl(aPartirDe(p) * (1 - (C.descontoAssinatura || 0) / 100))} <small>/mês + entrega</small></div>
-        <ul>${C.descontoAssinatura ? `<li><b style="color:var(--goi)">${C.descontoAssinatura}% de desconto</b> na assinatura</li>` : ''}<li>Você escolhe os dias de entrega</li><li>Um tipo de pão ou dois diferentes</li><li>Troca do pão 1x por mês</li><li>Cancele quando quiser</li></ul>
+        ${desc(p) ? `<div class="de">a partir de <s>${brl(aPartirDe(p))}</s></div>` : ''}
+        <div class="preco"><small>${desc(p) ? 'por' : 'a partir de'}</small> ${brl(aPartirDe(p) * (1 - desc(p) / 100))} <small>/mês + entrega</small></div>
+        <ul>${desc(p) ? `<li><b style="color:var(--goi)">${desc(p)}% de desconto</b> na assinatura</li>` : ''}<li>Você escolhe os dias de entrega</li><li>Um tipo de pão ou dois diferentes</li><li>Troca do pão 1x por mês</li><li>Cancele quando quiser</li></ul>
         <button class="btn" type="button" data-assinar="${esc(p.id)}">Assinar ${esc(p.nome.toLowerCase())}</button>
       </article>`).join('');
     $('#lista-paes').innerHTML = C.paes.map(p => `<div class="plano"><h3>${esc(p.nome)}</h3><p style="color:var(--mute)">${esc(p.desc || '')}</p></div>`).join('');
@@ -132,6 +132,7 @@
   }
   // foto do pão: aparece só quando o pão está selecionado; sem foto no config, mostra "foto em breve"
   const foto = p => p.foto ? `<img class="foto" src="${esc(p.foto)}" alt="${esc(p.nome)}" loading="lazy">` : '<i class="foto vazia">Foto em breve</i>';
+  const desc = pl => (pl && pl.desconto != null ? pl.desconto : C.descontoAssinatura) || 0;   // % de desconto do plano
   const aPartirDe = pl => Math.min(...C.paes.map(x => x.preco)) * pl.vezes * C.semanasNoMes;
   const zap = msg => `https://wa.me/${so(C.whatsappSuporte)}?text=${encodeURIComponent(msg)}`;
   function marcarPlano() { $$('input[name=plano]').forEach(r => { r.checked = r.value === P.plano; }); }
@@ -285,7 +286,7 @@
       tiposDePao: P.tipos, pao2: P.tipos === 2 ? P.pao2 : '', paoNome2: P.tipos === 2 ? pao(P.pao2).nome : '',
       paesPorSemana: P.tipos === 2 ? `${qtdPaes()[0]}x ${pa.nome} + ${qtdPaes()[1]}x ${pao(P.pao2).nome}` : `${pl.vezes}x ${pa.nome}`,
       pagamento: document.querySelector('input[name=pag]:checked').value,
-      valorCheio: v.cheio, descontoAssinatura: C.descontoAssinatura || 0, valorPlano: v.plano, valorEntrega: v.entrega, total: v.total, aceitouTermos: true, status: 'novo'
+      valorCheio: v.cheio, descontoAssinatura: desc(pl), valorPlano: v.plano, valorEntrega: v.entrega, total: v.total, aceitouTermos: true, status: 'novo'
     };
   }
   async function finalizar() {

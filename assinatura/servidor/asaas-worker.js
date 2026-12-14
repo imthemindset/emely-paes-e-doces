@@ -46,7 +46,7 @@ export default {
       const n = plano.vezes, q = pao2 ? [Math.ceil(n / 2), Math.floor(n / 2)] : [n, 0];
       const cheioPaes = Math.round((q[0] * pao.preco + q[1] * (pao2 || pao).preco) * C.semanasNoMes * 100) / 100;
 
-      const total = Math.round((cheioPaes + entrega) * (1 - (C.descontoAssinatura || 0) / 100) * 100) / 100;
+      const total = Math.round((cheioPaes + entrega) * (1 - ((plano.desconto != null ? plano.desconto : C.descontoAssinatura) || 0) / 100) * 100) / 100;
 
       const asaas = async (metodo, caminho, corpo) => {
         const r = await fetch(env.ASAAS_BASE + caminho, {

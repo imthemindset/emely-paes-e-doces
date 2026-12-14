@@ -21,12 +21,14 @@
     {
       "id": "2x",
       "vezes": 2,
-      "nome": "2 pães por semana"
+      "nome": "2 pães por semana",
+      "desconto": 10
     },
     {
       "id": "5x",
       "vezes": 5,
-      "nome": "5 pães por semana"
+      "nome": "5 pães por semana",
+      "desconto": 12
     }
   ],
   "paes": [
