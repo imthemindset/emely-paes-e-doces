@@ -17,10 +17,11 @@ Endereço: https://imthemindset.github.io/emely-paes-e-doces/assinatura/
 | `emPreparacao` | `true` mostra a faixa vermelha "página em preparação". Trocar para `false` quando os valores forem reais. |
 | `testeSemValidacao` | `true` deixa avançar no checkout sem preencher ou conferir os dados (só para testes). **Trocar para `false` antes de vender.** |
 | `whatsappSuporte` | Número do suporte com 55 + DDD, só números (ex.: `5566999998888`). **Está de exemplo.** |
-| `planos` | Nome, vezes por semana, preço mensal e dias de entrega. **Preços de exemplo.** |
+| `planos` | Nome, vezes por semana e dias de entrega. O preço do mês sai dos pães: preço de cada pão × pães na semana × `semanasNoMes`. |
+| `paes[].preco` | Preço de venda de cada pão, o mesmo da Precificação do app da Emely. |
 | `paes` | Pães que o cliente pode escolher. |
 | `paes[].foto` | Foto do pão, que aparece quando o cliente seleciona aquele pão. Coloque a foto na pasta `assinatura/fotos/` (ex.: `fotos/pao-caseiro.jpg`, de preferência deitada e com até 300 KB) e escreva o caminho aqui. Vazio mostra "Foto em breve". |
-| `taxaEntrega` | Taxa **por entrega** de cada bairro; `padrao` vale para bairro fora da lista. Entrega do mês = taxa × vezes por semana × `semanasNoMes`. **Valores e lista de exemplo.** |
+| `taxaEntrega` | Taxa **por entrega** de cada bairro; `padrao` vale para bairro fora da lista. Entrega do mês = taxa × vezes por semana × `semanasNoMes`. Hoje: Jardim Maringá e 3 bairros vizinhos a R$ 5, o resto a R$ 9. |
 | `termos` | Texto dos termos (um parágrafo por linha). **Rascunho.** |
 | `pagamento.modo` | `manual` (pedido registrado, cobrança combinada no WhatsApp) ou `asaas` (cobrança automática). |
 | `pagamento.endpoint` | Endereço do servidor de pagamento (veja abaixo). |

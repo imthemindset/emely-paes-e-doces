@@ -56,7 +56,10 @@
     const pl = plano(); if (!pl) return null;
     const entregas = pl.vezes * C.semanasNoMes;
     const entrega = Math.round(taxaPorEntrega() * entregas * 100) / 100;
-    return { plano: pl.preco, entrega, entregas, total: Math.round((pl.preco + entrega) * 100) / 100 };
+    const q = qtdPaes(), p1 = pao(), p2 = P.tipos === 2 && P.pao2 ? pao(P.pao2) : p1;
+    const semana = p1 ? q[0] * p1.preco + q[1] * (p2 || p1).preco : 0;   // preço de cada pão × quantos na semana
+    const valorPlano = Math.round(semana * C.semanasNoMes * 100) / 100;
+    return { plano: valorPlano, entrega, entregas, total: Math.round((valorPlano + entrega) * 100) / 100 };
   }
 
   /* dois tipos: divide os pães da semana (2x = 1 + 1; 5x = 3 + 2) */
@@ -95,7 +98,7 @@
     $('#lista-planos').innerHTML = C.planos.map((p, i) => `
       <article class="plano${i === C.planos.length - 1 ? ' dest' : ''}">
         <h3>${esc(p.nome)}</h3>
-        <div class="preco">${brl(p.preco)} <small>/mês + entrega</small></div>
+        <div class="preco"><small>a partir de</small> ${brl(aPartirDe(p))} <small>/mês + entrega</small></div>
         <ul><li>Entregas: ${esc(p.dias)}</li><li>Um tipo de pão ou dois diferentes</li><li>Troca do pão 1x por mês</li><li>Cancele quando quiser</li></ul>
         <button class="btn" type="button" data-assinar="${esc(p.id)}">Assinar ${esc(p.nome.toLowerCase())}</button>
       </article>`).join('');
@@ -114,6 +117,7 @@
   }
   // foto do pão: aparece só quando o pão está selecionado; sem foto no config, mostra "foto em breve"
   const foto = p => p.foto ? `<img class="foto" src="${esc(p.foto)}" alt="${esc(p.nome)}" loading="lazy">` : '<i class="foto vazia">Foto em breve</i>';
+  const aPartirDe = pl => Math.min(...C.paes.map(x => x.preco)) * pl.vezes * C.semanasNoMes;
   const zap = msg => `https://wa.me/${so(C.whatsappSuporte)}?text=${encodeURIComponent(msg)}`;
   function marcarPlano() { $$('input[name=plano]').forEach(r => { r.checked = r.value === P.plano; }); }
 
@@ -135,9 +139,7 @@
       if (P.tipos === 2 && P.pao2) h += linha('Pães', `${esc(pa.nome)} (${q[0]}x)<br>${esc(pao(P.pao2).nome)} (${q[1]}x)`);
       else h += linha('Pão', esc(pa.nome));
     }
-    if (etapa < 3) {
-      h += pl ? '<p style="color:var(--mute);font-size:14px;margin-top:12px">O valor aparece na etapa de pagamento.</p>' : '';
-    } else if (v) {
+    if (etapa === 3 && v) {
       h += linha('Assinatura', brl(v.plano)) + linha(`Entrega (${v.entregas} no mês)`, brl(v.entrega));
       h += `<p class="total">${brl(v.total)}</p><p style="color:var(--mute);font-size:14px">por mês · ${esc(bairroEscolhido())}, ${esc(C.cidade)}</p>`;
     }
