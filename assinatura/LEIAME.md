@@ -93,7 +93,7 @@ volta do pagamento; no modo `manual`, logo depois de finalizar. Os dias também 
 
 Fica no mesmo servidor (`servidor/asaas-worker.js`). O WhatsApp sai pela rota `/webhook` no 1º pagamento confirmado.
 O e-mail de boas-vindas (dados do cliente, plano, pães, dias escolhidos, endereço da retirada, forma de pagamento,
-valor, próxima cobrança e os termos) sai pela rota `/boas-vindas`, que a página chama quando o cliente termina de
+valor, próxima cobrança e o link dos termos, que abre em `#termos`) sai pela rota `/boas-vindas`, que a página chama quando o cliente termina de
 escolher os dias. O servidor confere no Asaas o código do pedido + e-mail e o pagamento confirmado, grava os dias
 na descrição da assinatura (" | Dias: ...") e só manda uma vez.
 Precisa de:

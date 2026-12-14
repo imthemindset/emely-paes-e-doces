@@ -152,6 +152,7 @@ async function boasVindas(req, env, resp) {
     const endRet = C.retirada.enderecoCompleto || `${C.retirada.rua}, ${C.retirada.bairro}, ${C.cidade} (o número vai pelo WhatsApp)`;
     const nome = String(cli.name || '').split(' ')[0] || 'cliente';
     const zap = `https://wa.me/${C.whatsappSuporte}`;
+    const termosUrl = (env.SITE || 'https://imthemindset.github.io') + '/emely-paes-e-doces/assinatura/#termos';
     const linha = (k, v) => `<tr><td style="padding:6px 12px 6px 0;color:#7a6a58;vertical-align:top">${esc(k)}</td><td style="padding:6px 0"><b>${esc(v)}</b></td></tr>`;
     const html = `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#2b2118;line-height:1.5">
 <h2 style="margin:0 0 4px">Bem-vindo(a) à assinatura Dourá!</h2>
@@ -160,8 +161,7 @@ async function boasVindas(req, env, resp) {
 <h3 style="margin:20px 0 6px">Sua assinatura</h3><table>${linha('Pedido', codigo)}${plano ? linha('Plano', plano) : ''}${linha('Pães por semana', paes)}${linha(retirada ? 'Dias de retirada' : 'Dias de entrega', dias.join(', '))}${retirada ? linha('Retirada', `${endRet}, das 12h às 19h`) : ''}</table>
 <h3 style="margin:20px 0 6px">Pagamento</h3><table>${linha('Forma de pagamento', formaPag)}${linha('Valor mensal', brl(ass.value))}${linha('Próxima cobrança', dataBR(ass.nextDueDate))}</table>
 <p style="margin-top:20px">Dúvidas, troca de pão ou mudança de dia: é só chamar no <a href="${esc(zap)}">WhatsApp</a>.</p>
-<h3 style="margin:28px 0 6px">Termos da assinatura</h3>
-<div style="font-size:13px;color:#5a4a3a">${C.termos.map(t => t.startsWith('## ') ? `<h4 style="margin:14px 0 4px">${esc(t.slice(3))}</h4>` : `<p style="margin:4px 0">${esc(t)}</p>`).join('')}</div>
+<p>Os termos da sua assinatura estão aqui: <a href="${esc(termosUrl)}">ver os termos da assinatura</a>.</p>
 </div>`;
     const r = await fetch('https://api.resend.com/emails', {
       method: 'POST', headers: { Authorization: 'Bearer ' + env.RESEND_API_KEY, 'Content-Type': 'application/json' },

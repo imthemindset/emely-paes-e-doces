@@ -116,6 +116,7 @@
       $('#fim-texto').textContent = 'Pagamento recebido! Escolha os dias abaixo: em seguida você recebe no e-mail as boas-vindas com os dados da assinatura, os dias e os termos, e uma mensagem no WhatsApp.';
     }
     if (h === '#pago' || h === '#concluido') posPagamento();
+    if (h === '#termos' && !$('#dlg-termos').open) $('#dlg-termos').showModal();   // link do e-mail de boas-vindas
     const v = h === '#pago' ? 'fim' : h === '#checkout' ? 'checkout' : h === '#troca' ? 'troca' : h === '#concluido' && $('#fim-cod').textContent ? 'fim' : 'venda';
     ['venda', 'checkout', 'troca', 'fim'].forEach(n => { $('#v-' + n).hidden = n !== v; });
     $('#menu').hidden = v !== 'venda';   // menu (com "Trocar meu pão") só na página de venda
