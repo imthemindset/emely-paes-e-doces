@@ -102,11 +102,11 @@
       <article class="plano${i === C.planos.length - 1 ? ' dest' : ''}">
         <h3>${esc(p.nome)}</h3>
         <div class="preco"><small>a partir de</small> ${brl(aPartirDe(p))} <small>/mês + entrega</small></div>
-        <ul>${C.descontoAssinatura ? `<li><b style="color:var(--goi)">${C.descontoAssinatura}% de desconto</b> por ser assinatura</li>` : ''}<li>Entregas: ${esc(p.dias)}</li><li>Um tipo de pão ou dois diferentes</li><li>Troca do pão 1x por mês</li><li>Cancele quando quiser</li></ul>
+        <ul>${C.descontoAssinatura ? `<li><b style="color:var(--goi)">${C.descontoAssinatura}% de desconto</b> por ser assinatura</li>` : ''}<li>Você escolhe os dias de entrega</li><li>Um tipo de pão ou dois diferentes</li><li>Troca do pão 1x por mês</li><li>Cancele quando quiser</li></ul>
         <button class="btn" type="button" data-assinar="${esc(p.id)}">Assinar ${esc(p.nome.toLowerCase())}</button>
       </article>`).join('');
     $('#lista-paes').innerHTML = C.paes.map(p => `<div class="plano"><h3>${esc(p.nome)}</h3><p style="color:var(--mute)">${esc(p.desc || '')}</p></div>`).join('');
-    $('#op-planos').innerHTML = C.planos.map(p => `<label class="opc"><input type="radio" name="plano" value="${esc(p.id)}"><span>${p.vezes}x por semana<small>${esc(p.dias)}</small></span></label>`).join('');
+    $('#op-planos').innerHTML = C.planos.map(p => `<label class="opc"><input type="radio" name="plano" value="${esc(p.id)}"><span>${p.vezes}x por semana<small>${p.vezes} pães por semana</small></span></label>`).join('');
     const opPaes = nome => C.paes.map((p, i) => `<label class="opc"><input type="radio" name="${nome}" value="${esc(p.id)}"${nome === 't-pao' && i === 0 ? ' checked' : ''}><span>${esc(p.nome)}<small>${esc(p.desc || '')}</small>${foto(p)}</span></label>`).join('');
     $('#op-paes').innerHTML = opPaes('pao');
     $('#op-paes2').innerHTML = opPaes('pao2');
@@ -136,7 +136,7 @@
   function resumo() {
     const pl = plano(), pa = pao(), v = valores();
     let h = '';
-    if (pl) h += linha('Plano', esc(pl.nome)) + linha('Entregas', esc(pl.dias));
+    if (pl) h += linha('Plano', esc(pl.nome));
     if (pa) {
       const q = qtdPaes();
       if (P.tipos === 2 && P.pao2) h += linha('Pães', `${esc(pa.nome)} (${q[0]}x)<br>${esc(pao(P.pao2).nome)} (${q[1]}x)`);
@@ -239,7 +239,7 @@
       doc: d, tipoDoc: d.length === 14 ? 'cnpj' : 'cpf', cpfResponsavel: d.length === 14 ? so($('#docResp').value) : '',
       cidade: C.cidade, uf: C.uf, cep: so($('#cep').value), bairro: bairroEscolhido(), rua: $('#rua').value.trim(),
       numero: $('#numero').value.trim(), complemento: $('#compl').value.trim(),
-      plano: pl.id, vezesPorSemana: pl.vezes, dias: pl.dias, pao: pa.id, paoNome: pa.nome,
+      plano: pl.id, vezesPorSemana: pl.vezes, pao: pa.id, paoNome: pa.nome,
       tiposDePao: P.tipos, pao2: P.tipos === 2 ? P.pao2 : '', paoNome2: P.tipos === 2 ? pao(P.pao2).nome : '',
       paesPorSemana: P.tipos === 2 ? `${qtdPaes()[0]}x ${pa.nome} + ${qtdPaes()[1]}x ${pao(P.pao2).nome}` : `${pl.vezes}x ${pa.nome}`,
       pagamento: document.querySelector('input[name=pag]:checked').value,
