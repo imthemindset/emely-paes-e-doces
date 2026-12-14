@@ -19,7 +19,7 @@
   };
   let C, etapa = 1, enviando = false;
   const P = { plano: null, pao: null, tipos: 1, pao2: null, receber: 'entrega', dias: [] };
-  let pago = false;
+  let pago = false, bvEmail = '', bvEnviado = false;
   const retirada = () => P.receber === 'retirada';
 
   /* ---------- validações e máscaras ---------- */
@@ -113,7 +113,7 @@
     if (h === '#pago') {   // volta do pagamento no cartão (Asaas)
       if (!$('#fim-cod').textContent) { $('#fim-cod').parentElement.hidden = true; $('#fim-cod').textContent = '-'; }
       pago = true; $('#fim-pagar').hidden = true;
-      $('#fim-texto').textContent = 'Pagamento recebido! Você vai receber os termos da assinatura no seu e-mail e uma mensagem de boas-vindas no WhatsApp.';
+      $('#fim-texto').textContent = 'Pagamento recebido! Escolha os dias abaixo: em seguida você recebe no e-mail as boas-vindas com os dados da assinatura, os dias e os termos, e uma mensagem no WhatsApp.';
     }
     if (h === '#pago' || h === '#concluido') posPagamento();
     const v = h === '#pago' ? 'fim' : h === '#checkout' ? 'checkout' : h === '#troca' ? 'troca' : h === '#concluido' && $('#fim-cod').textContent ? 'fim' : 'venda';
@@ -181,12 +181,12 @@
     const f = {}; CAMPOS.forEach(id => { f[id] = $('#' + id).value; });
     const radios = {}; $$('input[type=radio]:checked').forEach(r => { radios[r.name] = r.value; });
     const fim = { cod: $('#fim-cod').textContent, texto: $('#fim-texto').textContent, pagar: $('#fim-pagar').hidden ? '' : $('#fim-pagar').href, pagarTxt: $('#fim-pagar').textContent };
-    try { sessionStorage.setItem(CHAVE, JSON.stringify({ P, etapa, f, radios, aceite: $('#aceite').checked, fim, pago })); } catch (e) {}
+    try { sessionStorage.setItem(CHAVE, JSON.stringify({ P, etapa, f, radios, aceite: $('#aceite').checked, fim, pago, bvEmail, bvEnviado })); } catch (e) {}
   }
   function restaurar() {
     let e; try { e = JSON.parse(sessionStorage.getItem(CHAVE)); } catch (x) {}
     if (!e) return;
-    Object.assign(P, e.P || {}); etapa = e.etapa || 1; pago = !!e.pago;
+    Object.assign(P, e.P || {}); etapa = e.etapa || 1; pago = !!e.pago; bvEmail = e.bvEmail || ''; bvEnviado = !!e.bvEnviado;
     CAMPOS.forEach(id => { if (e.f && e.f[id] != null) $('#' + id).value = e.f[id]; });
     Object.entries(e.radios || {}).forEach(([n, v]) => { const r = document.querySelector(`input[name="${n}"][value="${CSS.escape(v)}"]`); if (r) r.checked = true; });
     $('#aceite').checked = !!e.aceite;
@@ -315,7 +315,7 @@
   function pedido() {
     const pl = plano(), pa = pao(), v = valores(), d = so($('#doc').value);
     return {
-      codigo: 'EM-' + Date.now().toString(36).slice(-4).toUpperCase() + Math.random().toString(36).slice(2, 4).toUpperCase(),
+      codigo: 'EM-' + Date.now().toString(36).slice(-4).toUpperCase() + Array.from(crypto.getRandomValues(new Uint8Array(6)), b => '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ'[b % 36]).join(''),
       nome: $('#nome').value.trim(), email: $('#email').value.trim().toLowerCase(), celular: so($('#celular').value),
       doc: d, tipoDoc: d.length === 14 ? 'cnpj' : 'cpf', cpfResponsavel: d.length === 14 ? so($('#docResp').value) : '',
       receber: P.receber,
@@ -356,6 +356,7 @@
       return;
     }
     limparCartao();
+    bvEmail = ped.email; bvEnviado = false;
     $('#fim-cod').textContent = ped.codigo;
     try { sessionStorage.setItem('emely-receber', ped.receber); } catch (e) {}
     const pix = ped.pagamento === 'pix';
@@ -365,7 +366,7 @@
       $('#fim-texto').textContent = pix ? 'Falta só pagar o Pix do primeiro mês. Nos próximos meses a cobrança chega no seu e-mail e celular.' : 'Falta só colocar os dados do cartão. Nos próximos meses a cobrança é automática no mesmo cartão.';
     } else if (C.pagamento.modo === 'asaas') {
       pago = true;
-      $('#fim-texto').textContent = `Pagamento aprovado: ${brl(ped.total)} por mês no cartão. Você vai receber os termos no e-mail e as boas-vindas no WhatsApp.`;
+      $('#fim-texto').textContent = `Pagamento aprovado: ${brl(ped.total)} por mês no cartão. Escolha os dias abaixo: em seguida você recebe no e-mail as boas-vindas com os dados da assinatura, os dias e os termos.`;
     } else {
       $('#fim-texto').textContent = `Total de ${brl(ped.total)} por mês no cartão de crédito. Escolha os dias abaixo e chame a gente no WhatsApp para receber o link de pagamento do primeiro mês.`;
     }
@@ -394,10 +395,24 @@
     $('#fim-zap').href = zap(msg);
   }
   async function salvarDias() {
-    if (!C.registrarNoFirebase) return;
     const cod = $('#fim-cod').textContent, n = plano() ? plano().vezes : 0;
     if (!cod || cod === '-' || P.dias.length !== n) return;
+    enviarBoasVindas(cod);
+    if (!C.registrarNoFirebase) return;
     try { await gravar('dias', `${cod}-${Date.now()}`, { codigo: cod, dias: P.dias, receber: P.receber }); } catch (e) { console.error(e); }
+  }
+
+  // e-mail de boas-vindas (dados, pães, dias, pagamento e termos): o servidor confere o pagamento e manda uma vez só
+  async function enviarBoasVindas(cod) {
+    if (bvEnviado || !pago || C.pagamento.modo !== 'asaas' || !C.pagamento.endpoint || !bvEmail) return;
+    bvEnviado = true; guardar();
+    try {
+      const r = await fetch(C.pagamento.endpoint.replace(/\/$/, '') + '/boas-vindas', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ codigo: cod, email: bvEmail, dias: P.dias, receber: P.receber }) });
+      const j = await r.json().catch(() => ({}));
+      if (r.ok && j.ok) $('#dias-msg').textContent = 'Pronto! Mandamos as boas-vindas para o seu e-mail.';
+      else if (r.status >= 500 || r.status === 409) { bvEnviado = false; guardar(); }
+    } catch (e) { bvEnviado = false; guardar(); }
   }
 
   /* ---------- troca de pão ---------- */

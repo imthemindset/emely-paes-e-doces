@@ -89,9 +89,13 @@ A tela final mostra a escolha dos dias (2 ou 5, conforme o plano), o endereço d
 botão do WhatsApp, que já leva o código do pedido e os dias escolhidos. No modo `asaas` isso aparece quando o cliente
 volta do pagamento; no modo `manual`, logo depois de finalizar. Os dias também ficam em `emely/assinaturas/dias`.
 
-## E-mail com os termos e boas-vindas no WhatsApp (automático)
+## E-mail de boas-vindas e boas-vindas no WhatsApp (automático)
 
-Fica no mesmo servidor (`servidor/asaas-worker.js`, rota `/webhook`) e dispara no 1º pagamento confirmado pelo Asaas.
+Fica no mesmo servidor (`servidor/asaas-worker.js`). O WhatsApp sai pela rota `/webhook` no 1º pagamento confirmado.
+O e-mail de boas-vindas (dados do cliente, plano, pães, dias escolhidos, endereço da retirada, forma de pagamento,
+valor, próxima cobrança e os termos) sai pela rota `/boas-vindas`, que a página chama quando o cliente termina de
+escolher os dias. O servidor confere no Asaas o código do pedido + e-mail e o pagamento confirmado, grava os dias
+na descrição da assinatura (" | Dias: ...") e só manda uma vez.
 Precisa de:
 
 1. **Asaas**: em Integrações > Webhooks, cadastrar `https://<servidor>/webhook` com os eventos de cobrança e um token

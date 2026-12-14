@@ -9,9 +9,10 @@
      ASAAS_BASE     https://api.asaas.com/v3  (produção)  ou  https://api-sandbox.asaas.com/v3  (testes)
      CONFIG_URL     https://imthemindset.github.io/emely-paes-e-doces/assinatura/config.json
      SITE           https://imthemindset.github.io   (origem liberada para chamar este servidor)
-   Boas-vindas depois do 1º pagamento (opcional; endereço do webhook no Asaas: <este servidor>/webhook):
+   Boas-vindas (opcional). WhatsApp: no 1º pagamento, pelo webhook do Asaas (<este servidor>/webhook).
+   E-mail (dados do cliente, pães, dias, pagamento e termos): rota /boas-vindas, chamada pela página quando o cliente escolhe os dias.
      WEBHOOK_TOKEN     (segredo) o mesmo "token de autenticação" cadastrado no webhook do Asaas
-     RESEND_API_KEY    (segredo) chave do Resend (resend.com) para mandar o e-mail com os termos
+     RESEND_API_KEY    (segredo) chave do Resend (resend.com) para mandar o e-mail de boas-vindas
      EMAIL_FROM        ex.: Dourá <assinatura@seudominio.com.br>  (domínio verificado no Resend)
      WHATSAPP_TOKEN    (segredo) token da API oficial do WhatsApp (Meta > WhatsApp Business Platform)
      WHATSAPP_PHONE_ID id do número do WhatsApp na Meta
@@ -23,7 +24,9 @@ export default {
     const resp = (obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
     if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
     if (req.method !== 'POST') return resp({ erro: 'Use POST.' }, 405);
-    if (new URL(req.url).pathname === '/webhook') return webhook(req, env);
+    const rotaUrl = new URL(req.url).pathname;
+    if (rotaUrl === '/webhook') return webhook(req, env);
+    if (rotaUrl === '/boas-vindas') return boasVindas(req, env, resp);
 
     try {
       const p = await req.json();
@@ -59,7 +62,7 @@ export default {
         return j;
       };
       const hoje = new Date(Date.now() - 4 * 3600e3).toISOString().slice(0, 10); // horário de Cuiabá
-      const descricao = `Assinatura ${plano.nome} - ${pao.nome}${pao2 ? ' + ' + pao2.nome : ''} (${p.codigo})`;
+      const descricao = `Assinatura ${plano.nome} - ${pao2 ? `${q[0]}x ${pao.nome} + ${q[1]}x ${pao2.nome}` : `${n}x ${pao.nome}`} por semana (${p.codigo})`;
       const endereco = { address: p.rua, addressNumber: p.numero, complement: p.complemento, province: p.bairro, postalCode: so(p.cep) };
 
       // Cartão digitado na própria página: cria cliente + assinatura no cartão (cobra o 1º mês na hora; os próximos sozinhos).
@@ -103,7 +106,76 @@ export default {
   }
 };
 
-/* ---------- Webhook do Asaas: no 1º pagamento confirmado manda os termos por e-mail e as boas-vindas no WhatsApp ---------- */
+/* ---------- E-mail de boas-vindas: a página chama quando o cliente termina de escolher os dias ----------
+   Confere no Asaas que o pedido (código + e-mail) existe e já tem pagamento confirmado. Manda uma vez só:
+   grava os dias na descrição da assinatura e não manda de novo se já estiverem lá. */
+async function boasVindas(req, env, resp) {
+  const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const brl = v => 'R$ ' + Number(v || 0).toFixed(2).replace('.', ',');
+  const dataBR = s => s ? s.split('-').reverse().join('/') : '';
+  const asaas = async (metodo, caminho, corpo) => {
+    const r = await fetch(env.ASAAS_BASE + caminho, { method: metodo, headers: { 'Content-Type': 'application/json', access_token: env.ASAAS_API_KEY, 'User-Agent': 'emely-assinatura' }, body: corpo ? JSON.stringify(corpo) : undefined });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error('Asaas ' + r.status);
+    return j;
+  };
+  try {
+    if (!env.RESEND_API_KEY || !env.EMAIL_FROM) return resp({ ok: false, motivo: 'e-mail não configurado' });
+    const p = await req.json();
+    const codigo = String(p.codigo || ''), email = String(p.email || '').trim().toLowerCase();
+    if (!/^EM-[A-Z0-9]{6,12}$/.test(codigo) || !email) return resp({ erro: 'Pedido inválido.' }, 400);
+    const C = await (await fetch(env.CONFIG_URL, { cf: { cacheTtl: 60 } })).json();
+    const dias = (Array.isArray(p.dias) ? p.dias : []).filter(d => C.diasDisponiveis.includes(d));
+    if (!dias.length || dias.length !== new Set(dias).size || dias.length > 7) return resp({ erro: 'Dias inválidos.' }, 400);
+
+    const lista = await asaas('GET', `/subscriptions?externalReference=${encodeURIComponent(codigo)}&limit=1`);
+    const ass = lista.data && lista.data[0];
+    if (!ass) return resp({ erro: 'Pedido não encontrado.' }, 404);
+    const cli = await asaas('GET', `/customers/${ass.customer}`);
+    if (String(cli.email || '').trim().toLowerCase() !== email) return resp({ erro: 'Pedido não encontrado.' }, 404);
+    if (/ \| Dias: /.test(ass.description || '')) return resp({ ok: true, jaEnviado: true });
+    const pags = await asaas('GET', `/subscriptions/${ass.id}/payments?limit=20`);
+    const pago = (pags.data || []).find(x => ['CONFIRMED', 'RECEIVED'].includes(x.status));
+    if (!pago) return resp({ erro: 'Pagamento ainda não confirmado.' }, 409);
+
+    // marca antes de mandar, para não repetir
+    await asaas('POST', `/subscriptions/${ass.id}`, { description: `${ass.description} | Dias: ${dias.join(', ')}` });
+
+    const desc = String(ass.description || '');
+    const m = desc.match(/^Assinatura (.+?) - (.+?) por semana/);
+    const plano = m ? m[1] : '', paes = m ? m[2] : desc.replace(/ \(EM-.*$/, '');
+    const cc = pago.creditCard || {};
+    const formaPag = ass.billingType === 'CREDIT_CARD'
+      ? `Cartão de crédito${cc.creditCardBrand ? ' ' + cc.creditCardBrand.charAt(0) + cc.creditCardBrand.slice(1).toLowerCase() : ''}${cc.creditCardNumber ? ' final ' + cc.creditCardNumber : ''}, cobrança automática todo mês`
+      : (ass.billingType === 'PIX' ? 'Pix, cobrança enviada todo mês' : ass.billingType);
+    const retirada = p.receber !== 'entrega';
+    const endRet = C.retirada.enderecoCompleto || `${C.retirada.rua}, ${C.retirada.bairro}, ${C.cidade} (o número vai pelo WhatsApp)`;
+    const nome = String(cli.name || '').split(' ')[0] || 'cliente';
+    const zap = `https://wa.me/${C.whatsappSuporte}`;
+    const linha = (k, v) => `<tr><td style="padding:6px 12px 6px 0;color:#7a6a58;vertical-align:top">${esc(k)}</td><td style="padding:6px 0"><b>${esc(v)}</b></td></tr>`;
+    const html = `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#2b2118;line-height:1.5">
+<h2 style="margin:0 0 4px">Bem-vindo(a) à assinatura Dourá!</h2>
+<p>Olá, ${esc(nome)}! Parabéns pela escolha. Sua assinatura de pães está confirmada. Seguem os dados:</p>
+<h3 style="margin:20px 0 6px">Seus dados</h3><table>${linha('Nome', cli.name || '')}${linha('E-mail', cli.email || '')}${linha('Celular', cli.mobilePhone || cli.phone || '')}${linha('CPF/CNPJ', cli.cpfCnpj || '')}</table>
+<h3 style="margin:20px 0 6px">Sua assinatura</h3><table>${linha('Pedido', codigo)}${plano ? linha('Plano', plano) : ''}${linha('Pães por semana', paes)}${linha(retirada ? 'Dias de retirada' : 'Dias de entrega', dias.join(', '))}${retirada ? linha('Retirada', `${endRet}, das 12h às 19h`) : ''}</table>
+<h3 style="margin:20px 0 6px">Pagamento</h3><table>${linha('Forma de pagamento', formaPag)}${linha('Valor mensal', brl(ass.value))}${linha('Próxima cobrança', dataBR(ass.nextDueDate))}</table>
+<p style="margin-top:20px">Dúvidas, troca de pão ou mudança de dia: é só chamar no <a href="${esc(zap)}">WhatsApp</a>.</p>
+<h3 style="margin:28px 0 6px">Termos da assinatura</h3>
+<div style="font-size:13px;color:#5a4a3a">${C.termos.map(t => t.startsWith('## ') ? `<h4 style="margin:14px 0 4px">${esc(t.slice(3))}</h4>` : `<p style="margin:4px 0">${esc(t)}</p>`).join('')}</div>
+</div>`;
+    const r = await fetch('https://api.resend.com/emails', {
+      method: 'POST', headers: { Authorization: 'Bearer ' + env.RESEND_API_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ from: env.EMAIL_FROM, to: [cli.email], subject: 'Bem-vindo(a) à assinatura de pães Dourá', html })
+    });
+    return resp({ ok: r.ok });
+  } catch (e) {
+    console.error(e);
+    return resp({ erro: 'Não foi possível enviar agora.' }, 502);
+  }
+}
+
+/* ---------- Webhook do Asaas: no 1º pagamento confirmado manda as boas-vindas no WhatsApp
+   (o e-mail de boas-vindas sai pela rota /boas-vindas, quando o cliente escolhe os dias) ---------- */
 async function webhook(req, env) {
   const ok = new Response('ok');
   if (!env.WEBHOOK_TOKEN || req.headers.get('asaas-access-token') !== env.WEBHOOK_TOKEN) return new Response('negado', { status: 401 });
@@ -116,20 +188,8 @@ async function webhook(req, env) {
     const pagos = (pags.data || []).filter(x => ['CONFIRMED', 'RECEIVED'].includes(x.status));
     if (pagos.length !== 1 || pagos[0].id !== ev.payment.id) return ok;
     const cli = await asaas(`/customers/${ev.payment.customer}`);
-    const C = await (await fetch(env.CONFIG_URL)).json();
     const nome = String(cli.name || '').split(' ')[0] || 'cliente';
-    const esc = t => String(t).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
     const tarefas = [];
-    if (env.RESEND_API_KEY && env.EMAIL_FROM && cli.email) {
-      tarefas.push(fetch('https://api.resend.com/emails', {
-        method: 'POST', headers: { Authorization: 'Bearer ' + env.RESEND_API_KEY, 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          from: env.EMAIL_FROM, to: [cli.email], subject: 'Sua assinatura de pães Dourá: termos',
-          html: `<p>Olá, ${esc(nome)}! Parabéns pela escolha e bem-vindo(a) à assinatura de pães Dourá.</p><p>Seguem os termos da sua assinatura:</p>` +
-            C.termos.map(t => t.startsWith('## ') ? `<h4>${esc(t.slice(3))}</h4>` : `<p>${esc(t)}</p>`).join('') + '<p>Qualquer dúvida, é só chamar no WhatsApp.</p>'
-        })
-      }));
-    }
     const fone = String(cli.mobilePhone || cli.phone || '').replace(/\D/g, '');
     if (env.WHATSAPP_TOKEN && env.WHATSAPP_PHONE_ID && fone) {
       tarefas.push(fetch(`https://graph.facebook.com/v21.0/${env.WHATSAPP_PHONE_ID}/messages`, {
