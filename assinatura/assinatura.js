@@ -152,9 +152,9 @@
       else h += linha('Pão', esc(pa.nome));
     }
     if (etapa === 3 && v) {
-      h += linha(`Pães (${v.entregas} no mês)`, brl(v.cheioPaes)) + (retirada() ? linha('Retirada', 'sem taxa') : linha(`Entrega (${v.entregas} no mês)`, brl(v.entrega)));
+      h += linha('Receber', retirada() ? 'Retirada' : 'Entrega');
       if (v.cheio > v.total) h += `<p class="cheio"><s>${brl(v.cheio)}</s></p><p class="rotulo">Assinatura</p>`;
-      h += `<p class="total">${brl(v.total)}</p><p style="color:var(--mute);font-size:14px">por mês · ${retirada() ? 'retirada no ' + esc(C.retirada.bairro) : esc(bairroEscolhido())}, ${esc(C.cidade)}</p>`;
+      h += `<p class="total">${brl(v.total)}</p><p style="color:var(--mute);font-size:14px">por mês · ${retirada() ? 'retirada no ' + esc(C.retirada.bairro) + ', ' : (bairroEscolhido() ? esc(bairroEscolhido()) + ', ' : '')}${esc(C.cidade)}</p>`;
     }
     $('#resumo').innerHTML = h || '<p style="color:var(--mute)">Escolha um plano.</p>';
   }
