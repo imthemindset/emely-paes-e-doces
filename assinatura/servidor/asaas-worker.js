@@ -8,7 +8,14 @@
      ASAAS_API_KEY  (segredo)  chave da API do Asaas ($aact_...)
      ASAAS_BASE     https://api.asaas.com/v3  (produção)  ou  https://api-sandbox.asaas.com/v3  (testes)
      CONFIG_URL     https://imthemindset.github.io/emely-paes-e-doces/assinatura/config.json
-     SITE           https://imthemindset.github.io   (origem liberada para chamar este servidor) */
+     SITE           https://imthemindset.github.io   (origem liberada para chamar este servidor)
+   Boas-vindas depois do 1º pagamento (opcional; endereço do webhook no Asaas: <este servidor>/webhook):
+     WEBHOOK_TOKEN     (segredo) o mesmo "token de autenticação" cadastrado no webhook do Asaas
+     RESEND_API_KEY    (segredo) chave do Resend (resend.com) para mandar o e-mail com os termos
+     EMAIL_FROM        ex.: Dourá <assinatura@seudominio.com.br>  (domínio verificado no Resend)
+     WHATSAPP_TOKEN    (segredo) token da API oficial do WhatsApp (Meta > WhatsApp Business Platform)
+     WHATSAPP_PHONE_ID id do número do WhatsApp na Meta
+     WHATSAPP_TEMPLATE nome do modelo de mensagem aprovado na Meta (padrão: boas_vindas_assinatura), com 1 variável: o nome */
 
 export default {
   async fetch(req, env) {
@@ -16,6 +23,7 @@ export default {
     const resp = (obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
     if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
     if (req.method !== 'POST') return resp({ erro: 'Use POST.' }, 405);
+    if (new URL(req.url).pathname === '/webhook') return webhook(req, env);
 
     try {
       const p = await req.json();
@@ -25,7 +33,8 @@ export default {
       const so = v => String(v || '').replace(/\D/g, '');
       const pao2 = p.pao2 ? C.paes.find(x => x.id === p.pao2) : null;
       if (!plano || !pao || (p.pao2 && !pao2)) return resp({ erro: 'Plano ou pão inválido.' }, 400);
-      if (p.pagamento !== 'cartao')   // Pix desligado a pedido do Neto (14/12); o código do Pix abaixo fica para o futuro return resp({ erro: 'Forma de pagamento inválida.' }, 400);
+      // Pix desligado a pedido do Neto (14/12); o código do Pix abaixo fica para o futuro
+      if (p.pagamento !== 'cartao') return resp({ erro: 'Forma de pagamento inválida.' }, 400);
       const doc = so(p.doc);
       if (![11, 14].includes(doc.length) || !p.nome || !p.email) return resp({ erro: 'Dados do cliente incompletos.' }, 400);
 
@@ -79,3 +88,45 @@ export default {
     }
   }
 };
+
+/* ---------- Webhook do Asaas: no 1º pagamento confirmado manda os termos por e-mail e as boas-vindas no WhatsApp ---------- */
+async function webhook(req, env) {
+  const ok = new Response('ok');
+  if (!env.WEBHOOK_TOKEN || req.headers.get('asaas-access-token') !== env.WEBHOOK_TOKEN) return new Response('negado', { status: 401 });
+  const ev = await req.json().catch(() => ({}));
+  if (!['PAYMENT_CONFIRMED', 'PAYMENT_RECEIVED'].includes(ev.event) || !ev.payment || !ev.payment.subscription) return ok;
+  const asaas = async caminho => (await fetch(env.ASAAS_BASE + caminho, { headers: { access_token: env.ASAAS_API_KEY, 'User-Agent': 'emely-assinatura' } })).json();
+  try {
+    // só no primeiro pagamento da assinatura
+    const pags = await asaas(`/subscriptions/${ev.payment.subscription}/payments?limit=20`);
+    const pagos = (pags.data || []).filter(x => ['CONFIRMED', 'RECEIVED'].includes(x.status));
+    if (pagos.length !== 1 || pagos[0].id !== ev.payment.id) return ok;
+    const cli = await asaas(`/customers/${ev.payment.customer}`);
+    const C = await (await fetch(env.CONFIG_URL)).json();
+    const nome = String(cli.name || '').split(' ')[0] || 'cliente';
+    const esc = t => String(t).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+    const tarefas = [];
+    if (env.RESEND_API_KEY && env.EMAIL_FROM && cli.email) {
+      tarefas.push(fetch('https://api.resend.com/emails', {
+        method: 'POST', headers: { Authorization: 'Bearer ' + env.RESEND_API_KEY, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          from: env.EMAIL_FROM, to: [cli.email], subject: 'Sua assinatura de pães Dourá: termos',
+          html: `<p>Olá, ${esc(nome)}! Parabéns pela escolha e bem-vindo(a) à assinatura de pães Dourá.</p><p>Seguem os termos da sua assinatura:</p>` +
+            C.termos.map(t => `<p>${esc(t)}</p>`).join('') + '<p>Qualquer dúvida, é só chamar no WhatsApp.</p>'
+        })
+      }));
+    }
+    const fone = String(cli.mobilePhone || cli.phone || '').replace(/\D/g, '');
+    if (env.WHATSAPP_TOKEN && env.WHATSAPP_PHONE_ID && fone) {
+      tarefas.push(fetch(`https://graph.facebook.com/v21.0/${env.WHATSAPP_PHONE_ID}/messages`, {
+        method: 'POST', headers: { Authorization: 'Bearer ' + env.WHATSAPP_TOKEN, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          messaging_product: 'whatsapp', to: fone.length <= 11 ? '55' + fone : fone, type: 'template',
+          template: { name: env.WHATSAPP_TEMPLATE || 'boas_vindas_assinatura', language: { code: 'pt_BR' }, components: [{ type: 'body', parameters: [{ type: 'text', text: nome }] }] }
+        })
+      }));
+    }
+    await Promise.all(tarefas);
+  } catch (e) { console.error(e); }
+  return ok;
+}

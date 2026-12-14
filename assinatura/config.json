@@ -8,6 +8,14 @@
   "whatsappSuporte": "5566900000000",
   "mensagemWhatsapp": "Olá, conclui minha compra de pão recorrente",
   "semanasNoMes": 4,
+  "diasDisponiveis": [
+    "Segunda",
+    "Terça",
+    "Quarta",
+    "Quinta",
+    "Sexta",
+    "Sábado"
+  ],
   "descontoAssinatura": 10,
   "planos": [
     {

@@ -89,6 +89,10 @@ legend{font-size:14px;color:var(--mute);font-weight:600;margin-bottom:6px;paddin
 .aviso.ok{border-color:var(--ok)}
 .fim{text-align:center;display:grid;gap:14px;justify-items:center;max-width:560px;margin:0 auto}
 .fim .check{width:72px;height:72px;border-radius:50%;background:var(--ok);color:#fff;display:grid;place-items:center;font-size:38px}
+.pos{display:grid;gap:14px;width:100%;text-align:left}
+.dias{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.dias .opc span{min-height:48px;justify-content:center;text-align:center;align-content:center}
+.dias .opc input:disabled+span{opacity:.4;cursor:not-allowed}
 .cod{font:600 20px ui-monospace,monospace;letter-spacing:.06em;background:var(--card);padding:6px 14px;border-radius:10px}
 .lnk{background:none;border:0;padding:0;color:var(--car);font:inherit;font-weight:600;text-decoration:underline;cursor:pointer}
 dialog{border:0;border-radius:18px;padding:24px;width:min(560px,calc(100vw - 28px));max-height:85vh;background:var(--bg);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35)}
@@ -216,7 +220,14 @@ dialog p{margin:0 0 10px;color:var(--ink)}
     <h2>Assinatura recebida!</h2>
     <p>Código do pedido: <span class="cod" id="fim-cod"></span></p>
     <p id="fim-texto" class="sub" style="margin:0"></p>
-    <a class="btn" id="fim-pagar" target="_blank" rel="noopener" hidden>Pagar agora</a>
+    <a class="btn" id="fim-pagar" hidden>Pagar agora</a>
+    <div id="pos-pag" class="pos" hidden>
+      <div class="aviso ok" id="fim-retirada" hidden></div>
+      <fieldset id="fim-dias"><legend id="lg-dias">Escolha os dias</legend>
+        <div class="dias" id="op-dias"></div>
+        <p class="erro" id="dias-msg" style="margin:0"></p>
+      </fieldset>
+    </div>
     <a class="btn zap" id="fim-zap" target="_blank" rel="noopener">Falar no WhatsApp</a>
   </div>
 </section>
@@ -244,5 +255,5 @@ dialog p{margin:0 0 10px;color:var(--ink)}
 
 <dialog id="dlg-termos"><h3 style="margin-bottom:12px">Termos da assinatura</h3><div id="termos"></div><div class="acoes" style="justify-content:flex-end"><button class="btn" type="button" id="fechar-termos">Fechar</button></div></dialog>
 
-<script src="assinatura.js?v=20261214q"></script>
+<script src="assinatura.js?v=20261214r"></script>
 </body></html>

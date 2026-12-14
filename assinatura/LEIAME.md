@@ -22,6 +22,7 @@ Endereço: https://imthemindset.github.io/emely-paes-e-doces/assinatura/
 | `paes[].preco` | Preço de venda de cada pão, o mesmo da Precificação do app da Emely. |
 | `paes` | Pães que o cliente pode escolher. |
 | `paes[].foto` | Foto do pão, que aparece quando o cliente seleciona aquele pão. Coloque a foto na pasta `assinatura/fotos/` (ex.: `fotos/pao-caseiro.jpg`, de preferência deitada e com até 300 KB) e escreva o caminho aqui. Vazio mostra "Foto em breve". |
+| `diasDisponiveis` | Dias que o cliente pode escolher depois do pagamento (escolhe 2 ou 5, conforme o plano). |
 | `taxaEntrega` | Taxa **por entrega** de cada bairro; `padrao` vale para bairro fora da lista. Entrega do mês = taxa × vezes por semana × `semanasNoMes`. Hoje: Jardim Maringá e 3 bairros vizinhos a R$ 5, o resto a R$ 9. |
 | `retirada` | Retirada sem taxa. No checkout aparece só `rua` e `bairro`; `enderecoCompleto` (com número) aparece depois do pagamento no cartão. Atenção: o que está no config.json pode ser lido por quem abrir o arquivo; para esconder de verdade, deixe vazio e mande o número pelo WhatsApp. |
 | `termos` | Texto dos termos (um parágrafo por linha). **Rascunho.** |
@@ -41,6 +42,11 @@ match /emely/assinaturas/pedidos/{id} {
     && request.resource.data.criadoEm == request.time
     && request.resource.data.status == 'novo'
     && request.resource.data.size() <= 40;
+}
+match /emely/assinaturas/dias/{id} {
+  allow create: if request.resource.data.criadoEm == request.time
+    && request.resource.data.codigo is string && request.resource.data.dias is list
+    && request.resource.data.size() <= 5;
 }
 match /emely/assinaturas/trocas/{id} {
   allow create: if request.resource.data.criadoEm == request.time
@@ -69,3 +75,25 @@ Com isso: no cartão, o cliente digita o cartão na página segura do Asaas e os
 no Pix, o 1º Pix abre na hora e os próximos chegam por e-mail/SMS do Asaas. O servidor recalcula o preço com o
 `config.json` publicado, então o cliente não consegue mudar o valor. A chave do Asaas nunca fica no GitHub.
 Cancelamento: a Emely cancela a assinatura no painel do Asaas quando o cliente pedir no WhatsApp.
+
+## Depois do pagamento
+
+A tela final mostra a escolha dos dias (2 ou 5, conforme o plano), o endereço da retirada (se escolheu retirada) e o
+botão do WhatsApp, que já leva o código do pedido e os dias escolhidos. No modo `asaas` isso aparece quando o cliente
+volta do pagamento; no modo `manual`, logo depois de finalizar. Os dias também ficam em `emely/assinaturas/dias`.
+
+## E-mail com os termos e boas-vindas no WhatsApp (automático)
+
+Fica no mesmo servidor (`servidor/asaas-worker.js`, rota `/webhook`) e dispara no 1º pagamento confirmado pelo Asaas.
+Precisa de:
+
+1. **Asaas**: em Integrações > Webhooks, cadastrar `https://<servidor>/webhook` com os eventos de cobrança e um token
+   (o mesmo de `WEBHOOK_TOKEN`).
+2. **E-mail (Resend, grátis até 3.000 e-mails/mês)**: criar conta em resend.com, verificar um domínio próprio
+   (ex.: doura.com.br) e gerar a chave (`RESEND_API_KEY`, `EMAIL_FROM`). Sem domínio próprio o e-mail não sai para clientes.
+3. **WhatsApp (API oficial da Meta)**: conta no Meta Business, um número que NÃO esteja em uso no app do WhatsApp,
+   e um modelo de mensagem aprovado, ex. `boas_vindas_assinatura`:
+   "Olá, {{1}}! Parabéns pela escolha da assinatura de pães Dourá. Seja bem-vindo(a)!".
+   Guardar `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_ID` e `WHATSAPP_TEMPLATE`. A Meta cobra por conversa iniciada pela empresa.
+
+Enquanto isso não existir, a Emely manda os termos e as boas-vindas à mão quando o cliente chamar no WhatsApp.

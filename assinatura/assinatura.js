@@ -18,7 +18,8 @@
     appId: '1:313457678965:web:3d2059b93cc7cabf59f63c'
   };
   let C, etapa = 1, enviando = false;
-  const P = { plano: null, pao: null, tipos: 1, pao2: null, receber: 'entrega' };
+  const P = { plano: null, pao: null, tipos: 1, pao2: null, receber: 'entrega', dias: [] };
+  let pago = false;
   const retirada = () => P.receber === 'retirada';
 
   /* ---------- validações e máscaras ---------- */
@@ -86,13 +87,13 @@
   /* ---------- telas ---------- */
   function rota() {
     const h = location.hash;
-    if (h === '#pago' && !$('#fim-cod').textContent) {   // volta do pagamento no cartão (Asaas)
-      $('#fim-cod').parentElement.hidden = true;
-      let ret = ''; try { ret = sessionStorage.getItem('emely-receber') === 'retirada' ? C.retirada.enderecoCompleto : ''; } catch (e) {}
-      $('#fim-texto').textContent = ret ? `Pagamento recebido. Endereço da retirada: ${ret}. Chame a gente no WhatsApp para combinar o dia.` : 'Pagamento recebido. Agora é só chamar a gente no WhatsApp para combinar a primeira entrega.';
-      $('#fim-cod').textContent = '-';
+    if (h === '#pago') {   // volta do pagamento no cartão (Asaas)
+      if (!$('#fim-cod').textContent) { $('#fim-cod').parentElement.hidden = true; $('#fim-cod').textContent = '-'; }
+      pago = true; $('#fim-pagar').hidden = true;
+      $('#fim-texto').textContent = 'Pagamento recebido! Você vai receber os termos da assinatura no seu e-mail e uma mensagem de boas-vindas no WhatsApp.';
     }
-    const v = h === '#pago' ? 'fim' :h === '#checkout' ? 'checkout' : h === '#troca' ? 'troca' : h === '#concluido' && $('#fim-cod').textContent ? 'fim' : 'venda';
+    if (h === '#pago' || h === '#concluido') posPagamento();
+    const v = h === '#pago' ? 'fim' : h === '#checkout' ? 'checkout' : h === '#troca' ? 'troca' : h === '#concluido' && $('#fim-cod').textContent ? 'fim' : 'venda';
     ['venda', 'checkout', 'troca', 'fim'].forEach(n => { $('#v-' + n).hidden = n !== v; });
     $('#lk-troca').hidden = v === 'troca';
     if (v === 'checkout' && !P.plano) { P.plano = C.planos[0].id; }
@@ -127,6 +128,7 @@
       '<option value="__outro">Outro bairro</option>';
     $('#termos').innerHTML = C.termos.map(t => `<p>${esc(t)}</p>`).join('');
     $('#fim-zap').href = zap(C.mensagemWhatsapp);
+    $('#op-dias').innerHTML = C.diasDisponiveis.map(d => `<label class="opc"><input type="checkbox" name="dia" value="${esc(d)}"><span>${esc(d)}</span></label>`).join('');
   }
   // foto do pão: aparece só quando o pão está selecionado; sem foto no config, mostra "foto em breve"
   const foto = p => p.foto ? `<img class="foto" src="${esc(p.foto)}" alt="${esc(p.nome)}" loading="lazy">` : '<i class="foto vazia">Foto em breve</i>';
@@ -152,12 +154,12 @@
     const f = {}; CAMPOS.forEach(id => { f[id] = $('#' + id).value; });
     const radios = {}; $$('input[type=radio]:checked').forEach(r => { radios[r.name] = r.value; });
     const fim = { cod: $('#fim-cod').textContent, texto: $('#fim-texto').textContent, pagar: $('#fim-pagar').hidden ? '' : $('#fim-pagar').href, pagarTxt: $('#fim-pagar').textContent };
-    try { sessionStorage.setItem(CHAVE, JSON.stringify({ P, etapa, f, radios, aceite: $('#aceite').checked, fim })); } catch (e) {}
+    try { sessionStorage.setItem(CHAVE, JSON.stringify({ P, etapa, f, radios, aceite: $('#aceite').checked, fim, pago })); } catch (e) {}
   }
   function restaurar() {
     let e; try { e = JSON.parse(sessionStorage.getItem(CHAVE)); } catch (x) {}
     if (!e) return;
-    Object.assign(P, e.P || {}); etapa = e.etapa || 1;
+    Object.assign(P, e.P || {}); etapa = e.etapa || 1; pago = !!e.pago;
     CAMPOS.forEach(id => { if (e.f && e.f[id] != null) $('#' + id).value = e.f[id]; });
     Object.entries(e.radios || {}).forEach(([n, v]) => { const r = document.querySelector(`input[name="${n}"][value="${CSS.escape(v)}"]`); if (r) r.checked = true; });
     $('#aceite').checked = !!e.aceite;
@@ -290,7 +292,7 @@
     if (enviando) return; enviando = true;
     const btn = $('#avancar'); btn.disabled = true; btn.textContent = 'Finalizando…';
     const ped = pedido();
-    let pagarUrl = '';
+    let pagarUrl = ''; pago = C.pagamento.modo !== 'asaas';
     try {
       if (C.pagamento.modo === 'asaas') {
         if (!C.pagamento.endpoint) throw new Error('O pagamento online ainda não foi ligado.');
@@ -315,11 +317,37 @@
       $('#fim-pagar').textContent = pix ? `Pagar ${brl(ped.total)} no Pix` : `Pagar ${brl(ped.total)} no cartão`;
       $('#fim-texto').textContent = pix ? 'Falta só pagar o Pix do primeiro mês. Nos próximos meses a cobrança chega no seu e-mail e celular.' : 'Falta só colocar os dados do cartão. Nos próximos meses a cobrança é automática no mesmo cartão.';
     } else {
-      $('#fim-texto').textContent = `Total de ${brl(ped.total)} por mês (${pix ? 'Pix' : 'cartão de crédito'}). Chame a gente no WhatsApp para receber o pagamento do primeiro mês e combinar ${ped.receber === 'retirada' ? 'a primeira retirada. O endereço completo da retirada vai pelo WhatsApp depois do pagamento.' : 'a primeira entrega.'}` +
-        (pix && C.pagamento.chavePix ? ` Chave Pix: ${C.pagamento.chavePix}` : '');
+      $('#fim-texto').textContent = `Total de ${brl(ped.total)} por mês no cartão de crédito. Escolha os dias abaixo e chame a gente no WhatsApp para receber o link de pagamento do primeiro mês.`;
     }
     guardar();
     location.hash = '#concluido';
+  }
+
+  /* ---------- depois do pagamento: dias e endereço da retirada ---------- */
+  function posPagamento() {
+    $('#pos-pag').hidden = !pago;
+    const pl = plano(), n = pl ? pl.vezes : 0, quando = retirada() ? 'retirada' : 'entrega';
+    $('#fim-retirada').hidden = !retirada();
+    $('#fim-retirada').innerHTML = `<b>Endereço da retirada:</b> ${esc(C.retirada.enderecoCompleto || `${C.retirada.rua}, ${C.retirada.bairro}, ${C.cidade} (o número vai pelo WhatsApp)`)}`;
+    $('#lg-dias').textContent = `Escolha ${n} dias de ${quando} na semana`;
+    $$('#op-dias input').forEach(i => { i.checked = (P.dias || []).includes(i.value); });
+    marcarDias();
+  }
+  function marcarDias() {
+    const pl = plano(), n = pl ? pl.vezes : 0, sel = $$('#op-dias input:checked').map(i => i.value);
+    P.dias = sel;
+    $$('#op-dias input').forEach(i => { i.disabled = !i.checked && sel.length >= n; });
+    const falta = n - sel.length;
+    $('#dias-msg').textContent = falta > 0 ? `Falta escolher ${falta} ${falta === 1 ? 'dia' : 'dias'}.` : '';
+    let msg = `${C.mensagemWhatsapp}. Pedido ${$('#fim-cod').textContent}.`;
+    if (sel.length) msg += ` Dias de ${retirada() ? 'retirada' : 'entrega'}: ${sel.join(', ')}.`;
+    $('#fim-zap').href = zap(msg);
+  }
+  async function salvarDias() {
+    if (!C.registrarNoFirebase) return;
+    const cod = $('#fim-cod').textContent, n = plano() ? plano().vezes : 0;
+    if (!cod || cod === '-' || P.dias.length !== n) return;
+    try { await gravar('dias', `${cod}-${Date.now()}`, { codigo: cod, dias: P.dias, receber: P.receber }); } catch (e) { console.error(e); }
   }
 
   /* ---------- troca de pão ---------- */
@@ -375,6 +403,7 @@
     $('#op-planos').addEventListener('change', e => { P.plano = e.target.value; erro(''); resumo(); });
     $('#op-paes').addEventListener('change', e => { P.pao = e.target.value; erro(''); resumo(); });
     $('#op-paes2').addEventListener('change', e => { P.pao2 = e.target.value; erro(''); resumo(); });
+    $('#op-dias').addEventListener('change', () => { marcarDias(); guardar(); salvarDias(); });
     $('#op-receber').addEventListener('change', e => { P.receber = e.target.value; mostrarReceber(); erro(''); resumo(); });
     $('#op-tipos').addEventListener('change', e => { P.tipos = +e.target.value; rotulosPao(); erro(''); resumo(); });
     $('#op-planos').addEventListener('change', rotulosPao);
