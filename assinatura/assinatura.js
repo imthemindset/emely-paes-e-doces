@@ -403,6 +403,7 @@
     ev.preventDefault();
     const er = t => { $('#t-erro').textContent = t; return false; };
     er('');
+    if (C.testeSemValidacao) return trocaTeste();
     const nome = $('#t-nome').value.trim(), d = so($('#t-doc').value), data = $('#t-data').value;
     const novo = document.querySelector('input[name=t-pao]:checked');
     if (!docOk(d)) return er('Confira o CPF ou CNPJ da assinatura.');
@@ -430,9 +431,20 @@
     try { localStorage.setItem(chaveLocal, '1'); } catch (e) {}
     btn.disabled = false;
     const msg = `Olá, sou ${nome} e pedi a troca do meu pão da assinatura: sai ${paSai.nome}, entra ${pa.nome}, a partir de ${dataBR}.`;
-    $('#t-fim-texto').textContent = `Sai ${paSai.nome}, entra ${pa.nome}, a partir de ${dataBR}. Para confirmar, envie a mensagem no WhatsApp.`;
+    fimTroca(msg, `Sai ${paSai.nome}, entra ${pa.nome}, a partir de ${dataBR}. Para confirmar, envie a mensagem no WhatsApp.`);
+  }
+  function fimTroca(msg, texto) {
+    $('#t-fim-texto').textContent = texto;
     $('#t-zap').href = zap(msg);
     $('#form-troca').hidden = true; $('#t-fim').hidden = false; scrollTo(0, 0);
+  }
+  function trocaTeste() {   // modo de teste: pede a troca sem CPF nem conferências e não grava nada
+    const nome = $('#t-nome').value.trim() || 'Cliente teste';
+    const novo = document.querySelector('input[name=t-pao]:checked') || document.querySelector('input[name=t-pao]');
+    const pa = pao(novo.value), paSai = pao($('#t-sai').value) || C.paes.find(p => p.id !== pa.id) || pa;
+    const data = $('#t-data').value || dataISO(minTroca()), dataBR = data.split('-').reverse().join('/');
+    fimTroca(`Olá, sou ${nome} e pedi a troca do meu pão da assinatura: sai ${paSai.nome}, entra ${pa.nome}, a partir de ${dataBR}.`,
+      `Sai ${paSai.nome}, entra ${pa.nome}, a partir de ${dataBR}. Para confirmar, envie a mensagem no WhatsApp. (modo de teste)`);
   }
 
   /* ---------- eventos ---------- */
@@ -467,6 +479,7 @@
     [$('#ver-termos'), $('#ver-termos2')].forEach(b => b.addEventListener('click', () => dlg.showModal()));
     $('#fechar-termos').addEventListener('click', () => dlg.close());
     $('#t-data').min = dataISO(minTroca());
+    if (C.testeSemValidacao) { $('#t-resto').hidden = false; $('#t-nome').readOnly = false; }
     $('#form-troca').addEventListener('submit', pedirTroca);
     $('#t-sai').addEventListener('change', travarNovo);
     ['#t-doc', '#t-email'].forEach(s => { $(s).addEventListener('change', buscarAssinatura); $(s).addEventListener('blur', buscarAssinatura); });
