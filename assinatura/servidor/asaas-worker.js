@@ -23,7 +23,8 @@ export default {
       const plano = C.planos.find(x => x.id === p.plano);
       const pao = C.paes.find(x => x.id === p.pao);
       const so = v => String(v || '').replace(/\D/g, '');
-      if (!plano || !pao) return resp({ erro: 'Plano ou pão inválido.' }, 400);
+      const pao2 = p.pao2 ? C.paes.find(x => x.id === p.pao2) : null;
+      if (!plano || !pao || (p.pao2 && !pao2)) return resp({ erro: 'Plano ou pão inválido.' }, 400);
       if (!['cartao', 'pix'].includes(p.pagamento)) return resp({ erro: 'Forma de pagamento inválida.' }, 400);
       const doc = so(p.doc);
       if (![11, 14].includes(doc.length) || !p.nome || !p.email) return resp({ erro: 'Dados do cliente incompletos.' }, 400);
@@ -46,7 +47,7 @@ export default {
         return j;
       };
       const hoje = new Date(Date.now() - 4 * 3600e3).toISOString().slice(0, 10); // horário de Cuiabá
-      const descricao = `Assinatura ${plano.nome} - ${pao.nome} (${p.codigo})`;
+      const descricao = `Assinatura ${plano.nome} - ${pao.nome}${pao2 ? ' + ' + pao2.nome : ''} (${p.codigo})`;
       const endereco = { address: p.rua, addressNumber: p.numero, complement: p.complemento, province: p.bairro, postalCode: so(p.cep) };
 
       if (p.pagamento === 'cartao') {

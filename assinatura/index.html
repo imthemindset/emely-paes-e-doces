@@ -1,10 +1,9 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#a8661f">
-<title>Assinatura de pães · Emely Pães e Doces</title>
+<title>Assinatura de pães · Dourá Pães e Doces</title>
 <meta name="description" content="Pão caseiro fresquinho toda semana na sua porta em Sinop. Assinatura mensal, cancele quando quiser.">
-<link rel="icon" type="image/png" href="../icons/icon-192.png">
-<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2216%22 fill=%22%23a8661f%22/%3E%3Ctext x=%2232%22 y=%2245%22 font-size=%2238%22 font-family=%22Georgia,serif%22 text-anchor=%22middle%22 fill=%22%23fff%22%3ED%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Figtree:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -20,7 +19,8 @@ p{margin:0}
 .prep{background:var(--goi);color:#fff;text-align:center;font-size:14px;font-weight:600;padding:6px 12px}
 .topo{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:16px;max-width:1120px;margin:0 auto;padding-inline:max(5vw,16px)}
 .marca{font-family:"Young Serif",Georgia,serif;font-size:20px;color:var(--ink);text-decoration:none;display:flex;align-items:center;gap:10px}
-.marca img{width:34px;height:34px;border-radius:9px}
+.selo-d{width:40px;height:40px;border-radius:11px;background:var(--car);color:#fff;display:grid;place-items:center;font:400 24px "Young Serif",Georgia,serif;flex:none}
+.marca .nome{display:grid;line-height:1}.marca b{font-weight:400;font-size:26px}.marca small{font:600 13px Figtree,sans-serif;color:var(--mute);letter-spacing:.04em;margin-top:4px}
 .lk{color:var(--car);font-weight:600;text-decoration:none;min-height:44px;display:inline-flex;align-items:center}
 .hero{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:32px;align-items:center}
 .hero .selo{display:inline-block;background:var(--card);color:var(--car);font-weight:700;font-size:14px;padding:4px 12px;border-radius:99px;margin-bottom:14px}
@@ -93,7 +93,7 @@ dialog p{margin:0 0 10px;color:var(--ink)}
 </head><body>
 <div class="prep" id="prep" hidden></div>
 <div class="topo">
-  <a class="marca" href="./"><img src="../icons/icon-192.png" alt="">Emely Pães e Doces</a>
+  <a class="marca" href="./" aria-label="Dourá, pães e doces"><span class="selo-d" aria-hidden="true">D</span><span class="nome"><b>Dourá</b><small>pães e doces</small></span></a>
   <a class="lk" href="#troca" id="lk-troca">Trocar meu pão</a>
 </div>
 
@@ -120,7 +120,7 @@ dialog p{margin:0 0 10px;color:var(--ink)}
     <h2>Como funciona</h2>
     <div class="como">
       <div><b>1</b>Escolha o plano: 2 ou 5 pães por semana.</div>
-      <div><b>2</b>Escolha o seu pão e informe o endereço em Sinop.</div>
+      <div><b>2</b>Escolha um tipo de pão ou dois diferentes e informe o endereço em Sinop.</div>
       <div><b>3</b>Pague no cartão de crédito ou Pix. Todo mês renova sozinho.</div>
       <div><b>4</b>Quer outro pão? Troque 1 vez por mês, avisando com <span data-antec>10</span> dias de antecedência.</div>
     </div>
@@ -168,7 +168,12 @@ dialog p{margin:0 0 10px;color:var(--ink)}
           <label>Complemento<input id="compl" placeholder="Casa, apto, referência"></label>
         </div>
         <fieldset style="margin-top:22px"><legend>Quantas vezes por semana?</legend><div class="opcoes" id="op-planos"></div></fieldset>
-        <fieldset style="margin-top:18px"><legend>Qual pão?</legend><div class="opcoes" id="op-paes"></div></fieldset>
+        <fieldset style="margin-top:18px"><legend>Um tipo de pão ou dois diferentes?</legend><div class="opcoes" id="op-tipos">
+          <label class="opc"><input type="radio" name="tipos" value="1" checked><span>Um tipo só<small>Todos os pães iguais</small></span></label>
+          <label class="opc"><input type="radio" name="tipos" value="2"><span>Dois tipos<small>Dois pães diferentes na semana</small></span></label>
+        </div></fieldset>
+        <fieldset style="margin-top:18px"><legend id="lg-pao">Qual pão?</legend><div class="opcoes" id="op-paes"></div></fieldset>
+        <fieldset style="margin-top:18px" id="box-pao2" hidden><legend id="lg-pao2">Segundo pão</legend><div class="opcoes" id="op-paes2"></div></fieldset>
       </div>
       <!-- Etapa 3 -->
       <div data-etapa="3" hidden>
@@ -215,6 +220,7 @@ dialog p{margin:0 0 10px;color:var(--ink)}
       <label>CPF ou CNPJ da assinatura<input id="t-doc" inputmode="numeric" required></label>
       <label>A partir de<input id="t-data" type="date" required></label>
     </div>
+    <label style="margin-top:14px">Qual pão vai sair?<select id="t-sai"></select></label>
     <fieldset style="margin-top:18px"><legend>Novo pão</legend><div class="opcoes" id="t-paes"></div></fieldset>
     <p class="erro" id="t-erro" role="alert" style="margin-top:14px"></p>
     <div id="t-ok" class="aviso ok" hidden style="margin-top:14px"></div>
@@ -223,9 +229,9 @@ dialog p{margin:0 0 10px;color:var(--ink)}
 </section>
 </main>
 
-<footer class="band" id="rodape">Emely Pães e Doces · Sinop (MT) · <button type="button" class="lnk" id="ver-termos2">Termos da assinatura</button></footer>
+<footer class="band" id="rodape">Dourá · pães e doces · Sinop (MT) · <button type="button" class="lnk" id="ver-termos2">Termos da assinatura</button></footer>
 
 <dialog id="dlg-termos"><h3 style="margin-bottom:12px">Termos da assinatura</h3><div id="termos"></div><div class="acoes" style="justify-content:flex-end"><button class="btn" type="button" id="fechar-termos">Fechar</button></div></dialog>
 
-<script src="assinatura.js?v=20261214b"></script>
+<script src="assinatura.js?v=20261214d"></script>
 </body></html>

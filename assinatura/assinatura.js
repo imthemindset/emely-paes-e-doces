@@ -1,4 +1,4 @@
-/* Emely Pães e Doces: página de venda da assinatura de pães.
+/* Dourá pães e doces (Emely): página de venda da assinatura de pães.
    Tudo que muda (preços, pães, bairros e taxas, WhatsApp, termos, pagamento) fica em config.json.
    Pagamento: modo "manual" (pedido registrado, cobrança combinada pelo WhatsApp) ou
    modo "asaas" (envia o pedido para o servidor em servidor/asaas-worker.js, que cria a assinatura no Asaas
@@ -18,7 +18,7 @@
     appId: '1:313457678965:web:3d2059b93cc7cabf59f63c'
   };
   let C, etapa = 1, enviando = false;
-  const P = { plano: null, pao: null };
+  const P = { plano: null, pao: null, tipos: 1, pao2: null };
 
   /* ---------- validações e máscaras ---------- */
   function cpfOk(c) {
@@ -59,6 +59,16 @@
     return { plano: pl.preco, entrega, entregas, total: Math.round((pl.preco + entrega) * 100) / 100 };
   }
 
+  /* dois tipos: divide os pães da semana (2x = 1 + 1; 5x = 3 + 2) */
+  function qtdPaes() { const n = plano() ? plano().vezes : 0; return P.tipos === 2 ? [Math.ceil(n / 2), Math.floor(n / 2)] : [n, 0]; }
+  function rotulosPao() {
+    const dois = P.tipos === 2, q = qtdPaes();
+    $('#box-pao2').hidden = !dois;
+    $('#lg-pao').textContent = dois ? `Primeiro pão (${q[0]} por semana)` : 'Qual pão?';
+    $('#lg-pao2').textContent = `Segundo pão (${q[1]} por semana)`;
+    if (!dois) { P.pao2 = null; $$('input[name=pao2]').forEach(r => { r.checked = false; }); }
+  }
+
   /* ---------- telas ---------- */
   function rota() {
     const h = location.hash;
@@ -71,7 +81,7 @@
     ['venda', 'checkout', 'troca', 'fim'].forEach(n => { $('#v-' + n).hidden = n !== v; });
     $('#lk-troca').hidden = v === 'troca';
     if (v === 'checkout' && !P.plano) { P.plano = C.planos[0].id; }
-    if (v === 'checkout') { mostrarEtapa(etapa); }
+    if (v === 'checkout') { rotulosPao(); mostrarEtapa(etapa); }
     if (v === 'venda' && h.length > 1) { const alvo = document.getElementById(h.slice(1)); if (alvo) alvo.scrollIntoView(); }
     else scrollTo(0, 0);
   }
@@ -86,13 +96,15 @@
       <article class="plano${i === C.planos.length - 1 ? ' dest' : ''}">
         <h3>${esc(p.nome)}</h3>
         <div class="preco">${brl(p.preco)} <small>/mês + entrega</small></div>
-        <ul><li>Entregas: ${esc(p.dias)}</li><li>Você escolhe o pão</li><li>Troca do pão 1x por mês</li><li>Cancele quando quiser</li></ul>
+        <ul><li>Entregas: ${esc(p.dias)}</li><li>Um tipo de pão ou dois diferentes</li><li>Troca do pão 1x por mês</li><li>Cancele quando quiser</li></ul>
         <button class="btn" type="button" data-assinar="${esc(p.id)}">Assinar ${esc(p.nome.toLowerCase())}</button>
       </article>`).join('');
     $('#lista-paes').innerHTML = C.paes.map(p => `<div class="plano"><h3>${esc(p.nome)}</h3><p style="color:var(--mute)">${esc(p.desc || '')}</p></div>`).join('');
     $('#op-planos').innerHTML = C.planos.map(p => `<label class="opc"><input type="radio" name="plano" value="${esc(p.id)}"><span>${p.vezes}x por semana<small>${esc(p.dias)} · ${brl(p.preco)}/mês</small></span></label>`).join('');
     const opPaes = nome => C.paes.map((p, i) => `<label class="opc"><input type="radio" name="${nome}" value="${esc(p.id)}"${nome === 't-pao' && i === 0 ? ' checked' : ''}><span>${esc(p.nome)}<small>${esc(p.desc || '')}</small></span></label>`).join('');
     $('#op-paes').innerHTML = opPaes('pao');
+    $('#op-paes2').innerHTML = opPaes('pao2');
+    $('#t-sai').innerHTML = '<option value="">Selecione</option>' + C.paes.map(p => `<option value="${esc(p.id)}">${esc(p.nome)}</option>`).join('');
     $('#t-paes').innerHTML = opPaes('t-pao');
     $('#bairro').innerHTML = '<option value="">Selecione o bairro</option>' +
       Object.keys(C.taxaEntrega.bairros).sort((a, b) => a.localeCompare(b, 'pt-BR')).map(b => `<option>${esc(b)}</option>`).join('') +
@@ -116,7 +128,11 @@
     const pl = plano(), pa = pao(), v = valores();
     let h = '';
     if (pl) h += linha('Plano', esc(pl.nome)) + linha('Entregas', esc(pl.dias));
-    if (pa) h += linha('Pão', esc(pa.nome));
+    if (pa) {
+      const q = qtdPaes();
+      if (P.tipos === 2 && P.pao2) h += linha('Pães', `${esc(pa.nome)} (${q[0]}x)<br>${esc(pao(P.pao2).nome)} (${q[1]}x)`);
+      else h += linha('Pão', esc(pa.nome));
+    }
     if (etapa < 3) {
       h += pl ? `<p class="total">${brl(pl.preco)}</p><p style="color:var(--mute);font-size:14px">por mês, sem a entrega</p>` : '';
     } else if (v) {
@@ -137,6 +153,7 @@
     if (C.testeSemValidacao) {   // modo de teste: avança sem conferir os dados
       if (!P.plano) P.plano = C.planos[0].id;
       if (!P.pao) P.pao = C.paes[0].id;
+      if (P.tipos === 2 && !P.pao2) P.pao2 = (C.paes.find(p => p.id !== P.pao) || C.paes[0]).id;
       return erro('');
     }
     if (n === 1) {
@@ -156,7 +173,9 @@
       if (!$('#rua').value.trim()) return erro('Escreva a rua.', $('#rua'));
       if (!$('#numero').value.trim()) return erro('Escreva o número (ou S/N).', $('#numero'));
       if (!P.plano) return erro('Escolha 2 ou 5 vezes por semana.');
-      if (!P.pao) return erro('Escolha o pão.');
+      if (!P.pao) return erro(P.tipos === 2 ? 'Escolha o primeiro pão.' : 'Escolha o pão.');
+      if (P.tipos === 2 && !P.pao2) return erro('Escolha o segundo pão.');
+      if (P.tipos === 2 && P.pao2 === P.pao) return erro('Os dois pães precisam ser diferentes, ou escolha "Um tipo só".');
     }
     if (n === 3) {
       if (!$('#aceite').checked) return erro('Para finalizar, marque que aceita os termos.', $('#aceite'));
@@ -213,6 +232,8 @@
       cidade: C.cidade, uf: C.uf, cep: so($('#cep').value), bairro: bairroEscolhido(), rua: $('#rua').value.trim(),
       numero: $('#numero').value.trim(), complemento: $('#compl').value.trim(),
       plano: pl.id, vezesPorSemana: pl.vezes, dias: pl.dias, pao: pa.id, paoNome: pa.nome,
+      tiposDePao: P.tipos, pao2: P.tipos === 2 ? P.pao2 : '', paoNome2: P.tipos === 2 ? pao(P.pao2).nome : '',
+      paesPorSemana: P.tipos === 2 ? `${qtdPaes()[0]}x ${pa.nome} + ${qtdPaes()[1]}x ${pao(P.pao2).nome}` : `${pl.vezes}x ${pa.nome}`,
       pagamento: document.querySelector('input[name=pag]:checked').value,
       valorPlano: v.plano, valorEntrega: v.entrega, total: v.total, aceitouTermos: true, status: 'novo'
     };
@@ -268,10 +289,13 @@
     const agora = new Date(), mes = `${agora.getUTCFullYear()}-${agora.getUTCMonth() + 1}`;
     const id = `${d}-${mes}`, chaveLocal = 'emely-troca-' + id;
     if (localStorage.getItem(chaveLocal)) return er('Você já pediu uma troca este mês. A próxima pode ser no mês que vem.');
-    const pa = pao(novo.value), dataBR = data.split('-').reverse().join('/');
+    const sai = $('#t-sai').value;
+    if (!sai) return er('Escolha qual pão vai sair.');
+    if (sai === novo.value) return er('O novo pão é igual ao que sai. Escolha outro.');
+    const pa = pao(novo.value), paSai = pao(sai), dataBR = data.split('-').reverse().join('/');
     const btn = $('#t-enviar'); btn.disabled = true;
     try {
-      if (C.registrarNoFirebase) await gravar('trocas', id, { nome, doc: d, mes, pao: pa.id, paoNome: pa.nome, aPartirDe: data });
+      if (C.registrarNoFirebase) await gravar('trocas', id, { nome, doc: d, mes, sai: paSai.id, saiNome: paSai.nome, pao: pa.id, paoNome: pa.nome, aPartirDe: data });
     } catch (e) {
       btn.disabled = false;
       const negado = e && e.code === 'permission-denied';
@@ -281,7 +305,7 @@
     }
     try { localStorage.setItem(chaveLocal, '1'); } catch (e) {}
     btn.disabled = false;
-    const msg = `Olá, sou ${nome} e pedi a troca do meu pão da assinatura para ${pa.nome} a partir de ${dataBR}.`;
+    const msg = `Olá, sou ${nome} e pedi a troca do meu pão da assinatura: sai ${paSai.nome}, entra ${pa.nome}, a partir de ${dataBR}.`;
     $('#t-ok').innerHTML = `${C.registrarNoFirebase ? 'Pedido de troca registrado.' : ''} Para confirmar, envie no WhatsApp: <div class="acoes" style="justify-content:flex-start;margin-top:10px"><a class="btn zap" target="_blank" rel="noopener" href="${zap(msg)}">Confirmar no WhatsApp</a></div>`;
     $('#t-ok').hidden = false;
   }
@@ -298,6 +322,9 @@
     $('#bairroOutro').addEventListener('input', resumo);
     $('#op-planos').addEventListener('change', e => { P.plano = e.target.value; erro(''); resumo(); });
     $('#op-paes').addEventListener('change', e => { P.pao = e.target.value; erro(''); resumo(); });
+    $('#op-paes2').addEventListener('change', e => { P.pao2 = e.target.value; erro(''); resumo(); });
+    $('#op-tipos').addEventListener('change', e => { P.tipos = +e.target.value; rotulosPao(); erro(''); resumo(); });
+    $('#op-planos').addEventListener('change', rotulosPao);
     $$('#form input').forEach(i => i.addEventListener('input', () => i.removeAttribute('aria-invalid')));
     $('#aceite').addEventListener('change', () => { $('#aceite').removeAttribute('aria-invalid'); erro(''); });
     $('#form').addEventListener('submit', e => {

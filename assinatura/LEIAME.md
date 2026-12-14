@@ -1,4 +1,4 @@
-# Assinatura de pães: página de venda
+# Assinatura de pães (marca Dourá · pães e doces): página de venda
 
 Endereço: https://imthemindset.github.io/emely-paes-e-doces/assinatura/
 
