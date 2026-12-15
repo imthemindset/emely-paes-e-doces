@@ -1,14 +1,14 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#a8661f">
+<meta name="theme-color" content="#b0621a">
 <title>Assinatura de pães · Dourá Pães e Doces</title>
 <meta name="description" content="Pão caseiro fresquinho toda semana, pronto para você buscar em Sinop. Assinatura mensal, cancele quando quiser.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2216%22 fill=%22%23a8661f%22/%3E%3Ctext x=%2232%22 y=%2245%22 font-size=%2238%22 font-family=%22Georgia,serif%22 text-anchor=%22middle%22 fill=%22%23fff%22%3ED%3C/text%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2216%22 fill=%22%23b0621a%22/%3E%3Ctext x=%2232%22 y=%2245%22 font-size=%2238%22 font-family=%22Georgia,serif%22 text-anchor=%22middle%22 fill=%22%23fff%22%3ED%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Figtree:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-/* Mesma identidade do app: branco, cacau, caramelo de doce de leite, goiabada como acento; Young Serif + Figtree */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1b1310);--ink:light-dark(#2a1a12,#f3e9df);--mute:light-dark(#7a6558,#b9a596);--line:light-dark(#eadfd3,#3a2c24);--card:light-dark(#f7ecdf,#2a1e18);--car:light-dark(#a8661f,#e0a45e);--goi:light-dark(#c2224a,#ff6f8e);--field:light-dark(#fff,#140e0b);--ok:light-dark(#1f7a4a,#5fd39a)}
+/* Cores de padaria: creme de massa, casca dourada, mel e crosta tostada; Young Serif + Figtree */
+:root{color-scheme:light dark;--bg:light-dark(#fdf6ec,#1c130d);--ink:light-dark(#3a2314,#f6ead9);--mute:light-dark(#7d5f48,#c4ab92);--line:light-dark(#ecd9bf,#3d2b1e);--card:light-dark(#f6e6cf,#2b1d14);--car:light-dark(#b0621a,#eaa457);--goi:light-dark(#9c3a12,#f39a5c);--mel:light-dark(#e8a838,#e8a838);--field:light-dark(#fffaf3,#150e09);--ok:light-dark(#2f7d3f,#6fd08a);--sombra:light-dark(0 10px 30px rgba(120,70,20,.14),0 10px 30px rgba(0,0,0,.4))}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:"Young Serif",Georgia,serif;font-weight:400;line-height:1.1;margin:0;text-wrap:balance}
@@ -104,9 +104,43 @@ dialog::backdrop{background:rgba(20,12,8,.55)}
 dialog p{margin:0 0 8px;color:var(--ink);font-size:15px}
 dialog h4{margin:16px 0 6px;font:700 15px Figtree,sans-serif;color:var(--car)}
 [hidden]{display:none!important}
+/* ---- visual de padaria ---- */
+.hero-wrap{background:radial-gradient(120% 90% at 85% 20%,light-dark(#f9d9a8,#3a2414) 0%,transparent 60%),linear-gradient(180deg,light-dark(#fbe9cf,#24180f),var(--bg))}
+.hero .selo{background:var(--mel);color:#3a2314}
+h1{color:light-dark(#4a2611,#fbe9cf)}
+.pao-box{position:relative;justify-self:center;width:100%;max-width:360px}
+.pao-art{max-width:none;border-radius:48% 52% 46% 54%/58% 56% 44% 42%;aspect-ratio:1.15;background:radial-gradient(ellipse at 38% 28%,#f6d39a 0%,#dc9a4c 38%,#b0621a 70%,#7a3e14 100%);box-shadow:inset -22px -26px 0 rgba(70,30,8,.22),inset 14px 12px 30px rgba(255,230,180,.35),0 30px 60px rgba(120,60,15,.32)}
+.pao-art::before,.pao-art::after{left:20%;right:20%;height:12px;background:linear-gradient(90deg,transparent,rgba(255,236,200,.75),transparent);transform:rotate(-22deg)}
+.pao-box::before{content:'';position:absolute;inset:6% 8%;background:radial-gradient(circle,rgba(255,255,255,.55) 1px,transparent 1.6px) 0 0/14px 14px;border-radius:50%;opacity:.5;pointer-events:none;z-index:1;mask:radial-gradient(circle at 40% 30%,#000 20%,transparent 60%)}
+.flut{position:absolute;z-index:2;background:var(--bg);color:var(--ink);font-weight:700;font-size:14px;padding:8px 14px;border-radius:99px;box-shadow:var(--sombra);white-space:nowrap}
+.flut.f1{left:-4%;bottom:10%}.flut.f2{right:-4%;top:8%;background:var(--goi);color:#fff}
+@media(max-width:760px){.pao-box{max-width:240px;order:-1}.flut{font-size:12px;padding:6px 10px}}
+.vantagens{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;padding-block:8px 20px}
+.vantagens div{display:grid;gap:2px;color:var(--mute);font-size:14px;padding:12px 14px;border-radius:14px;background:var(--card)}
+.vantagens b{color:var(--ink);font-size:16px}
+.alt{background:var(--card);box-shadow:0 0 0 100vmax var(--card);clip-path:inset(0 -100vmax)}
+.alt .como div{background:var(--bg)}
+.alt details{border-color:light-dark(#e3c9a6,#4a3526)}
+.plano{background:light-dark(#fffaf3,#23170f);box-shadow:var(--sombra);transition:transform .2s}
+.plano:hover{transform:translateY(-3px)}
+.plano.dest{position:relative;border:2px solid var(--mel);background:light-dark(#fff3df,#2e1f13)}
+.plano.dest::before{content:'Mais econômico';position:absolute;top:-13px;left:20px;background:var(--mel);color:#3a2314;font-weight:700;font-size:13px;padding:3px 12px;border-radius:99px}
+.como b{width:46px;height:46px;border-radius:50%;background:var(--mel);color:#3a2314;display:grid;place-items:center;font-size:24px;margin-bottom:8px}
+.paes .plano{grid-template-columns:72px minmax(0,1fr);align-items:center;gap:4px 14px}
+.paes .plano .mini{grid-row:span 2;width:72px;aspect-ratio:1.15;border-radius:48% 52% 46% 54%/58% 56% 44% 42%;background:radial-gradient(ellipse at 38% 28%,#f6d39a,#dc9a4c 40%,#b0621a 75%,#7a3e14);box-shadow:inset -8px -10px 0 rgba(70,30,8,.2)}
+.paes .plano .mini.leite{background:radial-gradient(ellipse at 38% 28%,#fff1d6,#f0c98c 45%,#d6984d 80%,#a8661f)}
+.paes .plano img.mini{object-fit:cover;box-shadow:none;border-radius:14px}
+.btn{box-shadow:0 6px 16px light-dark(rgba(176,98,26,.28),rgba(0,0,0,.35))}
+.btn.ghost,.btn:disabled{box-shadow:none}
+.btn:hover{filter:brightness(1.06)}
+@media(max-width:760px){.vantagens{grid-template-columns:1fr 1fr;gap:8px}.vantagens div{padding:10px 12px}.como div{display:flex;gap:12px;align-items:center}.como b{margin:0;flex:none;width:40px;height:40px;font-size:20px}}
+.btn:not(.ghost):not(.zap),.prep,.flut.f2,.selo-d{color:light-dark(#fff,#2a160a)}
+.cta-fixo{display:none}
+@media(max-width:760px){.cta-fixo{display:flex;position:fixed;left:16px;right:16px;bottom:14px;z-index:20}.cta-fixo[hidden]{display:none!important}body:has(.cta-fixo:not([hidden])) footer{padding-bottom:84px}}
 </style>
 </head><body>
 <div class="prep" id="prep" hidden></div>
+<a class="btn cta-fixo" id="cta-fixo" href="#planos">Quero assinar</a>
 <div class="topo">
   <a class="marca" href="./" aria-label="Dourá, pães e doces"><span class="selo-d" aria-hidden="true">D</span><span class="nome"><b>Dourá</b><small>pães e doces</small></span></a>
   <nav class="menu" id="menu" aria-label="Menu"><a href="#planos">Planos</a><a href="#como">Como funciona</a><a href="#paes">Nossos pães</a><a href="#duvidas">Dúvidas</a><a href="#troca" class="lk">Trocar meu pão</a></nav>
@@ -115,15 +149,25 @@ dialog h4{margin:16px 0 6px;font:700 15px Figtree,sans-serif;color:var(--car)}
 <main>
 <!-- ============ PÁGINA DE VENDA ============ -->
 <div id="v-venda">
-  <section class="band hero">
+  <div class="hero-wrap"><section class="band hero">
     <div>
       <span class="selo">Assinatura de pães · Sinop (MT)</span>
       <h1>Pão caseiro fresquinho, toda semana</h1>
       <p class="sub">Você escolhe o pão e quantas vezes por semana. A gente assa e você retira no Jardim Maringá, em Sinop. Assinatura mensal, cancele quando quiser.</p>
       <div class="acoes" style="justify-content:flex-start"><a class="btn" href="#planos">Ver os planos</a></div>
     </div>
-    <div class="pao-art" role="img" aria-label="Pão caseiro"></div>
-  </section>
+    <div class="pao-box">
+      <div class="pao-art" role="img" aria-label="Pão caseiro"></div>
+      <span class="flut f1">Retirada sem taxa</span>
+      <span class="flut f2" id="flut-desc">Desconto na assinatura</span>
+    </div>
+  </section></div>
+  <div class="band vantagens">
+    <div><b>Caseiro e artesanal</b>Feito pela Dourá, em Sinop</div>
+    <div><b id="vt-desc">Desconto</b>na assinatura</div>
+    <div><b>Você escolhe</b>o pão e os dias</div>
+    <div><b>Sem fidelidade</b>cancele quando quiser</div>
+  </div>
 
   <section class="band" id="planos">
     <h2>Escolha seu plano</h2>
@@ -131,7 +175,7 @@ dialog h4{margin:16px 0 6px;font:700 15px Figtree,sans-serif;color:var(--car)}
     <div class="planos" id="lista-planos"></div>
   </section>
 
-  <section class="band" id="como">
+  <section class="band alt" id="como">
     <h2>Como funciona</h2>
     <div class="como">
       <div><b>1</b>Escolha o plano: 2 ou 5 pães por semana.</div>
@@ -146,7 +190,7 @@ dialog h4{margin:16px 0 6px;font:700 15px Figtree,sans-serif;color:var(--car)}
     <div class="paes" id="lista-paes"></div>
   </section>
 
-  <section class="band" id="duvidas">
+  <section class="band alt" id="duvidas">
     <h2>Dúvidas</h2>
     <details><summary>Posso cancelar quando quiser?</summary><p>Sim. É só chamar no WhatsApp. O cancelamento vale para as próximas cobranças e você continua retirando os pães do mês que já pagou.</p></details>
     <details><summary>Como troco o meu pão?</summary><p>Em "Trocar meu pão", no topo desta página. Pode trocar 1 vez por mês, com pelo menos <span data-antec>10</span> dias de antecedência.</p></details>
@@ -282,5 +326,5 @@ dialog h4{margin:16px 0 6px;font:700 15px Figtree,sans-serif;color:var(--car)}
 
 <dialog id="dlg-termos"><h3 style="margin-bottom:12px">Termos da assinatura</h3><div id="termos"></div><div class="acoes" style="justify-content:flex-end"><button class="btn" type="button" id="fechar-termos">Fechar</button></div></dialog>
 
-<script src="assinatura.js?v=20261215a"></script>
+<script src="assinatura.js?v=20261215c"></script>
 </body></html>

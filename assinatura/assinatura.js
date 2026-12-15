@@ -119,7 +119,7 @@
     if (h === '#termos' && !$('#dlg-termos').open) $('#dlg-termos').showModal();   // link do e-mail de boas-vindas
     const v = h === '#pago' ? 'fim' : h === '#checkout' ? 'checkout' : h === '#troca' ? 'troca' : h === '#concluido' && $('#fim-cod').textContent ? 'fim' : 'venda';
     ['venda', 'checkout', 'troca', 'fim'].forEach(n => { $('#v-' + n).hidden = n !== v; });
-    $('#menu').hidden = v !== 'venda';   // menu (com "Trocar meu pão") só na página de venda
+    $('#menu').hidden = v !== 'venda'; $('#cta-fixo').hidden = v !== 'venda';   // menu (com "Trocar meu pão") só na página de venda
     if (v === 'checkout' && !P.plano) { P.plano = C.planos[0].id; }
     if (v === 'checkout') { rotulosPao(); mostrarEtapa(etapa); }
     if (v === 'venda' && h.length > 1) { const alvo = document.getElementById(h.slice(1)); if (alvo) alvo.scrollIntoView(); }
@@ -143,7 +143,9 @@
         <ul>${desc(p) ? `<li><b style="color:var(--goi)">${desc(p)}% de desconto</b> na assinatura</li>` : ''}<li>Você escolhe os dias de ${C.entregaAtiva === false ? 'retirada' : 'entrega'}</li><li>Um tipo de pão ou dois diferentes</li><li>Troca do pão 1x por mês</li><li>Cancele quando quiser</li></ul>
         <button class="btn" type="button" data-assinar="${esc(p.id)}">Assinar ${esc(p.nome.toLowerCase())}</button>
       </article>`).join('');
-    $('#lista-paes').innerHTML = C.paes.map(p => `<div class="plano"><h3>${esc(p.nome)}</h3><p style="color:var(--mute)">${esc(p.desc || '')}</p></div>`).join('');
+    $('#lista-paes').innerHTML = C.paes.map(p => `<div class="plano">${p.foto ? `<img class="mini" src="${esc(p.foto)}" alt="" loading="lazy">` : `<span class="mini${/leite/i.test(p.nome) ? ' leite' : ''}" aria-hidden="true"></span>`}<h3>${esc(p.nome)}</h3><p style="color:var(--mute)">${esc(p.desc || '')}</p></div>`).join('');
+    const maxDesc = Math.max(0, ...C.planos.map(desc));
+    if (maxDesc) { $('#flut-desc').textContent = `Até ${maxDesc}% de desconto`; $('#vt-desc').textContent = `Até ${maxDesc}% off`; }
     $('#op-planos').innerHTML = C.planos.map(p => `<label class="opc"><input type="radio" name="plano" value="${esc(p.id)}"><span>${p.vezes} pães por semana</span></label>`).join('');
     const opPaes = nome => C.paes.map((p, i) => `<label class="opc"><input type="radio" name="${nome}" value="${esc(p.id)}"${nome === 't-pao' && i === 0 ? ' checked' : ''}><span>${esc(p.nome)}<small>${esc(p.desc || '')}</small>${foto(p)}</span></label>`).join('');
     $('#op-paes').innerHTML = opPaes('pao');
