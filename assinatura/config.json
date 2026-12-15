@@ -81,8 +81,8 @@
     "vezesPorMes": 1
   },
   "pagamento": {
-    "modo": "manual",
-    "endpoint": ""
+    "modo": "asaas",
+    "endpoint": "https://emely-pagamento.marassiemely.workers.dev"
   },
   "registrarNoFirebase": true,
   "termos": [
