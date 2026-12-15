@@ -56,9 +56,10 @@
       { id: 'cuca-doce-de-leite', nome: 'Cuca doce de leite', custoUnit: 19.88 / 6 + 0.82, preco: 20.10 },
     ],
   };
-  const S = { vendas: [], despesas: [], perdas: [], investimentos: [], config: null, ok: false };
+  const S = { vendas: [], despesas: [], perdas: [], investimentos: [], assinStatus: {}, config: null, ok: false };
   async function carregar() {
-    const [v, d, c, pd, inv] = await Promise.all(['financeiro.vendas', 'financeiro.despesas', 'financeiro.config', 'financeiro.perdas', 'financeiro.investimentos'].map((k) => Promise.resolve(store.get(k))));
+    const [v, d, c, pd, inv, as] = await Promise.all(['financeiro.vendas', 'financeiro.despesas', 'financeiro.config', 'financeiro.perdas', 'financeiro.investimentos', 'financeiro.assinStatus'].map((k) => Promise.resolve(store.get(k))));
+    S.assinStatus = as && typeof as === 'object' ? as : {};
     S.investimentos = Array.isArray(inv) ? inv : [];
     S.vendas = Array.isArray(v) ? v : [];
     S.perdas = Array.isArray(pd) ? pd : [];
@@ -256,10 +257,10 @@
   const nomeTipo = (t) => (TIPOS_PERDA[t] || { nome: t }).nome.replace(/ \(.*\)$/, '');
 
   // ---------- aba Vendas ----------
-  const UI = { vendaData: hoje(), periodoTipo: 'dia', periodoRef: hoje(), despMes: mesDe(hoje()), perIni: mesDe(hoje()) + '-01', perFim: hoje(), perdaData: hoje(), saida: 'gastos', resAba: 'res', ...(() => { try { return JSON.parse(sessionStorage.getItem('emely.ui')) || {}; } catch (e) { return {}; } })(), perdaMes: mesDe(hoje()) };
+  const UI = { vendaData: hoje(), periodoTipo: 'dia', periodoRef: hoje(), despMes: mesDe(hoje()), perIni: mesDe(hoje()) + '-01', perFim: hoje(), perdaData: hoje(), saida: 'gastos', resAba: 'res', vendaAba: 'vendas', ...(() => { try { return JSON.parse(sessionStorage.getItem('emely.ui')) || {}; } catch (e) { return {}; } })(), perdaMes: mesDe(hoje()) };
   const refreshers = new Set();
   // espera o foco chegar no próximo campo antes de decidir se pode redesenhar
-  const lembrar = () => { try { sessionStorage.setItem('emely.ui', JSON.stringify({ saida: UI.saida, resAba: UI.resAba })); } catch (e) { /* sem armazenamento */ } };
+  const lembrar = () => { try { sessionStorage.setItem('emely.ui', JSON.stringify({ saida: UI.saida, resAba: UI.resAba, vendaAba: UI.vendaAba })); } catch (e) { /* sem armazenamento */ } };
   const atualizar = () => setTimeout(() => refreshers.forEach((f) => f()), 30);
   /* O app pode ficar aberto no celular de um dia para o outro: datas que estavam em "hoje" passam para o novo dia. */
   UI.base = hoje();
@@ -283,7 +284,7 @@
     try { const e = typeof App.prontos === 'function' ? App.prontos() : null; if (e && typeof e.then !== 'function') estoque = e; } catch (e) { estoque = {}; }
     const formas = Object.keys(S.config.taxas);
     const esc2 = completo ? ' style="display:none"' : '';
-    const box = h(`<div class="fin">${completo ? '' : '<h2>Vendas</h2>'}
+    const box = h(`<div class="fin">
       <div class="fin-card">
         <h3 style="margin-top:0">${completo ? 'Preço de cada produto' : 'Quantas de cada?'}${info('"Preço de venda" começa no sugerido. O valor que você colocar aqui fica salvo e vira o preço do produto na aba Vendas (lá ele aparece sem opção de mudar). As vendas são lançadas na aba Vendas.\n\nCusto/un = ingredientes + gastos incalculáveis + embalagem de 1 unidade. Sugerido é o preço pelo método da planilha. Toque no ⓘ do produto para ver como o custo e o sugerido são calculados. O lucro de cada venda aparece no ⓘ da venda, na lista de vendas em Resultados e metas, já com a taxa da forma de pagamento.')}</h3>
         <div data-k="prods">${ps.map((p, i) => `<div class="fin-prod"><div><b>${esc(p.nome)}</b><br><small>${completo ? `Custo ${fmt(p.custoUnit)}/un${p.sugerido != null ? ` • Sugerido <b>${fmt(p.sugerido)}</b>` : ''}` : ''}${estoque[p.id] && estoque[p.id].q > 0 ? `${completo ? ' • ' : ''}${estoque[p.id].q} prontos` : ''} <span data-lu="${i}"></span></small></div>
@@ -554,6 +555,112 @@
     return () => { fixas(); lista(); modoCompra(); };
   }
 
+
+  // ---------- aba Vendas (botões: Vendas | Assinatura) ----------
+  function renderVendasAba(root) {
+    root.innerHTML = '';
+    root.appendChild(h(`<div class="fin" style="padding-bottom:0"><h2>Vendas</h2>
+      <div class="fin-seg" data-k="vseg"><button data-s="vendas">Vendas</button><button data-s="assin">Assinatura</button></div></div>
+      <div data-k="vv"></div><div data-k="va"></div>`));
+    const $ = (k) => root.querySelector(`[data-k="${k}"]`);
+    let fV = renderVendas($('vv')), fA = renderAssinaturas($('va'));
+    const mostrar = () => { $('vv').hidden = UI.vendaAba === 'assin'; $('va').hidden = UI.vendaAba !== 'assin'; $('vseg').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.s === (UI.vendaAba === 'assin' ? 'assin' : 'vendas'))); };
+    $('vseg').querySelectorAll('button').forEach((b) => b.onclick = () => { UI.vendaAba = b.dataset.s; lembrar(); mostrar(); });
+    mostrar();
+    return () => { mostrar(); const a = fV(); if (typeof a === 'function') fV = a; const c = fA(); if (typeof c === 'function') fA = c; };
+  }
+
+  // ---------- Assinatura: clientes que compraram no site (página assinatura/) ----------
+  const DIAS_SEMANA = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'];
+  const fmtDoc = (d) => { d = String(d || ''); return d.length === 11 ? d.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4') : d.length === 14 ? d.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/, '$1.$2.$3/$4-$5') : d; };
+  const fmtTel = (t) => { t = String(t || '').replace(/\D/g, ''); return t.length === 11 ? t.replace(/(\d{2})(\d{5})(\d{4})/, '($1) $2-$3') : t.length === 10 ? t.replace(/(\d{2})(\d{4})(\d{4})/, '($1) $2-$3') : t; };
+  const zapCli = (t) => { t = String(t || '').replace(/\D/g, ''); if (t.length === 10 || t.length === 11) t = '55' + t; return 'https://wa.me/' + t; };
+  const dataHora = (d) => d ? d.toLocaleDateString('pt-BR') + ' ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : 'agora';
+  function renderAssinaturas(root) {
+    root.innerHTML = '';
+    root.appendChild(h(`<div class="fin">
+      <div class="fin-card"><h3 style="margin-top:0">Assinatura de pães${infoG('Aqui caem sozinhos os clientes que compram a assinatura no site (página de venda da assinatura). Aparece nome, contato, plano, pães, dias escolhidos, valor e as trocas de pão pedidas.\n\nCancelamento e cobrança ficam no Asaas. Quando um cliente cancelar, toque em "Marcar como cancelada" para ele sair das contas desta tela.\n\nAs assinaturas não entram nas vendas do dia nem em Resultados e metas: o dinheiro chega pelo Asaas.')}</h3>
+        <div data-k="kpis"><p class="fin-empty">Carregando assinaturas…</p></div></div>
+      <div class="fin-card" data-k="prodc" hidden><h3 style="margin-top:0">Pães por semana${infoG('Quantos pães de cada tipo os assinantes ativos levam por semana, já com as trocas de pão que começaram. Embaixo, quem retira em cada dia (1 pão por dia escolhido).')}</h3><div data-k="prod"></div><div data-k="porDia"></div></div>
+      <div class="fin-card" data-k="trc" hidden><h3 style="margin-top:0">Trocas de pão</h3><div data-k="trocas"></div></div>
+      <div class="fin-card"><div class="fin-row" style="justify-content:space-between;align-items:center"><h3 style="margin:0">Assinantes</h3><label style="flex:1;max-width:260px">Procurar<input data-k="busca" placeholder="nome, telefone ou código"></label></div><div data-k="lista"></div><div data-k="canc"></div></div>
+    </div>`));
+    const $ = (k) => root.querySelector(`[data-k="${k}"]`);
+    let dados, erro = '';
+    const conta = window.EMELY_CONTA;
+    if (conta && typeof conta.assinaturas === 'function' && !root._assin) {
+      root._assin = true;
+      let off = null;
+      conta.assinaturas((st) => { if (!root.isConnected && off) { off(); return; } dados = st; erro = ''; desenhar(); }, (e) => { erro = e && e.code === 'permission-denied' ? 'Esta conta ainda não tem permissão para ver as assinaturas. Peça ao Neto para liberar a leitura de emely/assinaturas no Firebase.' : 'Não foi possível carregar as assinaturas agora. Confira a internet.'; desenhar(); }).then((f) => { off = f; }).catch(() => {});
+    } else if (!conta) dados = null;
+    $('busca').oninput = () => desenhar();
+
+    const ativo = (p) => S.assinStatus[p.codigo || p.id] !== 'cancelada';
+    const diasDe = (p) => { const cod = p.codigo || p.id; const ds = (dados.dias || []).filter((d) => d.codigo === cod).sort((a, b) => (a.criadoEm || 0) - (b.criadoEm || 0)); return ds.length ? ds[ds.length - 1].dias || [] : []; };
+    const trocasDe = (p) => (dados.trocas || []).filter((t) => t.doc && t.doc === p.doc).sort((a, b) => String(a.aPartirDe).localeCompare(String(b.aPartirDe)));
+    // pães da semana: "3x Pão caseiro + 2x Pão com leite"; trocas que já começaram trocam o pão que sai pelo que entra
+    function paesDe(p) {
+      let l = [];
+      const ids = { [p.paoNome]: p.pao, [p.paoNome2]: p.pao2 };
+      String(p.paesPorSemana || '').replace(/(\d+)x ([^+]+)/g, (_, q, n) => { n = n.trim(); l.push({ id: ids[n] || n, nome: n, q: +q }); });
+      if (!l.length) l = [{ id: p.pao, nome: p.paoNome || p.pao || 'pão', q: num(p.vezesPorSemana) }];
+      for (const t of trocasDe(p)) if (String(t.aPartirDe) <= hoje()) { const x = l.find((y) => y.id === t.sai); if (x) { x.id = t.pao; x.nome = t.paoNome; } }
+      const m = {}; l.forEach((x) => { if (m[x.id]) m[x.id].q += x.q; else m[x.id] = Object.assign({}, x); });
+      return Object.values(m);
+    }
+    function pagamentoTxt(p) {
+      if (p.pagamentoUrl) return '<span style="color:#b07a1f">aguardando pagamento no link do Asaas</span>';
+      if (p.assinaturaId) return '<span class="fin-ok">cartão aprovado (Asaas)</span>';
+      return '<span style="color:#b07a1f">pagamento a combinar no WhatsApp</span>';
+    }
+    function cartao(p) {
+      const cod = p.codigo || p.id, dias = diasDe(p), ps = paesDe(p), trs = trocasDe(p), ret = p.receber !== 'entrega', on = ativo(p);
+      const end = ret ? 'Retirada' : `Entrega: ${esc([p.rua, p.numero, p.complemento].filter(Boolean).join(', '))}${p.bairro ? ' – ' + esc(p.bairro) : ''}${p.cep ? ' – CEP ' + esc(p.cep) : ''}`;
+      return `<div class="fin-prod" style="align-items:start"><div>
+        <b>${esc(p.nome || 'Sem nome')}</b> <small>${esc(cod)} • ${dataHora(p.criadoEm)}</small><br>
+        <small>${esc(p.paesPorSemana || '')}${ps.length && trs.some((t) => String(t.aPartirDe) <= hoje()) ? ` → agora: ${esc(ps.map((x) => x.q + 'x ' + x.nome).join(' + '))}` : ''}</small><br>
+        <small>${end} • Dias: ${dias.length ? esc(dias.join(', ')) : '<span style="color:#b07a1f">ainda não escolheu</span>'}</small><br>
+        <small><a href="${zapCli(p.celular)}" target="_blank" rel="noopener">${esc(fmtTel(p.celular))}</a> • ${esc(p.email || '')} • ${p.tipoDoc === 'cnpj' ? 'CNPJ' : 'CPF'} ${esc(fmtDoc(p.doc))}${p.cpfResponsavel ? ' (resp. CPF ' + esc(fmtDoc(p.cpfResponsavel)) + ')' : ''}</small><br>
+        <small><b>${fmt(num(p.total))}/mês</b>${num(p.valorCheio) > num(p.total) ? ` <s>${fmt(num(p.valorCheio))}</s>` : ''} • ${pagamentoTxt(p)}</small>
+        ${trs.length ? `<br><small>Trocas: ${trs.map((t) => `a partir de ${esc(dataBR(String(t.aPartirDe)))} sai ${esc(t.saiNome || t.sai)}, entra ${esc(t.paoNome || t.pao)}`).join('; ')}</small>` : ''}
+        </div><div><button data-st="${esc(cod)}" data-on="${on ? 1 : 0}" style="font-size:.85rem;padding:6px 10px">${on ? 'Marcar como cancelada' : 'Reativar'}</button></div></div>`;
+    }
+    function desenhar() {
+      if (dados === undefined) { if (erro) $('kpis').innerHTML = `<p class="fin-empty">${esc(erro)}</p>`; return; }
+      if (dados === null) { $('kpis').innerHTML = '<p class="fin-empty">Sem conexão com a nuvem: as assinaturas aparecem quando o app estiver conectado.</p>'; return; }
+      const peds = (dados.pedidos || []).slice().sort((a, b) => (b.criadoEm || new Date()) - (a.criadoEm || new Date()));
+      const ativos = peds.filter(ativo), canc = peds.filter((p) => !ativo(p));
+      const receita = ativos.reduce((a, p) => a + num(p.total), 0), semana = ativos.reduce((a, p) => a + paesDe(p).reduce((x, y) => x + y.q, 0), 0);
+      $('kpis').innerHTML = (erro ? `<p class="fin-note" style="color:#b0412e">${esc(erro)}</p>` : '') + `<div class="fin-kpis"><div class="fin-kpi"><span>Assinantes ativos</span><b>${ativos.length}</b></div><div class="fin-kpi big"><span>Receita por mês</span><b>${fmt(receita)}</b></div><div class="fin-kpi"><span>Pães por semana</span><b>${semana}</b></div></div>`;
+      // pães por tipo e por dia
+      const porPao = {}; const porDia = {}; let semDias = 0;
+      ativos.forEach((p) => { paesDe(p).forEach((x) => { porPao[x.nome] = (porPao[x.nome] || 0) + x.q; }); const ds = diasDe(p); if (!ds.length) semDias++; ds.forEach((d) => { (porDia[d] = porDia[d] || []).push(p.nome); }); });
+      $('prodc').hidden = !ativos.length;
+      $('prod').innerHTML = `<table><tr><th>Pão</th><th class="n">Por semana</th><th class="n">Por mês (4 semanas)</th></tr>${Object.entries(porPao).sort((a, b) => b[1] - a[1]).map(([n, q]) => `<tr><td>${esc(n)}</td><td class="n">${q}</td><td class="n">${q * 4}</td></tr>`).join('')}</table>`;
+      const dias = DIAS_SEMANA.filter((d) => porDia[d]).concat(Object.keys(porDia).filter((d) => !DIAS_SEMANA.includes(d)));
+      $('porDia').innerHTML = (dias.length ? `<table style="margin-top:12px"><tr><th>Dia</th><th class="n">Pães</th><th>Quem</th></tr>${dias.map((d) => `<tr><td>${esc(d)}</td><td class="n">${porDia[d].length}</td><td><small>${esc(porDia[d].join(', '))}</small></td></tr>`).join('')}</table>` : '') + (semDias ? `<p class="fin-note">${semDias} ${semDias === 1 ? 'assinante ainda não escolheu' : 'assinantes ainda não escolheram'} os dias.</p>` : '');
+      // trocas que ainda vão começar (e as dos últimos 30 dias)
+      const lim = addDias(hoje(), -30), trs = (dados.trocas || []).filter((t) => String(t.aPartirDe) >= lim).sort((a, b) => String(a.aPartirDe).localeCompare(String(b.aPartirDe)));
+      $('trc').hidden = !trs.length;
+      $('trocas').innerHTML = `<table><tr><th>A partir de</th><th>Cliente</th><th>Sai</th><th>Entra</th></tr>${trs.map((t) => `<tr${String(t.aPartirDe) < hoje() ? ' style="opacity:.6"' : ''}><td>${esc(dataBR(String(t.aPartirDe)))}</td><td>${esc(t.nome || fmtDoc(t.doc))}</td><td>${esc(t.saiNome || t.sai)}</td><td>${esc(t.paoNome || t.pao)}</td></tr>`).join('')}</table>`;
+      // lista
+      const q = $('busca').value.trim().toLowerCase(), qd = q.replace(/\D/g, '');
+      const filtra = (l) => !q ? l : l.filter((p) => String(p.nome || '').toLowerCase().includes(q) || String(p.codigo || p.id).toLowerCase().includes(q) || String(p.email || '').includes(q) || (qd && (String(p.celular || '').includes(qd) || String(p.doc || '').includes(qd))));
+      const la = filtra(ativos), lc = filtra(canc);
+      $('lista').innerHTML = la.length ? la.map(cartao).join('') : `<p class="fin-empty">${peds.length ? 'Ninguém encontrado.' : 'Nenhuma assinatura vendida ainda. Quando alguém comprar no site, aparece aqui sozinho.'}</p>`;
+      $('canc').innerHTML = lc.length ? `<details style="margin-top:12px"><summary>Canceladas (${lc.length})</summary>${lc.map(cartao).join('')}</details>` : '';
+      root.querySelectorAll('[data-st]').forEach((b) => b.onclick = async () => {
+        if (b.dataset.on === '1' && b.dataset.confirm !== '1') { b.dataset.confirm = '1'; b.textContent = 'Confirmar cancelamento?'; setTimeout(() => { if (b.isConnected) { b.dataset.confirm = ''; b.textContent = 'Marcar como cancelada'; } }, 3000); return; }
+        const cod = b.dataset.st;
+        S.assinStatus = Object.assign({}, S.assinStatus);
+        if (b.dataset.on === '1') S.assinStatus[cod] = 'cancelada'; else delete S.assinStatus[cod];
+        await salvar('assinStatus'); desenhar();
+      });
+    }
+    desenhar();
+    return () => desenhar();
+  }
+
   // ---------- aba Saídas (gastos + perdas e doações) ----------
   function renderSaidas(root) {
     root.innerHTML = '';
@@ -705,7 +812,7 @@
 
   // ---------- registro ----------
   const ABAS = [
-    { id: 'vendas', titulo: 'Vendas', fn: renderVendas },
+    { id: 'vendas', titulo: 'Vendas', fn: renderVendasAba },
     { id: 'saidas', titulo: 'Saídas', fn: renderSaidas },
     { id: 'resultados', titulo: 'Resultados e metas', fn: renderResultadosAba },
   ];
@@ -754,7 +861,8 @@
   window.EmelyFinanceiro = API;
   if (typeof App.registerTab === 'function') API.abas.forEach((a) => App.registerTab(a));
   // links antigos: #despesas e #perdas agora ficam dentro de Saídas
-  const velho = () => { const m = { '#despesas': 'gastos', '#perdas': 'perdas' }[location.hash]; if (m) { UI.saida = m; location.replace('#saidas'); atualizar(); } };
+  const velho = () => { if (location.hash === '#assinaturas') { UI.vendaAba = 'assin'; lembrar(); location.replace('#vendas'); atualizar(); return; }
+    const m = { '#despesas': 'gastos', '#perdas': 'perdas' }[location.hash]; if (m) { UI.saida = m; location.replace('#saidas'); atualizar(); } };
   window.addEventListener('hashchange', velho); velho();
   window.addEventListener('hashchange', async () => {
     if (S.ok && ['#saidas', '#resultados', '#vendas', '#config'].includes(location.hash)) { await carregarParametros(); atualizar(); }
