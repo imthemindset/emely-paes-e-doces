@@ -9,6 +9,8 @@
      ASAAS_BASE     https://api.asaas.com/v3  (produção)  ou  https://api-sandbox.asaas.com/v3  (testes)
      CONFIG_URL     https://imthemindset.github.io/emely-paes-e-doces/assinatura/config.json
      SITE           https://imthemindset.github.io   (origem liberada para chamar este servidor)
+     ENDERECO_RETIRADA  endereço completo da retirada; só aparece para o cliente depois do pagamento aprovado
+                        (fica aqui e não no config.json, que é público)
    Boas-vindas (opcional). WhatsApp: no 1º pagamento, pelo webhook do Asaas (<este servidor>/webhook).
    E-mail (dados do cliente, pães, dias, pagamento e termos): rota /boas-vindas, chamada pela página quando o cliente escolhe os dias.
      WEBHOOK_TOKEN     (segredo) o mesmo "token de autenticação" cadastrado no webhook do Asaas
@@ -77,7 +79,7 @@ export default {
             postalCode: so(p.cep || p.titularCep), addressNumber: p.numero || p.titularNumero },
           remoteIp: req.headers.get('CF-Connecting-IP') || ''
         });
-        return resp({ pago: true, id: ass.id });
+        return resp({ pago: true, id: ass.id, endereco: env.ENDERECO_RETIRADA || '' });
       }
       if (p.pagamento === 'cartao') {   // sem os dados do cartão: manda para a página de pagamento do Asaas
         const volta = (env.SITE || '') + '/emely-paes-e-doces/assinatura/';
@@ -149,7 +151,7 @@ async function boasVindas(req, env, resp) {
       ? `Cartão de crédito${cc.creditCardBrand ? ' ' + cc.creditCardBrand.charAt(0) + cc.creditCardBrand.slice(1).toLowerCase() : ''}${cc.creditCardNumber ? ' final ' + cc.creditCardNumber : ''}, cobrança automática todo mês`
       : (ass.billingType === 'PIX' ? 'Pix, cobrança enviada todo mês' : ass.billingType);
     const retirada = p.receber !== 'entrega';
-    const endRet = C.retirada.enderecoCompleto || `${C.retirada.rua}, ${C.retirada.bairro}, ${C.cidade} (o número vai pelo WhatsApp)`;
+    const endRet = env.ENDERECO_RETIRADA || C.retirada.enderecoCompleto || `${C.retirada.rua}, ${C.retirada.bairro}, ${C.cidade} (o número vai pelo WhatsApp)`;
     const nome = String(cli.name || '').split(' ')[0] || 'cliente';
     const zap = `https://wa.me/${C.whatsappSuporte}`;
     const termosUrl = (env.SITE || 'https://imthemindset.github.io') + '/emely-paes-e-doces/assinatura/#termos';

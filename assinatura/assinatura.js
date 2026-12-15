@@ -19,7 +19,7 @@
   };
   let C, etapa = 1, enviando = false;
   const P = { plano: null, pao: null, tipos: 1, pao2: null, receber: 'entrega', dias: [] };
-  let pago = false, bvEmail = '', bvEnviado = false;
+  let pago = false, bvEmail = '', bvEnviado = false, endRet = '', diasOk = false;
   const retirada = () => P.receber === 'retirada';
 
   /* ---------- validações e máscaras ---------- */
@@ -113,7 +113,7 @@
     if (h === '#pago') {   // volta do pagamento no cartão (Asaas)
       if (!$('#fim-cod').textContent) { $('#fim-cod').parentElement.hidden = true; $('#fim-cod').textContent = '-'; }
       pago = true; $('#fim-pagar').hidden = true;
-      $('#fim-texto').textContent = 'Pagamento recebido! Escolha os dias abaixo: em seguida você recebe no e-mail as boas-vindas com os dados da assinatura, os dias e os termos, e uma mensagem no WhatsApp.';
+      $('#fim-texto').textContent = 'Pagamento recebido! Escolha os dias abaixo e toque em Confirmar dias: em seguida você recebe no e-mail as boas-vindas com os dados da assinatura, os dias e os termos, e uma mensagem no WhatsApp.';
     }
     if (h === '#pago' || h === '#concluido') posPagamento();
     if (h === '#termos' && !$('#dlg-termos').open) $('#dlg-termos').showModal();   // link do e-mail de boas-vindas
@@ -182,12 +182,12 @@
     const f = {}; CAMPOS.forEach(id => { f[id] = $('#' + id).value; });
     const radios = {}; $$('input[type=radio]:checked').forEach(r => { radios[r.name] = r.value; });
     const fim = { cod: $('#fim-cod').textContent, texto: $('#fim-texto').textContent, pagar: $('#fim-pagar').hidden ? '' : $('#fim-pagar').href, pagarTxt: $('#fim-pagar').textContent };
-    try { sessionStorage.setItem(CHAVE, JSON.stringify({ P, etapa, f, radios, aceite: $('#aceite').checked, fim, pago, bvEmail, bvEnviado })); } catch (e) {}
+    try { sessionStorage.setItem(CHAVE, JSON.stringify({ P, etapa, f, radios, aceite: $('#aceite').checked, fim, pago, bvEmail, bvEnviado, endRet, diasOk })); } catch (e) {}
   }
   function restaurar() {
     let e; try { e = JSON.parse(sessionStorage.getItem(CHAVE)); } catch (x) {}
     if (!e) return;
-    Object.assign(P, e.P || {}); etapa = e.etapa || 1; pago = !!e.pago; bvEmail = e.bvEmail || ''; bvEnviado = !!e.bvEnviado;
+    Object.assign(P, e.P || {}); etapa = e.etapa || 1; pago = !!e.pago; bvEmail = e.bvEmail || ''; bvEnviado = !!e.bvEnviado; endRet = e.endRet || ''; diasOk = !!e.diasOk;
     CAMPOS.forEach(id => { if (e.f && e.f[id] != null) $('#' + id).value = e.f[id]; });
     Object.entries(e.radios || {}).forEach(([n, v]) => { const r = document.querySelector(`input[name="${n}"][value="${CSS.escape(v)}"]`); if (r) r.checked = true; });
     $('#aceite').checked = !!e.aceite;
@@ -341,7 +341,7 @@
         const r = await fetch(C.pagamento.endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({}, ped, { cartao: cartao(), titularCep: so($('#cc-cep').value), titularNumero: $('#cc-numend').value.trim() })) });
         const j = await r.json().catch(() => ({}));
         if (!r.ok || !(j.url || j.pago)) throw new Error(j.erro || 'Não conseguimos aprovar o cartão agora.');
-        if (j.pago) { ped.status = 'novo'; ped.assinaturaId = j.id || ''; }
+        if (j.pago) { ped.status = 'novo'; ped.assinaturaId = j.id || ''; endRet = j.endereco || ''; }
         else { pagarUrl = j.url; ped.assinaturaId = j.id || ''; ped.pagamentoUrl = j.url; pago = false; }
       }
       if (C.registrarNoFirebase) {
@@ -357,7 +357,7 @@
       return;
     }
     limparCartao();
-    bvEmail = ped.email; bvEnviado = false;
+    bvEmail = ped.email; bvEnviado = false; diasOk = false; P.dias = [];
     $('#fim-cod').textContent = ped.codigo;
     try { sessionStorage.setItem('emely-receber', ped.receber); } catch (e) {}
     const pix = ped.pagamento === 'pix';
@@ -367,7 +367,7 @@
       $('#fim-texto').textContent = pix ? 'Falta só pagar o Pix do primeiro mês. Nos próximos meses a cobrança chega no seu e-mail e celular.' : 'Falta só colocar os dados do cartão. Nos próximos meses a cobrança é automática no mesmo cartão.';
     } else if (C.pagamento.modo === 'asaas') {
       pago = true;
-      $('#fim-texto').textContent = `Pagamento aprovado: ${brl(ped.total)} por mês no cartão. Escolha os dias abaixo: em seguida você recebe no e-mail as boas-vindas com os dados da assinatura, os dias e os termos.`;
+      $('#fim-texto').textContent = `Pagamento aprovado: ${brl(ped.total)} por mês no cartão. Escolha os dias abaixo e toque em Confirmar dias: em seguida você recebe no e-mail as boas-vindas com os dados da assinatura, os dias e os termos.`;
     } else {
       $('#fim-texto').textContent = `Total de ${brl(ped.total)} por mês no cartão de crédito. Escolha os dias abaixo e chame a gente no WhatsApp para receber o link de pagamento do primeiro mês.`;
     }
@@ -380,7 +380,7 @@
     $('#pos-pag').hidden = !pago;
     const pl = plano(), n = pl ? pl.vezes : 0, quando = retirada() ? 'retirada' : 'entrega';
     $('#fim-retirada').hidden = !retirada();
-    $('#fim-retirada').innerHTML = `<b>Endereço da retirada:</b> ${esc(C.retirada.enderecoCompleto || `${C.retirada.rua}, ${C.retirada.bairro}, ${C.cidade} (o número vai pelo WhatsApp)`)}`;
+    $('#fim-retirada').innerHTML = `<b>Endereço da retirada:</b> ${esc(endRet || C.retirada.enderecoCompleto || `${C.retirada.rua}, ${C.retirada.bairro}, ${C.cidade} (o número vai pelo WhatsApp)`)}`;
     $('#lg-dias').textContent = `Escolha ${n} dias de ${quando} na semana`;
     $$('#op-dias input').forEach(i => { i.checked = (P.dias || []).includes(i.value); });
     marcarDias();
@@ -388,9 +388,14 @@
   function marcarDias() {
     const pl = plano(), n = pl ? pl.vezes : 0, sel = $$('#op-dias input:checked').map(i => i.value);
     P.dias = sel;
-    $$('#op-dias input').forEach(i => { i.disabled = !i.checked && sel.length >= n; });
+    $$('#op-dias input').forEach(i => { i.disabled = diasOk || (!i.checked && sel.length >= n); });
+    $('#dias-ok').disabled = diasOk || sel.length !== n;
+    $('#dias-ok').hidden = diasOk;
+    $('#dias-msg').style.color = diasOk ? '#1f9d55' : '';
+    $('#fim-zap').hidden = pago && !diasOk;   // depois do pagamento, o WhatsApp só aparece com os dias confirmados
     const falta = n - sel.length;
-    $('#dias-msg').textContent = falta > 0 ? `Falta escolher ${falta} ${falta === 1 ? 'dia' : 'dias'}.` : '';
+    if (diasOk && !$('#dias-msg').textContent) $('#dias-msg').textContent = 'Dias confirmados! Agora fale com a gente no WhatsApp para concluir.';
+    if (!diasOk) $('#dias-msg').textContent = falta > 0 ? `Falta escolher ${falta} ${falta === 1 ? 'dia' : 'dias'}.` : '';
     let msg = `${C.mensagemWhatsapp}. Pedido ${$('#fim-cod').textContent}.`;
     if (sel.length) msg += ` Dias de ${retirada() ? 'retirada' : 'entrega'}: ${sel.join(', ')}.`;
     $('#fim-zap').href = zap(msg);
@@ -411,7 +416,7 @@
       const r = await fetch(C.pagamento.endpoint.replace(/\/$/, '') + '/boas-vindas', { method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ codigo: cod, email: bvEmail, dias: P.dias, receber: P.receber }) });
       const j = await r.json().catch(() => ({}));
-      if (r.ok && j.ok) $('#dias-msg').textContent = 'Pronto! Mandamos as boas-vindas para o seu e-mail.';
+      if (r.ok && j.ok) $('#dias-msg').textContent = 'Dias confirmados! Mandamos as boas-vindas para o seu e-mail. Agora fale com a gente no WhatsApp.';
       else if (r.status >= 500 || r.status === 409) { bvEnviado = false; guardar(); }
     } catch (e) { bvEnviado = false; guardar(); }
   }
@@ -520,7 +525,13 @@
     $('#op-planos').addEventListener('change', e => { P.plano = e.target.value; erro(''); resumo(); });
     $('#op-paes').addEventListener('change', e => { P.pao = e.target.value; erro(''); resumo(); });
     $('#op-paes2').addEventListener('change', e => { P.pao2 = e.target.value; erro(''); resumo(); });
-    $('#op-dias').addEventListener('change', () => { marcarDias(); guardar(); salvarDias(); });
+    $('#op-dias').addEventListener('change', () => { marcarDias(); guardar(); });
+    $('#dias-ok').addEventListener('click', () => {
+      const n = plano() ? plano().vezes : 0;
+      if (P.dias.length !== n) return;
+      diasOk = true; marcarDias(); guardar(); salvarDias();
+      $('#dias-msg').textContent = 'Dias confirmados! Agora fale com a gente no WhatsApp para concluir.';
+    });
     $('#op-receber').addEventListener('change', e => { P.receber = e.target.value; mostrarReceber(); erro(''); resumo(); });
     $('#op-tipos').addEventListener('change', e => { P.tipos = +e.target.value; rotulosPao(); erro(''); resumo(); });
     $('#op-planos').addEventListener('change', rotulosPao);

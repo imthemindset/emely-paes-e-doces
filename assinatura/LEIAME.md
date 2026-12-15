@@ -85,6 +85,10 @@ Cancelamento: a Emely cancela a assinatura no painel do Asaas quando o cliente p
 
 ## Depois do pagamento
 
+O endereço completo da retirada fica na variável `ENDERECO_RETIRADA` do Worker (não no config.json, que é público) e só
+aparece depois do cartão aprovado. O cliente escolhe os dias e toca em **Confirmar dias**: isso grava os dias, manda o
+e-mail de boas-vindas e só então mostra o botão do WhatsApp.
+
 A tela final mostra a escolha dos dias (2 ou 5, conforme o plano), o endereço da retirada (se escolheu retirada) e o
 botão do WhatsApp, que já leva o código do pedido e os dias escolhidos. No modo `asaas` isso aparece quando o cliente
 volta do pagamento; no modo `manual`, logo depois de finalizar. Os dias também ficam em `emely/assinaturas/dias`.
