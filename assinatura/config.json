@@ -84,7 +84,7 @@
     "modo": "manual",
     "endpoint": ""
   },
-  "registrarNoFirebase": false,
+  "registrarNoFirebase": true,
   "termos": [
     "## 1. Sobre a assinatura",
     "1.1. Estes termos regulam a assinatura mensal de pães artesanais da Dourá Pães e Doces, em Sinop (MT). Ao marcar a caixa de aceite e finalizar a compra, o assinante declara que leu e concorda com todas as condições abaixo.",
