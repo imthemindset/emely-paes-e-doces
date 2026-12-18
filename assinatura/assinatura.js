@@ -1,4 +1,4 @@
-/* Dourá pães e doces (Emely): página de venda da assinatura de pães.
+/* Dourá Pães Artesanais (Emely): página de venda da assinatura de pães.
    Tudo que muda (preços, pães, bairros e taxas, WhatsApp, termos, pagamento) fica em config.json.
    Pagamento: modo "manual" (pedido registrado, cobrança combinada pelo WhatsApp) ou
    modo "asaas" (envia o pedido para o servidor em servidor/asaas-worker.js, que cria a assinatura no Asaas

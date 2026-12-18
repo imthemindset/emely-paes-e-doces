@@ -2,7 +2,7 @@
   "emPreparacao": true,
   "testeSemValidacao": true,
   "avisoPreparacao": "Página em teste: termos em revisão.",
-  "marca": "Dourá Pães e Doces",
+  "marca": "Dourá Pães Artesanais",
   "cidade": "Sinop",
   "uf": "MT",
   "whatsappSuporte": "5566900000000",
@@ -94,7 +94,7 @@
   "registrarNoFirebase": true,
   "termos": [
     "## 1. Sobre a assinatura",
-    "1.1. Estes termos regulam a assinatura mensal de pães artesanais da Dourá Pães e Doces, em Sinop (MT). Ao marcar a caixa de aceite e finalizar a compra, o assinante declara que leu e concorda com todas as condições abaixo.",
+    "1.1. Estes termos regulam a assinatura mensal de pães artesanais da Dourá Pães Artesanais, em Sinop (MT). Ao marcar a caixa de aceite e finalizar a compra, o assinante declara que leu e concorda com todas as condições abaixo.",
     "1.2. A assinatura dá direito a 1 (um), 2 (dois) ou 4 (quatro) pães por semana, conforme o plano escolhido. Nos planos de 2 e 4 pães, o assinante pode escolher um tipo de pão ou dois tipos diferentes. O valor mensal, já com o desconto da assinatura, é informado na etapa de pagamento antes da finalização.",
     "## 2. Pagamento",
     "2.1. O pagamento é feito exclusivamente por cartão de crédito, com cobrança mensal recorrente na mesma data da contratação.",
