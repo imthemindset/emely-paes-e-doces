@@ -176,6 +176,8 @@ footer{display:grid;gap:14px;justify-items:center;text-align:center}
 .rodape-marca .slogan{font-size:24px;margin-top:8px}
 .opc input:checked+span{border-color:var(--car)}
 .passos li.on,.passos li.ok{border-color:var(--car)}
+.logo-topo{height:72px;width:auto;display:block}.topo{padding-block:10px}.logo-rodape{width:min(340px,80vw);height:auto}
+@media(max-width:760px){.logo-topo{height:58px}}
 .cta-fixo{display:none}
 @media(max-width:760px){.cta-fixo{display:flex;position:fixed;left:16px;right:16px;bottom:14px;z-index:20}.cta-fixo[hidden]{display:none!important}body:has(.cta-fixo:not([hidden])) footer{padding-bottom:84px}}
 </style>
@@ -183,7 +185,7 @@ footer{display:grid;gap:14px;justify-items:center;text-align:center}
 <div class="prep" id="prep" hidden></div>
 <a class="btn cta-fixo" id="cta-fixo" href="#planos">Quero assinar</a>
 <div class="topo">
-  <a class="marca" href="./" aria-label="Dourá, pães artesanais"><span class="selo-d" aria-hidden="true"><svg class="espiga" viewBox="0 0 40 64" aria-hidden="true"><path d="M20 63V12" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round"/><ellipse cx="20" cy="9" rx="4.2" ry="8.5" fill="currentColor"/><g fill="currentColor"><ellipse cx="13.5" cy="20" rx="4" ry="8.5" transform="rotate(-32 13.5 20)"/><ellipse cx="26.5" cy="20" rx="4" ry="8.5" transform="rotate(32 26.5 20)"/><ellipse cx="13" cy="31" rx="4" ry="8.5" transform="rotate(-32 13 31)"/><ellipse cx="27" cy="31" rx="4" ry="8.5" transform="rotate(32 27 31)"/><ellipse cx="13.5" cy="42" rx="3.8" ry="8" transform="rotate(-32 13.5 42)"/><ellipse cx="26.5" cy="42" rx="3.8" ry="8" transform="rotate(32 26.5 42)"/></g></svg></span><span class="nome"><b>DOURÁ</b><small>PÃES ARTESANAIS</small></span></a>
+  <a class="marca" href="./"><img class="logo-topo" src="marca/logo-doura-sem-slogan.svg" alt="Dourá Pães Artesanais" width="800" height="452"></a>
   <nav class="menu" id="menu" aria-label="Menu"><a href="#planos">Planos</a><a href="#como">Como funciona</a><a href="#paes">Nossos pães</a><a href="#duvidas">Dúvidas</a><a href="#troca" class="lk">Trocar meu pão</a></nav>
 </div>
 
@@ -371,9 +373,9 @@ footer{display:grid;gap:14px;justify-items:center;text-align:center}
 </section>
 </main>
 
-<footer class="band" id="rodape"><div class="rodape-marca"><svg class="espiga" viewBox="0 0 40 64" aria-hidden="true"><path d="M20 63V12" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round"/><ellipse cx="20" cy="9" rx="4.2" ry="8.5" fill="currentColor"/><g fill="currentColor"><ellipse cx="13.5" cy="20" rx="4" ry="8.5" transform="rotate(-32 13.5 20)"/><ellipse cx="26.5" cy="20" rx="4" ry="8.5" transform="rotate(32 26.5 20)"/><ellipse cx="13" cy="31" rx="4" ry="8.5" transform="rotate(-32 13 31)"/><ellipse cx="27" cy="31" rx="4" ry="8.5" transform="rotate(32 27 31)"/><ellipse cx="13.5" cy="42" rx="3.8" ry="8" transform="rotate(-32 13.5 42)"/><ellipse cx="26.5" cy="42" rx="3.8" ry="8" transform="rotate(32 26.5 42)"/></g></svg><b>DOURÁ</b><small>PÃES ARTESANAIS</small><p class="slogan">Uma fornada de sabor e afeto.</p></div><p>Dourá Pães Artesanais · Sinop (MT) · <button type="button" class="lnk" id="ver-termos2">Termos da assinatura</button></p></footer>
+<footer class="band" id="rodape"><img class="logo-rodape" src="marca/logo-doura.svg" alt="Dourá Pães Artesanais. Uma fornada de sabor e afeto." width="800" height="572" loading="lazy"><p>Dourá Pães Artesanais · Sinop (MT) · <button type="button" class="lnk" id="ver-termos2">Termos da assinatura</button></p></footer>
 
 <dialog id="dlg-termos"><h3 style="margin-bottom:12px">Termos da assinatura</h3><div id="termos"></div><div class="acoes" style="justify-content:flex-end"><button class="btn" type="button" id="fechar-termos">Fechar</button></div></dialog>
 
-<script src="assinatura.js?v=20261218e"></script>
+<script src="assinatura.js?v=20261218f"></script>
 </body></html>
