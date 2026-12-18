@@ -183,6 +183,7 @@ footer{display:grid;gap:14px;justify-items:center;text-align:center}
 .paes .plano .mini,.paes .plano img.mini{width:100%;height:auto;aspect-ratio:4/3;border-radius:14px;margin-bottom:6px}
 .paes .plano span.mini{display:grid;place-items:center;box-shadow:none}
 .paes .plano span.mini::after{content:'Foto em breve';color:#fff;font:600 14px Figtree,sans-serif;text-shadow:0 1px 2px rgba(0,0,0,.3)}
+.plano-resumo{margin-top:14px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:#fffaf4;display:flex;gap:8px;align-items:center;flex-wrap:wrap}.plano-resumo .lnk{margin-left:auto}
 .cta-fixo{display:none}
 @media(max-width:760px){.cta-fixo{display:flex;position:fixed;left:16px;right:16px;bottom:14px;z-index:20}.cta-fixo[hidden]{display:none!important}body:has(.cta-fixo:not([hidden])) footer{padding-bottom:84px}}
 </style>
@@ -287,7 +288,8 @@ footer{display:grid;gap:14px;justify-items:center;text-align:center}
           <label>Número<input id="numero" inputmode="numeric" required></label>
           <label>Complemento<input id="compl" placeholder="Casa, apto, referência"></label>
         </div>
-        <fieldset style="margin-top:14px"><legend>Quantos pães por semana?</legend><div class="opcoes" id="op-planos"></div></fieldset>
+        <p class="plano-resumo" id="plano-resumo" hidden>Plano: <b id="plano-nome"></b> <button type="button" class="lnk" id="plano-trocar">Trocar</button></p>
+        <fieldset style="margin-top:14px" id="box-planos"><legend>Quantos pães por semana?</legend><div class="opcoes" id="op-planos"></div></fieldset>
         <p class="aviso" style="margin-top:8px"><span id="txt-dias">Os dias da retirada são escolhidos com você depois do pagamento.</span></p>
         <fieldset style="margin-top:14px" id="box-tipos"><legend>Um tipo de pão ou dois diferentes?</legend><div class="opcoes" id="op-tipos">
           <label class="opc"><input type="radio" name="tipos" value="1" checked><span>Um tipo só<small>Todos os pães iguais</small></span></label>
@@ -382,5 +384,5 @@ footer{display:grid;gap:14px;justify-items:center;text-align:center}
 
 <dialog id="dlg-termos"><h3 style="margin-bottom:12px">Termos da assinatura</h3><div id="termos"></div><div class="acoes" style="justify-content:flex-end"><button class="btn" type="button" id="fechar-termos">Fechar</button></div></dialog>
 
-<script src="assinatura.js?v=20261218i"></script>
+<script src="assinatura.js?v=20261218j"></script>
 </body></html>

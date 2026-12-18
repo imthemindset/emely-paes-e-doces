@@ -168,10 +168,18 @@
   const desc = pl => (pl && pl.desconto != null ? pl.desconto : C.descontoAssinatura) || 0;   // % de desconto do plano
   const aPartirDe = pl => Math.min(...C.paes.map(x => x.preco)) * pl.vezes * C.semanasNoMes;
   const zap = msg => `https://wa.me/${so(C.whatsappSuporte)}?text=${encodeURIComponent(msg)}`;
+  // plano que veio escolhido da página de venda: só um resumo com "Trocar"; sem plano, as opções aparecem
+  let planoAberto = false;
+  function mostrarPlano() {
+    const pl = plano(), resumido = !!pl && !planoAberto;
+    $('#plano-resumo').hidden = !resumido;
+    $('#box-planos').hidden = resumido;
+    if (pl) $('#plano-nome').textContent = pl.nome;
+  }
   function marcarPlano() { $$('input[name=plano]').forEach(r => { r.checked = r.value === P.plano; }); }
 
   function mostrarEtapa(n) {
-    etapa = n;
+    etapa = n; mostrarPlano();
     $$('[data-etapa]').forEach(d => { d.hidden = +d.dataset.etapa !== n; });
     $$('.passos li').forEach(li => { const p = +li.dataset.p; li.className = p === n ? 'on' : p < n ? 'ok' : ''; li.toggleAttribute('aria-current', p === n); });
     $('#avancar').textContent = n === 3 ? 'Finalizar compra' : 'Continuar';
@@ -528,7 +536,8 @@
     $('#cep').addEventListener('input', () => { if (so($('#cep').value).length === 8) buscarCep(); else { cepFora = false; cepUltimo = ''; } });
     $('#bairro').addEventListener('change', () => { $('#box-outro').hidden = $('#bairro').value !== '__outro'; erro(''); resumo(); });
     $('#bairroOutro').addEventListener('input', resumo);
-    $('#op-planos').addEventListener('change', e => { P.plano = e.target.value; rotulosPao(); erro(''); resumo(); });
+    $('#op-planos').addEventListener('change', e => { P.plano = e.target.value; planoAberto = false; mostrarPlano(); rotulosPao(); erro(''); resumo(); guardar(); });
+    $('#plano-trocar').addEventListener('click', () => { planoAberto = true; mostrarPlano(); const r = document.querySelector('input[name=plano]:checked') || $('#op-planos input'); if (r) r.focus(); });
     $('#op-paes').addEventListener('change', e => { P.pao = e.target.value; erro(''); resumo(); });
     $('#op-paes2').addEventListener('change', e => { P.pao2 = e.target.value; erro(''); resumo(); });
     $('#op-dias').addEventListener('change', () => { marcarDias(); guardar(); });
