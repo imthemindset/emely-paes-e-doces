@@ -74,7 +74,7 @@
       "nome": "Cuca de goiabada",
       "desc": "Massa amanteigada com camadas de goiabada e uma farofa crocante generosa por cima. A combinação clássica que conquista no café da tarde.",
       "foto": "fotos/cuca.jpg",
-      "focoFoto": "62% 45%",
+      "focoFoto": "62% 37%",
       "preco": 30.0
     },
     {
@@ -82,7 +82,7 @@
       "nome": "Cuca de doce de leite",
       "desc": "Massa amanteigada com doce de leite cremoso e farofa crocante dourada por cima. Feita para quem não resiste a um docinho.",
       "foto": "fotos/cuca.jpg",
-      "focoFoto": "62% 45%",
+      "focoFoto": "62% 37%",
       "preco": 30.0
     }
   ],
