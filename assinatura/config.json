@@ -52,6 +52,38 @@
       "desc": "Massa fofinha trançada com doce de leite cremoso entre as camadas. Dourado por fora, macio por dentro e perfeito para o café da tarde.",
       "foto": "fotos/pao-trancado-doce-de-leite.jpg",
       "preco": 26.0
+    },
+    {
+      "id": "pao-pizza",
+      "nome": "Pão recheado sabor pizza",
+      "desc": "Massa macia com recheio sabor pizza em cada fatia. Salgadinho, cheiroso e perfeito para o lanche da família.",
+      "foto": "fotos/pao-pizza.jpg",
+      "focoFoto": "35% 50%",
+      "preco": 26.0
+    },
+    {
+      "id": "pao-trancado-coco",
+      "nome": "Pão trançado de coco",
+      "desc": "Trança fofinha com recheio cremoso de coco. Douradinho por fora e com aquele perfume de coco que lembra casa de vó.",
+      "foto": "fotos/pao-trancado-coco.jpg",
+      "focoFoto": "50% 50%",
+      "preco": 26.0
+    },
+    {
+      "id": "cuca-goiabada",
+      "nome": "Cuca de goiabada",
+      "desc": "Massa amanteigada com goiabada e farofa crocante por cima. A combinação clássica do café da tarde.",
+      "foto": "fotos/cuca.jpg",
+      "focoFoto": "62% 45%",
+      "preco": 26.0
+    },
+    {
+      "id": "cuca-doce-de-leite",
+      "nome": "Cuca de doce de leite",
+      "desc": "Massa amanteigada com doce de leite cremoso e farofa crocante por cima. Para quem ama um docinho.",
+      "foto": "fotos/cuca.jpg",
+      "focoFoto": "62% 45%",
+      "preco": 26.0
     }
   ],
   "entregaAtiva": false,

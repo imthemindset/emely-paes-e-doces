@@ -146,7 +146,7 @@
         <ul>${desc(p) ? `<li><b style="color:var(--goi)">${desc(p)}% de desconto</b> na assinatura</li>` : ''}<li>Você escolhe os dias de ${C.entregaAtiva === false ? 'retirada' : 'entrega'}</li>${p.vezes > 1 ? '<li>Um tipo de pão ou dois diferentes</li>' : ''}<li>Troca do pão 1x por mês</li><li>Cancele quando quiser</li></ul>
         <button class="btn" type="button" data-assinar="${esc(p.id)}">Assinar ${esc(p.nome.toLowerCase())}</button>
       </article>`).join('');
-    $('#lista-paes').innerHTML = C.paes.map(p => `<div class="plano">${p.foto ? `<img class="mini" src="${esc(p.foto)}" alt="" loading="lazy">` : `<span class="mini${/leite/i.test(p.nome) ? ' leite' : ''}" aria-hidden="true"></span>`}<h3>${esc(p.nome)}</h3><p style="color:var(--mute)">${esc(p.desc || '')}</p></div>`).join('');
+    $('#lista-paes').innerHTML = C.paes.map(p => `<div class="plano">${p.foto ? `<img class="mini" src="${esc(p.foto)}" alt="" loading="lazy"${foco(p)}>` : `<span class="mini${/leite/i.test(p.nome) ? ' leite' : ''}" aria-hidden="true"></span>`}<h3>${esc(p.nome)}</h3><p style="color:var(--mute)">${esc(p.desc || '')}</p></div>`).join('');
     const maxDesc = Math.max(0, ...C.planos.map(desc));
     if (maxDesc) { $('#flut-desc').textContent = `Até ${maxDesc}% de desconto`; $('#vt-desc').textContent = `Até ${maxDesc}% off`; }
     $('#op-planos').innerHTML = C.planos.map(p => `<label class="opc"><input type="radio" name="plano" value="${esc(p.id)}"><span>${esc(p.nome)}</span></label>`).join('');
@@ -163,7 +163,8 @@
     $('#op-dias').innerHTML = C.diasDisponiveis.map(d => `<label class="opc"><input type="checkbox" name="dia" value="${esc(d)}"><span>${esc(d)}</span></label>`).join('');
   }
   // foto do pão: aparece só quando o pão está selecionado; sem foto no config, mostra "foto em breve"
-  const foto = p => p.foto ? `<img class="foto" src="${esc(p.foto)}" alt="${esc(p.nome)}" loading="lazy">` : '<i class="foto vazia">Foto em breve</i>';
+  const foco = p => p.focoFoto ? ` style="object-position:${esc(p.focoFoto)}"` : '';   // enquadramento da foto (config paes[].focoFoto)
+  const foto = p => p.foto ? `<img class="foto" src="${esc(p.foto)}" alt="${esc(p.nome)}" loading="lazy"${foco(p)}>` : '<i class="foto vazia">Foto em breve</i>';
   const desc = pl => (pl && pl.desconto != null ? pl.desconto : C.descontoAssinatura) || 0;   // % de desconto do plano
   const aPartirDe = pl => Math.min(...C.paes.map(x => x.preco)) * pl.vezes * C.semanasNoMes;
   const zap = msg => `https://wa.me/${so(C.whatsappSuporte)}?text=${encodeURIComponent(msg)}`;

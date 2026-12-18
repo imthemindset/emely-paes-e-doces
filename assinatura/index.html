@@ -178,6 +178,11 @@ footer{display:grid;gap:14px;justify-items:center;text-align:center}
 .passos li.on,.passos li.ok{border-color:var(--car)}
 .logo-topo{height:72px;width:auto;display:block}.topo{padding-block:10px}.logo-rodape{width:min(340px,80vw);height:auto}
 @media(max-width:760px){.logo-topo{height:58px}}
+.paes{grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:18px}
+.paes .plano,.paes .plano:has(img.mini){display:flex;flex-direction:column;gap:6px;padding:14px 14px 18px}
+.paes .plano .mini,.paes .plano img.mini{width:100%;height:auto;aspect-ratio:4/3;border-radius:14px;margin-bottom:6px}
+.paes .plano span.mini{display:grid;place-items:center;box-shadow:none}
+.paes .plano span.mini::after{content:'Foto em breve';color:#fff;font:600 14px Figtree,sans-serif;text-shadow:0 1px 2px rgba(0,0,0,.3)}
 .cta-fixo{display:none}
 @media(max-width:760px){.cta-fixo{display:flex;position:fixed;left:16px;right:16px;bottom:14px;z-index:20}.cta-fixo[hidden]{display:none!important}body:has(.cta-fixo:not([hidden])) footer{padding-bottom:84px}}
 </style>
@@ -377,5 +382,5 @@ footer{display:grid;gap:14px;justify-items:center;text-align:center}
 
 <dialog id="dlg-termos"><h3 style="margin-bottom:12px">Termos da assinatura</h3><div id="termos"></div><div class="acoes" style="justify-content:flex-end"><button class="btn" type="button" id="fechar-termos">Fechar</button></div></dialog>
 
-<script src="assinatura.js?v=20261218f"></script>
+<script src="assinatura.js?v=20261218h"></script>
 </body></html>
