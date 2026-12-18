@@ -37,7 +37,7 @@ export default {
       const pao = C.paes.find(x => x.id === p.pao);
       const so = v => String(v || '').replace(/\D/g, '');
       const pao2 = p.pao2 ? C.paes.find(x => x.id === p.pao2) : null;
-      if (!plano || !pao || (p.pao2 && !pao2)) return resp({ erro: 'Plano ou pão inválido.' }, 400);
+      if (!plano || !pao || (p.pao2 && !pao2) || (pao2 && plano.vezes < 2)) return resp({ erro: 'Plano ou pão inválido.' }, 400);
       // Pix desligado a pedido do Neto (14/12); o código do Pix abaixo fica para o futuro
       if (p.pagamento !== 'cartao') return resp({ erro: 'Forma de pagamento inválida.' }, 400);
       const doc = so(p.doc);

@@ -2,9 +2,9 @@
 
 Endereço: https://imthemindset.github.io/emely-paes-e-doces/assinatura/
 
-- Página de venda com os 2 planos (2 ou 5 pães por semana), como funciona, pães e dúvidas.
+- Página de venda com os 3 planos (1, 2 ou 4 pães por semana), como funciona, pães e dúvidas.
 - Checkout em 3 etapas: (1) nome, e-mail, celular, CPF ou CNPJ (com CNPJ abre o CPF do responsável);
-  (2) cidade Sinop fixa, CEP (preenche rua e bairro sozinho pelo ViaCEP), bairro, endereço, 2x ou 5x por semana e o pão;
+  (2) cidade Sinop fixa, CEP (preenche rua e bairro sozinho pelo ViaCEP), bairro, endereço, 1x, 2x ou 4x por semana e o pão;
   (3) total com a taxa de entrega, cartão de crédito (Pix tirado a pedido do Neto), aceite dos termos e Finalizar.
 - Depois de finalizar: código do pedido e botão do WhatsApp com "Olá, conclui minha compra de pão recorrente".
 - Trocar meu pão (`#troca`): o assinante digita o CPF/CNPJ e o e-mail da compra; a página procura a assinatura (pelo código embaralhado dos dois juntos, em `emely/assinaturas/assinantes`), mostra o nome e só então libera a troca. Ninguém consegue achar um cliente só pelo CPF. Depois escolhe o novo pão e a data. A página só aceita datas com 10 dias de
@@ -17,12 +17,12 @@ Endereço: https://imthemindset.github.io/emely-paes-e-doces/assinatura/
 | `emPreparacao` | `true` mostra a faixa vermelha "página em preparação". Trocar para `false` quando os valores forem reais. |
 | `testeSemValidacao` | `true` deixa avançar no checkout sem preencher ou conferir os dados (só para testes). **Trocar para `false` antes de vender.** |
 | `whatsappSuporte` | Número do suporte com 55 + DDD, só números (ex.: `5566999998888`). **Está de exemplo.** |
-| `planos` | Nome, vezes por semana e `desconto` (% da assinatura daquele plano: 2 pães 10%, 5 pães 12%) (os dias de entrega são combinados depois do pagamento). O preço do mês sai dos pães: preço de cada pão × pães na semana × `semanasNoMes`. |
+| `planos` | Nome, vezes por semana e `desconto` (% da assinatura daquele plano: 1 pão 5%, 2 pães 10%, 4 pães 15%) e `selo` opcional (ex.: "Mais escolhido") (os dias de entrega são combinados depois do pagamento). O preço do mês sai dos pães: preço de cada pão × pães na semana × `semanasNoMes`. |
 | `descontoAssinatura` | Desconto da assinatura em % sobre o total (pães + entrega). No pagamento aparece o valor cheio riscado e embaixo o valor da assinatura. Hoje 10%. |
 | `paes[].preco` | Preço de venda de cada pão, o mesmo da Precificação do app da Emely. |
 | `paes` | Pães que o cliente pode escolher. |
 | `paes[].foto` | Foto do pão, que aparece quando o cliente seleciona aquele pão. Coloque a foto na pasta `assinatura/fotos/` (ex.: `fotos/pao-caseiro.jpg`, de preferência deitada e com até 300 KB) e escreva o caminho aqui. Vazio mostra "Foto em breve". |
-| `diasDisponiveis` | Dias que o cliente pode escolher depois do pagamento (escolhe 2 ou 5, conforme o plano). |
+| `diasDisponiveis` | Dias que o cliente pode escolher depois do pagamento (escolhe 1, 2 ou 4, conforme o plano). |
 | `entregaAtiva` | `false` deixa a Entrega bloqueada (aparece como "Em breve") e a Retirada como única opção. `true` religa a entrega com as taxas abaixo. |
 | `taxaEntrega` | Taxa **por entrega** de cada bairro; `padrao` vale para bairro fora da lista. Entrega do mês = taxa × vezes por semana × `semanasNoMes`. Hoje: Jardim Maringá e 3 bairros vizinhos a R$ 5, o resto a R$ 9. |
 | `retirada` | Retirada sem taxa. No checkout aparece só `rua` e `bairro`; `enderecoCompleto` (com número) aparece depois do pagamento no cartão. Atenção: o que está no config.json pode ser lido por quem abrir o arquivo; para esconder de verdade, deixe vazio e mande o número pelo WhatsApp. |
@@ -89,7 +89,7 @@ O endereço completo da retirada fica na variável `ENDERECO_RETIRADA` do Worker
 aparece depois do cartão aprovado. O cliente escolhe os dias e toca em **Confirmar dias**: isso grava os dias, manda o
 e-mail de boas-vindas e só então mostra o botão do WhatsApp.
 
-A tela final mostra a escolha dos dias (2 ou 5, conforme o plano), o endereço da retirada (se escolheu retirada) e o
+A tela final mostra a escolha dos dias (1, 2 ou 4, conforme o plano), o endereço da retirada (se escolheu retirada) e o
 botão do WhatsApp, que já leva o código do pedido e os dias escolhidos. No modo `asaas` isso aparece quando o cliente
 volta do pagamento; no modo `manual`, logo depois de finalizar. Os dias também ficam em `emely/assinaturas/dias`.
 

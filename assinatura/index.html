@@ -124,7 +124,7 @@ h1{color:light-dark(#4a2611,#fbe9cf)}
 .plano{background:light-dark(#fffaf3,#23170f);box-shadow:var(--sombra);transition:transform .2s}
 .plano:hover{transform:translateY(-3px)}
 .plano.dest{position:relative;border:2px solid var(--mel);background:light-dark(#fff3df,#2e1f13)}
-.plano.dest::before{content:'Mais econômico';position:absolute;top:-13px;left:20px;background:var(--mel);color:#3a2314;font-weight:700;font-size:13px;padding:3px 12px;border-radius:99px}
+.plano.dest::before{content:attr(data-selo);position:absolute;top:-13px;left:20px;background:var(--mel);color:#3a2314;font-weight:700;font-size:13px;padding:3px 12px;border-radius:99px}
 .como b{width:46px;height:46px;border-radius:50%;background:var(--mel);color:#3a2314;display:grid;place-items:center;font-size:24px;margin-bottom:8px}
 .paes .plano{grid-template-columns:72px minmax(0,1fr);align-items:center;gap:4px 14px}
 .paes .plano .mini{grid-row:span 2;width:72px;aspect-ratio:1.15;border-radius:48% 52% 46% 54%/58% 56% 44% 42%;background:radial-gradient(ellipse at 38% 28%,#f6d39a,#dc9a4c 40%,#b0621a 75%,#7a3e14);box-shadow:inset -8px -10px 0 rgba(70,30,8,.2)}
@@ -135,6 +135,7 @@ h1{color:light-dark(#4a2611,#fbe9cf)}
 .btn:hover{filter:brightness(1.06)}
 @media(max-width:760px){.vantagens{grid-template-columns:1fr 1fr;gap:8px}.vantagens div{padding:10px 12px}.como div{display:flex;gap:12px;align-items:center}.como b{margin:0;flex:none;width:40px;height:40px;font-size:20px}}
 .btn:not(.ghost):not(.zap),.prep,.flut.f2,.selo-d{color:light-dark(#fff,#2a160a)}
+.planos .plano{display:flex;flex-direction:column}.planos .plano .btn{margin-top:auto}.plano .preco{font-size:clamp(30px,3.3vw,40px);white-space:nowrap}
 .cta-fixo{display:none}
 @media(max-width:760px){.cta-fixo{display:flex;position:fixed;left:16px;right:16px;bottom:14px;z-index:20}.cta-fixo[hidden]{display:none!important}body:has(.cta-fixo:not([hidden])) footer{padding-bottom:84px}}
 </style>
@@ -178,7 +179,7 @@ h1{color:light-dark(#4a2611,#fbe9cf)}
   <section class="band alt" id="como">
     <h2>Como funciona</h2>
     <div class="como">
-      <div><b>1</b>Escolha o plano: 2 ou 5 pães por semana.</div>
+      <div><b>1</b>Escolha o plano: 1, 2 ou 4 pães por semana.</div>
       <div><b>2</b>Escolha um tipo de pão ou dois diferentes.</div>
       <div><b>3</b>Pague no cartão de crédito. Todo mês renova sozinho.</div>
       <div><b>4</b>Quer outro pão? Troque 1 vez por mês, avisando com <span data-antec>10</span> dias de antecedência.</div>
@@ -233,7 +234,7 @@ h1{color:light-dark(#4a2611,#fbe9cf)}
         </div>
         <fieldset style="margin-top:14px"><legend>Quantos pães por semana?</legend><div class="opcoes" id="op-planos"></div></fieldset>
         <p class="aviso" style="margin-top:8px"><span id="txt-dias">Os dias da retirada são escolhidos com você depois do pagamento.</span></p>
-        <fieldset style="margin-top:14px"><legend>Um tipo de pão ou dois diferentes?</legend><div class="opcoes" id="op-tipos">
+        <fieldset style="margin-top:14px" id="box-tipos"><legend>Um tipo de pão ou dois diferentes?</legend><div class="opcoes" id="op-tipos">
           <label class="opc"><input type="radio" name="tipos" value="1" checked><span>Um tipo só<small>Todos os pães iguais</small></span></label>
           <label class="opc"><input type="radio" name="tipos" value="2"><span>Dois tipos<small>Dois pães diferentes na semana</small></span></label>
         </div></fieldset>
@@ -326,5 +327,5 @@ h1{color:light-dark(#4a2611,#fbe9cf)}
 
 <dialog id="dlg-termos"><h3 style="margin-bottom:12px">Termos da assinatura</h3><div id="termos"></div><div class="acoes" style="justify-content:flex-end"><button class="btn" type="button" id="fechar-termos">Fechar</button></div></dialog>
 
-<script src="assinatura.js?v=20261218b"></script>
+<script src="assinatura.js?v=20261218c"></script>
 </body></html>

@@ -19,16 +19,23 @@
   "descontoAssinatura": 10,
   "planos": [
     {
+      "id": "1x",
+      "vezes": 1,
+      "nome": "1 pão por semana",
+      "desconto": 5
+    },
+    {
       "id": "2x",
       "vezes": 2,
       "nome": "2 pães por semana",
-      "desconto": 10
+      "desconto": 10,
+      "selo": "Mais escolhido"
     },
     {
-      "id": "5x",
-      "vezes": 5,
-      "nome": "5 pães por semana",
-      "desconto": 12
+      "id": "4x",
+      "vezes": 4,
+      "nome": "4 pães por semana",
+      "desconto": 15
     }
   ],
   "paes": [
@@ -88,7 +95,7 @@
   "termos": [
     "## 1. Sobre a assinatura",
     "1.1. Estes termos regulam a assinatura mensal de pães artesanais da Dourá Pães e Doces, em Sinop (MT). Ao marcar a caixa de aceite e finalizar a compra, o assinante declara que leu e concorda com todas as condições abaixo.",
-    "1.2. A assinatura dá direito a 2 (dois) ou 5 (cinco) pães por semana, conforme o plano escolhido, com um tipo de pão ou dois tipos diferentes. O valor mensal, já com o desconto da assinatura, é informado na etapa de pagamento antes da finalização.",
+    "1.2. A assinatura dá direito a 1 (um), 2 (dois) ou 4 (quatro) pães por semana, conforme o plano escolhido. Nos planos de 2 e 4 pães, o assinante pode escolher um tipo de pão ou dois tipos diferentes. O valor mensal, já com o desconto da assinatura, é informado na etapa de pagamento antes da finalização.",
     "## 2. Pagamento",
     "2.1. O pagamento é feito exclusivamente por cartão de crédito, com cobrança mensal recorrente na mesma data da contratação.",
     "2.2. Os dados do cartão são processados diretamente pela empresa responsável pelos pagamentos e não ficam armazenados pela Dourá.",
