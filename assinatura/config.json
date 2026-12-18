@@ -42,7 +42,7 @@
     {
       "id": "pao-caseiro",
       "nome": "Pão caseiro",
-      "desc": "Massa macia, casca douradinha. O pão de todo dia.",
+      "desc": "Massa macia e leve, casca douradinha e aquele cheirinho de pão saindo do forno. O companheiro certo do café da manhã.",
       "foto": "fotos/pao-caseiro.jpg",
       "preco": 18.0
     },
@@ -56,7 +56,7 @@
     {
       "id": "pao-pizza",
       "nome": "Pão recheado sabor pizza",
-      "desc": "Massa macia com recheio sabor pizza em cada fatia. Salgadinho, cheiroso e perfeito para o lanche da família.",
+      "desc": "Massa fofinha trançada com recheio sabor pizza e queijo gratinado por cima. Sai do forno cheiroso e é sucesso no lanche da família.",
       "foto": "fotos/pao-pizza.jpg",
       "focoFoto": "35% 50%",
       "preco": 26.0
@@ -64,7 +64,7 @@
     {
       "id": "pao-trancado-coco",
       "nome": "Pão trançado de coco",
-      "desc": "Trança fofinha com recheio cremoso de coco. Douradinho por fora e com aquele perfume de coco que lembra casa de vó.",
+      "desc": "Trança fofinha com recheio cremoso de coco e açúcar crocante por cima. Douradinho por fora, com aquele perfume de coco que lembra casa de vó.",
       "foto": "fotos/pao-trancado-coco.jpg",
       "focoFoto": "50% 50%",
       "preco": 26.0
@@ -72,7 +72,7 @@
     {
       "id": "cuca-goiabada",
       "nome": "Cuca de goiabada",
-      "desc": "Massa amanteigada com goiabada e farofa crocante por cima. A combinação clássica do café da tarde.",
+      "desc": "Massa amanteigada com camadas de goiabada e uma farofa crocante generosa por cima. A combinação clássica que conquista no café da tarde.",
       "foto": "fotos/cuca.jpg",
       "focoFoto": "62% 45%",
       "preco": 26.0
@@ -80,7 +80,7 @@
     {
       "id": "cuca-doce-de-leite",
       "nome": "Cuca de doce de leite",
-      "desc": "Massa amanteigada com doce de leite cremoso e farofa crocante por cima. Para quem ama um docinho.",
+      "desc": "Massa amanteigada com doce de leite cremoso e farofa crocante dourada por cima. Feita para quem não resiste a um docinho.",
       "foto": "fotos/cuca.jpg",
       "focoFoto": "62% 45%",
       "preco": 26.0
