@@ -129,7 +129,7 @@ h1{color:light-dark(#4a2611,#fbe9cf)}
 .paes .plano{grid-template-columns:72px minmax(0,1fr);align-items:center;gap:4px 14px}
 .paes .plano .mini{grid-row:span 2;width:72px;aspect-ratio:1.15;border-radius:48% 52% 46% 54%/58% 56% 44% 42%;background:radial-gradient(ellipse at 38% 28%,#f6d39a,#dc9a4c 40%,#b0621a 75%,#7a3e14);box-shadow:inset -8px -10px 0 rgba(70,30,8,.2)}
 .paes .plano .mini.leite{background:radial-gradient(ellipse at 38% 28%,#fff1d6,#f0c98c 45%,#d6984d 80%,#a8661f)}
-.paes .plano img.mini{object-fit:cover;box-shadow:none;border-radius:14px}
+.paes .plano:has(img.mini){grid-template-columns:120px minmax(0,1fr)}.paes .plano img.mini{width:120px;aspect-ratio:1;object-fit:cover;box-shadow:none;border-radius:14px}
 .btn{box-shadow:0 6px 16px light-dark(rgba(176,98,26,.28),rgba(0,0,0,.35))}
 .btn.ghost,.btn:disabled{box-shadow:none}
 .btn:hover{filter:brightness(1.06)}
@@ -326,5 +326,5 @@ h1{color:light-dark(#4a2611,#fbe9cf)}
 
 <dialog id="dlg-termos"><h3 style="margin-bottom:12px">Termos da assinatura</h3><div id="termos"></div><div class="acoes" style="justify-content:flex-end"><button class="btn" type="button" id="fechar-termos">Fechar</button></div></dialog>
 
-<script src="assinatura.js?v=20261218a"></script>
+<script src="assinatura.js?v=20261218b"></script>
 </body></html>

@@ -36,14 +36,14 @@
       "id": "pao-caseiro",
       "nome": "Pão caseiro",
       "desc": "Massa macia, casca douradinha. O pão de todo dia.",
-      "foto": "",
+      "foto": "fotos/pao-caseiro.jpg",
       "preco": 18.0
     },
     {
       "id": "pao-caseiro-leite",
       "nome": "Pão trançado de doce de leite",
       "desc": "Massa fofinha trançada com doce de leite cremoso entre as camadas. Dourado por fora, macio por dentro e perfeito para o café da tarde.",
-      "foto": "",
+      "foto": "fotos/pao-trancado-doce-de-leite.jpg",
       "preco": 26.0
     }
   ],
