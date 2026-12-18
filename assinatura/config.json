@@ -59,7 +59,7 @@
       "desc": "Massa fofinha trançada com recheio sabor pizza e queijo gratinado por cima. Sai do forno cheiroso e é sucesso no lanche da família.",
       "foto": "fotos/pao-pizza.jpg",
       "focoFoto": "35% 50%",
-      "preco": 26.0
+      "preco": 30.0
     },
     {
       "id": "pao-trancado-coco",
@@ -75,7 +75,7 @@
       "desc": "Massa amanteigada com camadas de goiabada e uma farofa crocante generosa por cima. A combinação clássica que conquista no café da tarde.",
       "foto": "fotos/cuca.jpg",
       "focoFoto": "62% 45%",
-      "preco": 26.0
+      "preco": 30.0
     },
     {
       "id": "cuca-doce-de-leite",
@@ -83,7 +83,7 @@
       "desc": "Massa amanteigada com doce de leite cremoso e farofa crocante dourada por cima. Feita para quem não resiste a um docinho.",
       "foto": "fotos/cuca.jpg",
       "focoFoto": "62% 45%",
-      "preco": 26.0
+      "preco": 30.0
     }
   ],
   "entregaAtiva": false,
