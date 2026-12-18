@@ -229,7 +229,7 @@
       if (v.cheio > v.total) h += `<p class="cheio"><s>${brl(v.cheio)}</s></p><p class="rotulo">Assinatura</p>`;
       h += `<p class="total">${brl(v.total)}</p><p style="color:var(--mute);font-size:14px">por mês · ${retirada() ? 'retirada no ' + esc(C.retirada.bairro) + ', ' : (bairroEscolhido() ? esc(bairroEscolhido()) + ', ' : '')}${esc(C.cidade)}</p>`;
     }
-    if (etapa === 2 && retirada()) h += `<p class="aviso" style="margin-top:12px"><b>Retirada:</b> ${esc(C.retirada.rua)}, ${esc(C.retirada.bairro)}, ${esc(C.cidade)}. O endereço completo aparece depois do pagamento.</p>`;
+    if (etapa === 2 && retirada()) h += linha('Retirada', `${esc(C.retirada.bairro)}, ${esc(C.cidade)}`) + '<p style="color:var(--mute);font-size:13px;margin-top:6px">Endereço completo após o pagamento.</p>';
     $('#resumo').innerHTML = h || '<p style="color:var(--mute)">Escolha um plano.</p>';
   }
   const linha = (a, b) => `<div class="linha"><span>${a}</span><span>${b}</span></div>`;
