@@ -450,13 +450,14 @@
     const d = so($('#t-doc').value), email = $('#t-email').value.trim(), msg = $('#t-busca');
     const chave = d + '|' + email.toLowerCase();
     if (chave === buscaUlt) return;
-    if (C.testeSemValidacao) return;   // modo de teste: não busca nem bloqueia
     achado = false; $('#t-resto').hidden = true; $('#t-nome').value = '';
     msg.style.color = 'var(--mute)';
-    if (!docOk(d) || !emailOk(email)) { buscaUlt = ''; msg.textContent = 'Digite o CPF ou CNPJ e o e-mail usados na compra. Só avança com os dois certos.'; return; }
+    $('#t-enviar').hidden = true;
+    if (!docOk(d)) { buscaUlt = ''; msg.textContent = 'Digite o CPF ou CNPJ usado na compra.'; return; }
+    if (!emailOk(email)) { buscaUlt = ''; msg.textContent = 'Agora confirme o e-mail usado na compra.'; return; }
     buscaUlt = chave;
     if (!C.registrarNoFirebase) {   // enquanto o Firebase não está ligado, não há onde procurar: libera para testes
-      achado = true; $('#t-resto').hidden = false; $('#t-nome').readOnly = false;
+      achado = true; $('#t-resto').hidden = false; $('#t-enviar').hidden = false; $('#t-nome').readOnly = false;
       msg.style.color = 'var(--mute)'; msg.textContent = 'Modo de teste: a busca da assinatura liga junto com o registro no Firebase.'; return;
     }
     msg.style.color = 'var(--mute)'; msg.textContent = 'Procurando sua assinatura…';
@@ -466,7 +467,7 @@
       if (chave !== buscaUlt) return;
       if (!r.exists()) { msg.style.color = 'var(--goi)'; msg.textContent = 'Não encontramos assinatura com esse CPF/CNPJ e e-mail. Confira os dados ou chame a gente no WhatsApp.'; return; }
       const a = r.data();
-      achado = true; $('#t-nome').value = a.nome || ''; $('#t-resto').hidden = false;
+      achado = true; $('#t-nome').value = a.nome || ''; $('#t-resto').hidden = false; $('#t-enviar').hidden = false;
       const meus = (a.paes || []).filter(id => C.paes.some(p => p.id === id));
       if (meus.length) $('#t-sai').innerHTML = meus.map(id => `<option value="${esc(id)}">${esc(pao(id).nome)}</option>`).join('');
       travarNovo();
@@ -483,7 +484,6 @@
     ev.preventDefault();
     const er = t => { $('#t-erro').textContent = t; return false; };
     er('');
-    if (C.testeSemValidacao) return trocaTeste();
     const nome = $('#t-nome').value.trim(), d = so($('#t-doc').value), data = $('#t-data').value;
     const novo = document.querySelector('input[name=t-pao]:checked');
     if (!docOk(d)) return er('Confira o CPF ou CNPJ da assinatura.');
@@ -569,11 +569,18 @@
     [$('#ver-termos'), $('#ver-termos2')].forEach(b => b.addEventListener('click', () => dlg.showModal()));
     $('#fechar-termos').addEventListener('click', () => dlg.close());
     $('#t-data').min = dataISO(minTroca());
-    if (C.testeSemValidacao) { $('#t-resto').hidden = false; $('#t-nome').readOnly = false; }
     $('#form-troca').addEventListener('submit', pedirTroca);
     $('#t-sai').addEventListener('change', travarNovo);
     ['#t-doc', '#t-email'].forEach(s => { $(s).addEventListener('change', buscarAssinatura); $(s).addEventListener('blur', buscarAssinatura); });
-    $('#t-doc').addEventListener('input', () => { if (docOk($('#t-doc').value)) buscarAssinatura(); else if (!C.testeSemValidacao) { $('#t-resto').hidden = true; achado = false; buscaUlt = ''; } });
+    // passo 1: só o CPF/CNPJ; com ele válido aparece o e-mail (sem dizer se há cadastro, para não revelar quem é cliente)
+    $('#t-doc').addEventListener('input', () => {
+      const ok = docOk($('#t-doc').value), box = $('#box-t-email'), abriu = box.hidden && ok;
+      box.hidden = !ok;
+      if (!ok) { $('#t-resto').hidden = true; $('#t-enviar').hidden = true; achado = false; buscaUlt = ''; $('#t-busca').style.color = 'var(--mute)'; $('#t-busca').textContent = 'Digite o CPF ou CNPJ usado na compra.'; return; }
+      if (abriu) { $('#t-busca').textContent = 'Agora confirme o e-mail usado na compra.'; $('#t-email').focus(); }
+      buscarAssinatura();
+    });
+    $('#t-email').addEventListener('input', () => { if (emailOk($('#t-email').value)) buscarAssinatura(); });
   }
 
   fetch('config.json?v=' + Date.now()).then(r => r.json()).then(cfg => {

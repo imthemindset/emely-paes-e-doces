@@ -356,8 +356,8 @@ footer{display:grid;gap:14px;justify-items:center;text-align:center}
   <form id="form-troca" novalidate style="max-width:620px;margin-top:20px">
     <div class="campos">
       <label>CPF ou CNPJ da assinatura<input id="t-doc" inputmode="numeric" required></label>
-      <label id="box-t-email">E-mail da assinatura<input id="t-email" type="email" inputmode="email" autocomplete="email" required></label>
-      <p class="w" id="t-busca" style="margin:0;font-size:14px;color:var(--mute)">Digite o CPF ou CNPJ e o e-mail usados na compra.</p>
+      <label id="box-t-email" hidden>E-mail da assinatura<input id="t-email" type="email" inputmode="email" autocomplete="email" required></label>
+      <p class="w" id="t-busca" style="margin:0;font-size:14px;color:var(--mute)">Digite o CPF ou CNPJ usado na compra.</p>
     </div>
     <fieldset id="t-resto" hidden style="margin-top:14px">
       <div class="campos">
@@ -368,7 +368,7 @@ footer{display:grid;gap:14px;justify-items:center;text-align:center}
       <fieldset style="margin-top:14px"><legend>Novo pão</legend><div class="opcoes" id="t-paes"></div></fieldset>
     </fieldset>
     <p class="erro" id="t-erro" role="alert" style="margin-top:14px"></p>
-    <div class="acoes"><a class="btn ghost" href="./">Voltar</a><button class="btn" type="submit" id="t-enviar">Pedir a troca</button></div>
+    <div class="acoes"><a class="btn ghost" href="./">Voltar</a><button class="btn" type="submit" id="t-enviar" hidden>Pedir a troca</button></div>
   </form>
   <div class="fim" id="t-fim" hidden style="margin-top:24px">
     <div class="check" aria-hidden="true">✓</div>
@@ -384,5 +384,5 @@ footer{display:grid;gap:14px;justify-items:center;text-align:center}
 
 <dialog id="dlg-termos"><h3 style="margin-bottom:12px">Termos da assinatura</h3><div id="termos"></div><div class="acoes" style="justify-content:flex-end"><button class="btn" type="button" id="fechar-termos">Fechar</button></div></dialog>
 
-<script src="assinatura.js?v=20261222a"></script>
+<script src="assinatura.js?v=20261222b"></script>
 </body></html>
