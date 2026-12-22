@@ -185,6 +185,8 @@ footer{display:grid;gap:14px;justify-items:center;text-align:center}
 .paes .plano span.mini::after{content:'Foto em breve';color:#fff;font:600 14px Figtree,sans-serif;text-shadow:0 1px 2px rgba(0,0,0,.3)}
 .plano-resumo{margin-top:14px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:#fffaf4;display:flex;gap:8px;align-items:center;flex-wrap:wrap}.plano-resumo .lnk{margin-left:auto;text-decoration:none}
 .erro{color:#b42318}input[aria-invalid=true]{border-color:#b42318;background:#fff5f4}.erro-campo{font-size:13px;margin-top:2px}.erro-campo:empty{display:none}
+/* rodapé sempre no fim da tela, mesmo em telas curtas */
+body{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}main{flex:1 0 auto;width:100%}body>.topo,body>footer,body>.prep{width:100%}footer.band{padding-block:18px}
 .cta-fixo{display:none}
 @media(max-width:760px){.cta-fixo{display:flex;position:fixed;left:16px;right:16px;bottom:14px;z-index:20}.cta-fixo[hidden]{display:none!important}body:has(.cta-fixo:not([hidden])) footer{padding-bottom:84px}}
 </style>
@@ -386,5 +388,5 @@ footer{display:grid;gap:14px;justify-items:center;text-align:center}
 
 <dialog id="dlg-termos"><h3 style="margin-bottom:12px">Termos da assinatura</h3><div id="termos"></div><div class="acoes" style="justify-content:flex-end"><button class="btn" type="button" id="fechar-termos">Fechar</button></div></dialog>
 
-<script src="assinatura.js?v=20261222e"></script>
+<script src="assinatura.js?v=20261222f"></script>
 </body></html>
