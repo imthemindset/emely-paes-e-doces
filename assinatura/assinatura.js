@@ -56,7 +56,7 @@
     if (!/^\d{2}$/.test(m) || !/^\d{4}$/.test(a) || +m < 1 || +m > 12) return false;
     const hoje = new Date(); return +a > hoje.getFullYear() || (+a === hoje.getFullYear() && +m >= hoje.getMonth() + 1);
   }
-  const limparCartao = () => ['#cc-num', '#cc-nome', '#cc-val', '#cc-cvv', '#cc-cep', '#cc-numend'].forEach(s => { $(s).value = ''; });
+  const limparCartao = () => { ['#cc-num', '#cc-nome', '#cc-val', '#cc-cvv', '#cc-cep', '#cc-numend'].forEach(s => { $(s).value = ''; $(s).removeAttribute('aria-invalid'); }); $$('.erro-campo').forEach(p => { p.textContent = ''; }); };
   const emailOk = e => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e.trim());
   const mascarar = (el, f) => el.addEventListener('input', () => { el.value = f(el.value); el.removeAttribute('aria-invalid'); });
 
@@ -536,6 +536,23 @@
     mascarar($('#doc'), mascDoc); mascarar($('#docResp'), mascCpf); mascarar($('#celular'), mascCel); mascarar($('#cep'), mascCep);
     mascarar($('#t-doc'), mascDoc);
     mascarar($('#cc-num'), v => so(v).slice(0, 19).replace(/(\d{4})(?=\d)/g, '$1 '));
+    // cartão: avisa na hora, quando o cliente sai do campo (também no modo de teste)
+    const avisoCampo = (el, msg) => {
+      let p = el.parentElement.querySelector('.erro-campo');
+      if (!p) { p = document.createElement('span'); p.className = 'erro erro-campo'; el.after(p); }
+      p.textContent = msg; if (msg) el.setAttribute('aria-invalid', 'true'); else el.removeAttribute('aria-invalid');
+    };
+    const conferir = {
+      '#cc-num': el => luhn(so(el.value)) ? '' : 'Número do cartão inválido. Confira os números.',
+      '#cc-nome': el => el.value.trim().split(/\s+/).length >= 2 ? '' : 'Escreva o nome como está no cartão.',
+      '#cc-val': el => { const v = so(el.value); return validadeOk(v.slice(0, 2), v.length > 2 ? '20' + v.slice(2, 4) : '') ? '' : 'Validade inválida ou vencida (MM/AA).'; },
+      '#cc-cvv': el => /^\d{3,4}$/.test(so(el.value)) ? '' : 'CVV inválido (3 ou 4 números no verso).'
+    };
+    Object.entries(conferir).forEach(([s, f]) => {
+      const el = $(s);
+      el.addEventListener('blur', () => { if (el.value.trim()) avisoCampo(el, f(el)); });
+      el.addEventListener('input', () => { if (el.parentElement.querySelector('.erro-campo')?.textContent && !f(el)) avisoCampo(el, ''); });
+    });
     mascarar($('#cc-val'), v => so(v).slice(0, 4).replace(/(\d{2})(\d)/, '$1/$2'));
     mascarar($('#cc-cvv'), v => so(v).slice(0, 4));
     mascarar($('#cc-cep'), mascCep);
