@@ -120,6 +120,7 @@
     }
     if (h === '#pago' || h === '#concluido') posPagamento();
     if (h === '#termos' && !$('#dlg-termos').open) $('#dlg-termos').showModal();   // link do e-mail de boas-vindas
+    if (h === '#privacidade' && !$('#dlg-priv').open) $('#dlg-priv').showModal();
     const v = h === '#pago' ? 'fim' : h === '#checkout' ? 'checkout' : h === '#troca' ? 'troca' : h === '#concluido' && $('#fim-cod').textContent ? 'fim' : 'venda';
     ['venda', 'checkout', 'troca', 'fim'].forEach(n => { $('#v-' + n).hidden = n !== v; });
     $('#menu').hidden = v !== 'venda'; $('#cta-fixo').hidden = v !== 'venda';   // menu (com "Trocar meu pão") só na página de venda
@@ -158,6 +159,7 @@
     $('#bairro').innerHTML = '<option value="">Selecione o bairro</option>' +
       Object.keys(C.taxaEntrega.bairros).sort((a, b) => a.localeCompare(b, 'pt-BR')).map(b => `<option>${esc(b)}</option>`).join('') +
       '<option value="__outro">Outro bairro</option>';
+    $('#privacidade').innerHTML = (C.privacidade || []).map(t => t.startsWith('## ') ? `<h4>${esc(t.slice(3))}</h4>` : `<p>${esc(t)}</p>`).join('');
     $('#termos').innerHTML = C.termos.map(t => t.startsWith('## ') ? `<h4>${esc(t.slice(3))}</h4>` : `<p>${esc(t)}</p>`).join('');
     $('#fim-zap').href = zap(C.mensagemWhatsapp);
     $('#op-dias').innerHTML = C.diasDisponiveis.map(d => `<label class="opc"><input type="checkbox" name="dia" value="${esc(d)}"><span>${esc(d)}</span></label>`).join('');
@@ -196,7 +198,7 @@
     const f = {}; CAMPOS.forEach(id => { f[id] = $('#' + id).value; });
     const radios = {}; $$('input[type=radio]:checked').forEach(r => { radios[r.name] = r.value; });
     const fim = { cod: $('#fim-cod').textContent, texto: $('#fim-texto').textContent, pagar: $('#fim-pagar').hidden ? '' : $('#fim-pagar').href, pagarTxt: $('#fim-pagar').textContent };
-    try { sessionStorage.setItem(CHAVE, JSON.stringify({ P, etapa, f, radios, aceite: $('#aceite').checked, fim, pago, bvEmail, bvEnviado, endRet, diasOk })); } catch (e) {}
+    try { sessionStorage.setItem(CHAVE, JSON.stringify({ P, etapa, f, radios, aceite: $('#aceite').checked, aceitePriv: $('#aceite-priv').checked, fim, pago, bvEmail, bvEnviado, endRet, diasOk })); } catch (e) {}
   }
   function restaurar() {
     let e; try { e = JSON.parse(sessionStorage.getItem(CHAVE)); } catch (x) {}
@@ -205,6 +207,7 @@
     CAMPOS.forEach(id => { if (e.f && e.f[id] != null) $('#' + id).value = e.f[id]; });
     Object.entries(e.radios || {}).forEach(([n, v]) => { const r = document.querySelector(`input[name="${n}"][value="${CSS.escape(v)}"]`); if (r) r.checked = true; });
     $('#aceite').checked = !!e.aceite;
+    $('#aceite-priv').checked = !!e.aceitePriv;
     $('#box-resp').hidden = so($('#doc').value).length <= 11;
     $('#box-outro').hidden = $('#bairro').value !== '__outro';
     cepUltimo = so($('#cep').value);
@@ -241,6 +244,7 @@
 
   /* ---------- validação por etapa ---------- */
   function validar(n) {
+    if (n === 1 && !$('#aceite-priv').checked) return erro('Para continuar, marque que concorda com a política de privacidade.', $('#aceite-priv'));
     if (C.testeSemValidacao) {   // modo de teste: avança sem conferir os dados
       if (!P.plano) P.plano = C.planos[0].id;
       if (!P.pao) P.pao = C.paes[0].id;
@@ -325,6 +329,21 @@
   async function gravar(colecao, id, dados) {
     const { fs, db } = await firebase();
     await fs.setDoc(fs.doc(db, 'emely', 'assinaturas', colecao, id), Object.assign({}, dados, { criadoEm: fs.serverTimestamp() }));
+  }
+
+  /* ---------- contato de quem começou a compra (para a Dourá chamar quem não finalizou) ----------
+     Dados da etapa 1 + plano (pedido do Neto, 22/12); nunca o cartão. Só o Neto e a Emely leem. Um registro por pessoa e aba. */
+  const contatosEnviados = new Set();
+  function salvarContato() {
+    if (!C.registrarNoFirebase || !$('#aceite-priv').checked) return;
+    const nome = $('#nome').value.trim().slice(0, 80), email = $('#email').value.trim().toLowerCase().slice(0, 120), celular = so($('#celular').value).slice(0, 13);
+    if (!nome || (celular.length < 10 && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) return;
+    let sess; try { sess = sessionStorage.getItem('emely-contato'); } catch (e) {}
+    if (!sess) { sess = Array.from(crypto.getRandomValues(new Uint8Array(10)), b => '0123456789abcdefghijklmnopqrstuvwxyz'[b % 36]).join(''); try { sessionStorage.setItem('emely-contato', sess); } catch (e) {} }
+    const pl = P.plano ? plano() : null, doc = so($('#doc').value).slice(0, 14), resp = doc.length === 14 ? so($('#docResp').value).slice(0, 11) : '';
+    const chave = [nome, email, celular, doc, resp].join('|'); if (contatosEnviados.has(chave)) return; contatosEnviados.add(chave);
+    gravar('contatos', `${sess}-${contatosEnviados.size}`, { nome, email, celular, doc, tipoDoc: doc.length === 14 ? 'cnpj' : 'cpf', cpfResponsavel: resp, plano: pl ? pl.id : '', planoNome: pl ? pl.nome || `${pl.vezes} por semana` : '' })
+      .catch(e => console.warn('Contato não gravado', e));
   }
 
   /* ---------- finalizar ---------- */
@@ -575,9 +594,11 @@
     $('#op-tipos').addEventListener('change', e => { P.tipos = +e.target.value; rotulosPao(); erro(''); resumo(); });
         $$('#form input').forEach(i => i.addEventListener('input', () => i.removeAttribute('aria-invalid')));
     $('#aceite').addEventListener('change', () => { $('#aceite').removeAttribute('aria-invalid'); erro(''); });
+    $('#aceite-priv').addEventListener('change', () => { $('#aceite-priv').removeAttribute('aria-invalid'); erro(''); });
     $('#form').addEventListener('submit', e => {
       e.preventDefault();
       if (!validar(etapa)) return;
+      if (etapa === 1) salvarContato();
       if (etapa < 3) { mostrarEtapa(etapa + 1); $('#v-checkout').scrollIntoView({ block: 'start' }); const f = $(`[data-etapa="${etapa}"] input:not([disabled])`); if (f && etapa === 2) f.focus(); }
       else finalizar();
     });
@@ -585,6 +606,8 @@
     const dlg = $('#dlg-termos');
     [$('#ver-termos'), $('#ver-termos2')].forEach(b => b.addEventListener('click', () => dlg.showModal()));
     $('#fechar-termos').addEventListener('click', () => dlg.close());
+    [$('#ver-priv'), $('#ver-priv2')].forEach(b => b.addEventListener('click', () => $('#dlg-priv').showModal()));
+    $('#fechar-priv').addEventListener('click', () => $('#dlg-priv').close());
     $('#t-data').min = dataISO(minTroca());
     $('#form-troca').addEventListener('submit', pedirTroca);
     $('#t-sai').addEventListener('change', travarNovo);

@@ -274,6 +274,7 @@ body{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}main{
           <label class="w">CPF ou CNPJ<input id="doc" inputmode="numeric" placeholder="000.000.000-00" required></label>
           <label class="w" id="box-resp" hidden>CPF do responsável<input id="docResp" inputmode="numeric" placeholder="000.000.000-00"></label>
         </div>
+        <label class="aceite" style="margin-top:18px"><input type="checkbox" id="aceite-priv"><span>Li e concordo com a <button type="button" class="lnk" id="ver-priv">política de privacidade</button>. Meus dados ficam salvos com a Dourá, que pode falar comigo pelo WhatsApp ou e-mail sobre a assinatura.</span></label>
       </div>
       <!-- Etapa 2 -->
       <div data-etapa="2" hidden>
@@ -384,9 +385,10 @@ body{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}main{
 </section>
 </main>
 
-<footer class="band" id="rodape"><p>Dourá Pães Artesanais · Sinop (MT) · <button type="button" class="lnk" id="ver-termos2">Termos da assinatura</button></p></footer>
+<footer class="band" id="rodape"><p>Dourá Pães Artesanais · Sinop (MT) · <button type="button" class="lnk" id="ver-termos2">Termos da assinatura</button> · <button type="button" class="lnk" id="ver-priv2">Privacidade</button></p></footer>
 
+<dialog id="dlg-priv"><h3 style="margin-bottom:12px">Política de privacidade</h3><div id="privacidade"></div><div class="acoes" style="justify-content:flex-end"><button class="btn" type="button" id="fechar-priv">Fechar</button></div></dialog>
 <dialog id="dlg-termos"><h3 style="margin-bottom:12px">Termos da assinatura</h3><div id="termos"></div><div class="acoes" style="justify-content:flex-end"><button class="btn" type="button" id="fechar-termos">Fechar</button></div></dialog>
 
-<script src="assinatura.js?v=20261222f"></script>
+<script src="assinatura.js?v=20261222h"></script>
 </body></html>

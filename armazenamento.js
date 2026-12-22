@@ -177,14 +177,14 @@
   window.EMELY_CONTA = {
     pronto,
     email: () => usuario && usuario.email,
-    // assinaturas vendidas no site (emely/assinaturas/pedidos, dias, trocas), ao vivo; cb(null) = sem nuvem
+    // assinaturas vendidas no site (emely/assinaturas/pedidos, dias, trocas, contatos), ao vivo; cb(null) = sem nuvem
     async assinaturas(cb, err) {
       const db = await pronto;
       if (db.modo !== 'nuvem') { cb(null); return () => {}; }
-      const st = { pedidos: [], dias: [], trocas: [] }, ok = new Set();
+      const st = { pedidos: [], dias: [], trocas: [], contatos: [] }, ok = new Set();
       const offs = Object.keys(st).map(c => F.onSnapshot(F.collection(fs, 'emely', 'assinaturas', c), s => {
         st[c] = s.docs.map(d => { const v = d.data(), t = v.criadoEm && v.criadoEm.toDate ? v.criadoEm.toDate() : null; return Object.assign({}, v, { id: d.id, criadoEm: t }); });
-        ok.add(c); if (ok.size === 3) cb(st);
+        ok.add(c); if (ok.size === Object.keys(st).length) cb(st);
       }, e => { console.error('assinaturas/' + c, e); if (err) err(e); }));
       return () => offs.forEach(o => o());
     },

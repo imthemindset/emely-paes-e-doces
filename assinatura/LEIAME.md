@@ -55,6 +55,14 @@ match /emely/assinaturas/dias/{id} {
     && request.resource.data.codigo is string && request.resource.data.dias is list
     && request.resource.data.size() <= 5;
 }
+match /emely/assinaturas/contatos/{id} {
+  allow create: if id.matches('[a-z0-9]{10}-[0-9]{1,2}')
+    && request.resource.data.keys().hasOnly(['nome', 'email', 'celular', 'doc', 'tipoDoc', 'cpfResponsavel', 'plano', 'planoNome', 'criadoEm'])
+    && request.resource.data.criadoEm == request.time
+    && request.resource.data.nome is string && request.resource.data.nome.size() <= 80
+    && request.resource.data.email is string && request.resource.data.email.size() <= 120
+    && request.resource.data.celular is string && request.resource.data.celular.size() <= 13;
+}
 match /emely/assinaturas/trocas/{id} {
   allow create: if request.resource.data.criadoEm == request.time
     && request.resource.data.doc.matches('[0-9]{11}|[0-9]{14}')

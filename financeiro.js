@@ -56,10 +56,11 @@
       { id: 'cuca-doce-de-leite', nome: 'Cuca doce de leite', custoUnit: 19.88 / 6 + 0.82, preco: 20.10 },
     ],
   };
-  const S = { vendas: [], despesas: [], perdas: [], investimentos: [], assinStatus: {}, config: null, ok: false };
+  const S = { vendas: [], despesas: [], perdas: [], investimentos: [], assinStatus: {}, contatoStatus: {}, config: null, ok: false };
   async function carregar() {
-    const [v, d, c, pd, inv, as] = await Promise.all(['financeiro.vendas', 'financeiro.despesas', 'financeiro.config', 'financeiro.perdas', 'financeiro.investimentos', 'financeiro.assinStatus'].map((k) => Promise.resolve(store.get(k))));
+    const [v, d, c, pd, inv, as, cs] = await Promise.all(['financeiro.vendas', 'financeiro.despesas', 'financeiro.config', 'financeiro.perdas', 'financeiro.investimentos', 'financeiro.assinStatus', 'financeiro.contatoStatus'].map((k) => Promise.resolve(store.get(k))));
     S.assinStatus = as && typeof as === 'object' ? as : {};
+    S.contatoStatus = cs && typeof cs === 'object' ? cs : {};
     S.investimentos = Array.isArray(inv) ? inv : [];
     S.vendas = Array.isArray(v) ? v : [];
     S.perdas = Array.isArray(pd) ? pd : [];
@@ -582,6 +583,7 @@
       <div class="fin-card"><h3 style="margin-top:0">Assinatura de pães${infoG('Aqui caem sozinhos os clientes que compram a assinatura no site (página de venda da assinatura). Aparece nome, contato, plano, pães, dias escolhidos, valor e as trocas de pão pedidas.\n\nCancelamento e cobrança ficam no Asaas. Quando um cliente cancelar, toque em "Marcar como cancelada" para ele sair das contas desta tela.\n\nAs assinaturas não entram nas vendas do dia nem em Resultados e metas: o dinheiro chega pelo Asaas.')}</h3>
         <div data-k="kpis"><p class="fin-empty">Carregando assinaturas…</p></div></div>
       <div class="fin-card" data-k="prodc" hidden><h3 style="margin-top:0">Pães por semana${infoG('Quantos pães de cada tipo os assinantes ativos levam por semana, já com as trocas de pão que começaram. Embaixo, quem retira em cada dia (1 pão por dia escolhido).')}</h3><div data-k="prod"></div><div data-k="porDia"></div></div>
+      <div class="fin-card" data-k="ctc" hidden><h3 style="margin-top:0">Não finalizaram${infoG('Pessoas que preencheram os dados no site (nome, e-mail, celular e CPF/CNPJ) e não concluíram o pagamento. Toque no telefone para chamar no WhatsApp.\n\nQuem compra depois sai desta lista sozinho. Depois de falar com a pessoa, toque em "Já chamei" para guardar no fim da lista.')}</h3><div data-k="contatos"></div></div>
       <div class="fin-card" data-k="trc" hidden><h3 style="margin-top:0">Trocas de pão</h3><div data-k="trocas"></div></div>
       <div class="fin-card"><div class="fin-row" style="justify-content:space-between;align-items:center"><h3 style="margin:0">Assinantes</h3><label style="flex:1;max-width:260px">Procurar<input data-k="busca" placeholder="nome, telefone ou código"></label></div><div data-k="lista"></div><div data-k="canc"></div></div>
     </div>`));
@@ -625,6 +627,19 @@
         ${trs.length ? `<br><small>Trocas: ${trs.map((t) => `a partir de ${esc(dataBR(String(t.aPartirDe)))} sai ${esc(t.saiNome || t.sai)}, entra ${esc(t.paoNome || t.pao)}`).join('; ')}</small>` : ''}
         </div><div><button data-st="${esc(cod)}" data-on="${on ? 1 : 0}" style="font-size:.85rem;padding:6px 10px">${on ? 'Marcar como cancelada' : 'Reativar'}</button></div></div>`;
     }
+    // quem preencheu os dados e não comprou (some quando aparece um pedido com o mesmo celular ou e-mail)
+    function contatosAbertos() {
+      const cel = new Set(), em = new Set();
+      (dados.pedidos || []).forEach((p) => { if (p.celular) cel.add(String(p.celular).slice(-9)); if (p.email) em.add(String(p.email).toLowerCase()); });
+      const vistos = new Map();
+      (dados.contatos || []).slice().sort((a, b) => (b.criadoEm || new Date()) - (a.criadoEm || new Date())).forEach((c) => {
+        const k = String(c.celular || '').slice(-9) || String(c.email || '').toLowerCase();
+        if (!k || vistos.has(k) || (c.celular && cel.has(String(c.celular).slice(-9))) || (c.email && em.has(String(c.email).toLowerCase()))) return;
+        vistos.set(k, Object.assign({ k }, c));
+      });
+      return [...vistos.values()].sort((a, b) => (S.contatoStatus[a.k] ? 1 : 0) - (S.contatoStatus[b.k] ? 1 : 0));
+    }
+    const msgZap = (c) => `Olá, ${String(c.nome || '').split(' ')[0]}! Aqui é da Dourá Pães Artesanais. Vi que você começou a assinatura de pães no nosso site. Posso te ajudar a concluir?`;
     function desenhar() {
       if (dados === undefined) { if (erro) $('kpis').innerHTML = `<p class="fin-empty">${esc(erro)}</p>`; return; }
       if (dados === null) { $('kpis').innerHTML = '<p class="fin-empty">Sem conexão com a nuvem: as assinaturas aparecem quando o app estiver conectado.</p>'; return; }
@@ -639,6 +654,16 @@
       $('prod').innerHTML = `<table><tr><th>Pão</th><th class="n">Por semana</th><th class="n">Por mês (4 semanas)</th></tr>${Object.entries(porPao).sort((a, b) => b[1] - a[1]).map(([n, q]) => `<tr><td>${esc(n)}</td><td class="n">${q}</td><td class="n">${q * 4}</td></tr>`).join('')}</table>`;
       const dias = DIAS_SEMANA.filter((d) => porDia[d]).concat(Object.keys(porDia).filter((d) => !DIAS_SEMANA.includes(d)));
       $('porDia').innerHTML = (dias.length ? `<table style="margin-top:12px"><tr><th>Dia</th><th class="n">Pães</th><th>Quem</th></tr>${dias.map((d) => `<tr><td>${esc(d)}</td><td class="n">${porDia[d].length}</td><td><small>${esc(porDia[d].join(', '))}</small></td></tr>`).join('')}</table>` : '') + (semDias ? `<p class="fin-note">${semDias} ${semDias === 1 ? 'assinante ainda não escolheu' : 'assinantes ainda não escolheram'} os dias.</p>` : '');
+      const cts = contatosAbertos();
+      $('ctc').hidden = !cts.length;
+      $('contatos').innerHTML = cts.map((c) => { const ja = S.contatoStatus[c.k]; return `<div class="fin-prod" style="align-items:start${ja ? ';opacity:.6' : ''}"><div><b>${esc(c.nome || 'Sem nome')}</b> <small>${dataHora(c.criadoEm)}${c.planoNome ? ' • plano ' + esc(c.planoNome) : ''}</small><br>
+        <small>${c.celular ? `<a href="${zapCli(c.celular)}?text=${encodeURIComponent(msgZap(c))}" target="_blank" rel="noopener">${esc(fmtTel(c.celular))}</a> • ` : ''}${esc(c.email || '')}${c.doc ? ` • ${c.tipoDoc === 'cnpj' ? 'CNPJ' : 'CPF'} ${esc(fmtDoc(c.doc))}` : ''}${c.cpfResponsavel ? ' (resp. CPF ' + esc(fmtDoc(c.cpfResponsavel)) + ')' : ''}${ja ? ' • já chamei em ' + esc(dataBR(ja)) : ''}</small></div>
+        <div><button data-ct="${esc(c.k)}" style="font-size:.85rem;padding:6px 10px">${ja ? 'Desfazer' : 'Já chamei'}</button></div></div>`; }).join('');
+      root.querySelectorAll('[data-ct]').forEach((b) => b.onclick = async () => {
+        S.contatoStatus = Object.assign({}, S.contatoStatus);
+        if (S.contatoStatus[b.dataset.ct]) delete S.contatoStatus[b.dataset.ct]; else S.contatoStatus[b.dataset.ct] = hoje();
+        await salvar('contatoStatus'); desenhar();
+      });
       // trocas que ainda vão começar (e as dos últimos 30 dias)
       const lim = addDias(hoje(), -30), trs = (dados.trocas || []).filter((t) => String(t.aPartirDe) >= lim).sort((a, b) => String(a.aPartirDe).localeCompare(String(b.aPartirDe)));
       $('trc').hidden = !trs.length;
