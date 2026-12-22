@@ -116,7 +116,7 @@
     if (h === '#pago') {   // volta do pagamento no cartão (Asaas)
       if (!$('#fim-cod').textContent) { $('#fim-cod').parentElement.hidden = true; $('#fim-cod').textContent = '-'; }
       pago = true; $('#fim-pagar').hidden = true;
-      $('#fim-texto').textContent = 'Pagamento recebido! Escolha os dias abaixo e toque em Confirmar dias: em seguida você recebe no e-mail as boas-vindas com os dados da assinatura, os dias e os termos, e uma mensagem no WhatsApp.';
+      $('#fim-texto').textContent = 'Pagamento recebido! ' + textoDias();
     }
     if (h === '#pago' || h === '#concluido') posPagamento();
     if (h === '#termos' && !$('#dlg-termos').open) $('#dlg-termos').showModal();   // link do e-mail de boas-vindas
@@ -382,7 +382,7 @@
       $('#fim-texto').textContent = pix ? 'Falta só pagar o Pix do primeiro mês. Nos próximos meses a cobrança chega no seu e-mail e celular.' : 'Falta só colocar os dados do cartão. Nos próximos meses a cobrança é automática no mesmo cartão.';
     } else if (C.pagamento.modo === 'asaas') {
       pago = true;
-      $('#fim-texto').textContent = `Pagamento aprovado: ${brl(ped.total)} por mês no cartão. Escolha os dias abaixo e toque em Confirmar dias: em seguida você recebe no e-mail as boas-vindas com os dados da assinatura, os dias e os termos.`;
+      $('#fim-texto').textContent = `Pagamento aprovado: ${brl(ped.total)} por mês no cartão. ` + textoDias();
     } else {
       $('#fim-texto').textContent = `Total de ${brl(ped.total)} por mês no cartão de crédito. Escolha os dias abaixo e chame a gente no WhatsApp para receber o link de pagamento do primeiro mês.`;
     }
@@ -391,12 +391,18 @@
   }
 
   /* ---------- depois do pagamento: dias e endereço da retirada ---------- */
+  function textoDias() {
+    const n = plano() ? plano().vezes : 0, dias = n === 1 ? 'o dia' : 'os dias';
+    return C.emailBoasVindas
+      ? `Escolha ${dias} abaixo e toque em Confirmar: em seguida você recebe no e-mail as boas-vindas com os dados da assinatura e os termos.`
+      : `Escolha ${dias} abaixo, toque em Confirmar e fale com a gente no WhatsApp para concluir.`;
+  }
   function posPagamento() {
     $('#pos-pag').hidden = !pago;
     const pl = plano(), n = pl ? pl.vezes : 0, quando = retirada() ? 'retirada' : 'entrega';
     $('#fim-retirada').hidden = !retirada();
     $('#fim-retirada').innerHTML = `<b>Endereço da retirada:</b> ${esc(endRet || C.retirada.enderecoCompleto || `${C.retirada.rua}, ${C.retirada.bairro}, ${C.cidade} (o número vai pelo WhatsApp)`)}`;
-    $('#lg-dias').textContent = `Escolha ${n} dias de ${quando} na semana`;
+    $('#lg-dias').textContent = n === 1 ? `Escolha o dia de ${quando} na semana` : `Escolha ${n} dias de ${quando} na semana`;
     $$('#op-dias input').forEach(i => { i.checked = (P.dias || []).includes(i.value); });
     marcarDias();
   }
@@ -409,7 +415,7 @@
     $('#dias-msg').style.color = diasOk ? '#1f9d55' : '';
     $('#fim-zap').hidden = pago && !diasOk;   // depois do pagamento, o WhatsApp só aparece com os dias confirmados
     const falta = n - sel.length;
-    if (diasOk && !$('#dias-msg').textContent) $('#dias-msg').textContent = 'Dias confirmados! Agora fale com a gente no WhatsApp para concluir.';
+    if (diasOk && !$('#dias-msg').textContent) $('#dias-msg').textContent = 'Confirmado! Agora fale com a gente no WhatsApp para concluir.';
     if (!diasOk) $('#dias-msg').textContent = falta > 0 ? `Falta escolher ${falta} ${falta === 1 ? 'dia' : 'dias'}.` : '';
     let msg = `${C.mensagemWhatsapp}. Pedido ${$('#fim-cod').textContent}.`;
     if (sel.length) msg += ` Dias de ${retirada() ? 'retirada' : 'entrega'}: ${sel.join(', ')}.`;
@@ -425,13 +431,13 @@
 
   // e-mail de boas-vindas (dados, pães, dias, pagamento e termos): o servidor confere o pagamento e manda uma vez só
   async function enviarBoasVindas(cod) {
-    if (bvEnviado || !pago || C.pagamento.modo !== 'asaas' || !C.pagamento.endpoint || !bvEmail) return;
+    if (!C.emailBoasVindas || bvEnviado || !pago || C.pagamento.modo !== 'asaas' || !C.pagamento.endpoint || !bvEmail) return;
     bvEnviado = true; guardar();
     try {
       const r = await fetch(C.pagamento.endpoint.replace(/\/$/, '') + '/boas-vindas', { method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ codigo: cod, email: bvEmail, dias: P.dias, receber: P.receber }) });
       const j = await r.json().catch(() => ({}));
-      if (r.ok && j.ok) $('#dias-msg').textContent = 'Dias confirmados! Mandamos as boas-vindas para o seu e-mail. Agora fale com a gente no WhatsApp.';
+      if (r.ok && j.ok) $('#dias-msg').textContent = 'Confirmado! Mandamos as boas-vindas para o seu e-mail. Agora fale com a gente no WhatsApp.';
       else if (r.status >= 500 || r.status === 409) { bvEnviado = false; guardar(); }
     } catch (e) { bvEnviado = false; guardar(); }
   }
@@ -546,7 +552,7 @@
       const n = plano() ? plano().vezes : 0;
       if (P.dias.length !== n) return;
       diasOk = true; marcarDias(); guardar(); salvarDias();
-      $('#dias-msg').textContent = 'Dias confirmados! Agora fale com a gente no WhatsApp para concluir.';
+      $('#dias-msg').textContent = 'Confirmado! Agora fale com a gente no WhatsApp para concluir.';
     });
     $('#op-receber').addEventListener('change', e => { P.receber = e.target.value; mostrarReceber(); erro(''); resumo(); });
     $('#op-tipos').addEventListener('change', e => { P.tipos = +e.target.value; rotulosPao(); erro(''); resumo(); });

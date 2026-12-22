@@ -1,6 +1,7 @@
 {
   "emPreparacao": true,
   "testeSemValidacao": true,
+  "emailBoasVindas": false,
   "avisoPreparacao": "Página em teste: termos em revisão.",
   "marca": "Dourá Pães Artesanais",
   "cidade": "Sinop",
