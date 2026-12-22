@@ -14,8 +14,7 @@
     "Terça",
     "Quarta",
     "Quinta",
-    "Sexta",
-    "Sábado"
+    "Sexta"
   ],
   "descontoAssinatura": 10,
   "planos": [
@@ -135,9 +134,9 @@
     "## 3. Início e retirada dos pães",
     "3.1. A primeira retirada ocorre 8 (oito) dias após a confirmação do pagamento. Os dias de retirada da semana são escolhidos pelo assinante após o pagamento.",
     "3.2. Os pães são retirados na Rua das Seringueiras, Jardim Maringá, Sinop (MT). O endereço completo é informado após a confirmação do pagamento.",
-    "3.3. O horário de retirada é das 12h às 19h, nos dias escolhidos.",
+    "3.3. A retirada é feita de segunda a sexta-feira, das 12h às 19h, nos dias escolhidos. O horário exato é combinado com o assinante pelo WhatsApp de suporte.",
     "3.4. O assinante pode mudar o dia de retirada, desde que peça pelo WhatsApp de suporte com antecedência mínima de 7 (sete) dias da data que deseja alterar.",
-    "3.5. Se o dia de retirada cair em feriado, a retirada passa para o próximo dia útil; se o feriado for numa sexta-feira, a retirada será no sábado. Em caso de imprevisto que impeça a produção, o assinante será avisado pelo WhatsApp.",
+    "3.5. Se o dia de retirada cair em feriado, a retirada passa para o próximo dia útil; como a retirada acontece só de segunda a sexta-feira, um feriado na sexta passa para a segunda-feira seguinte. Em caso de imprevisto que impeça a produção, o assinante será avisado pelo WhatsApp.",
     "## 4. Não comparecimento",
     "4.1. Se o assinante não retirar o pão no dia e no horário escolhidos, a retirada será considerada realizada (não comparecimento). Nesse caso não há direito a remarcação, compensação, crédito ou reembolso referente àquela unidade.",
     "## 5. Troca de pães",
@@ -161,6 +160,6 @@
     "11.1. O canal de suporte é o WhatsApp informado após a assinatura. O prazo de retorno é de até 24 (vinte e quatro) horas.",
     "## 12. Dados pessoais",
     "12.1. Os dados informados são usados apenas para a assinatura, a cobrança e o contato com o assinante, de acordo com a Lei Geral de Proteção de Dados (Lei 13.709/2018), e não são compartilhados com terceiros, exceto a empresa responsável pelos pagamentos.",
-    "Versão de 14/12/2026."
+    "Versão de 22/12/2026."
   ]
 }
