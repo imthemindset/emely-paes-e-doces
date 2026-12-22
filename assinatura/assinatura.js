@@ -122,7 +122,7 @@
     if (h === '#termos' && !$('#dlg-termos').open) $('#dlg-termos').showModal();   // link do e-mail de boas-vindas
     const v = h === '#pago' ? 'fim' : h === '#checkout' ? 'checkout' : h === '#troca' ? 'troca' : h === '#concluido' && $('#fim-cod').textContent ? 'fim' : 'venda';
     ['venda', 'checkout', 'troca', 'fim'].forEach(n => { $('#v-' + n).hidden = n !== v; });
-    $('#menu').hidden = v !== 'venda'; $('#cta-fixo').hidden = v !== 'venda'; $('.logo-rodape').hidden = v !== 'venda';   // logo do rodapé só na página de venda   // menu (com "Trocar meu pão") só na página de venda
+    $('#menu').hidden = v !== 'venda'; $('#cta-fixo').hidden = v !== 'venda';   // menu (com "Trocar meu pão") só na página de venda
     if (v === 'checkout' && !P.plano) { P.plano = C.planos[0].id; }
     if (v === 'checkout') { rotulosPao(); mostrarEtapa(etapa); }
     if (v === 'venda' && h.length > 1) { const alvo = document.getElementById(h.slice(1)); if (alvo) alvo.scrollIntoView(); }
